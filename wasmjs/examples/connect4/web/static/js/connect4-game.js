@@ -130,6 +130,17 @@ async function initializePage() {
             const wasmGameState = await connect4Client.connect4Service.getGame({ gameId: currentGameId });
             if (wasmGameState) {
                 gameState = wasmGameState;
+                
+                // Initialize stateful proxy for cross-page synchronization
+                statefulProxy = new StatefulProxy(currentGameId, 'indexeddb');
+                statefulProxy.setGameState(gameState);
+                statefulProxy.onStateChange((newState) => {
+                    gameState = newState;
+                    updateUI();
+                    addLogEntry('Game state synchronized from other tab/page');
+                });
+                window.statefulProxy = statefulProxy; // For debugging
+                
                 // Check if user was already in this game
                 if (playerId && gameState.players.some(p => p.id === playerId)) {
                     currentPlayerId = playerId;
@@ -200,6 +211,18 @@ async function joinCurrentGame() {
             currentPlayerId = response.playerId;
             gameState = response.gameState;
             
+            // Initialize stateful proxy for cross-page synchronization
+            if (!statefulProxy) {
+                statefulProxy = new StatefulProxy(currentGameId, 'indexeddb');
+                statefulProxy.onStateChange((newState) => {
+                    gameState = newState;
+                    updateUI();
+                    addLogEntry('Game state synchronized from other tab/page');
+                });
+                window.statefulProxy = statefulProxy; // For debugging
+            }
+            statefulProxy.setGameState(gameState);
+            
             // Update URL with player ID for reconnection
             const newUrl = `/${currentGameId}?playerId=${currentPlayerId}`;
             window.history.replaceState({}, '', newUrl);
@@ -255,6 +278,18 @@ async function createNewGameAndJoin(gameId, playerName) {
         if (response.success) {
             currentPlayerId = response.playerId;
             gameState = response.gameState;
+            
+            // Initialize stateful proxy for cross-page synchronization
+            if (!statefulProxy) {
+                statefulProxy = new StatefulProxy(gameId, 'indexeddb');
+                statefulProxy.onStateChange((newState) => {
+                    gameState = newState;
+                    updateUI();
+                    addLogEntry('Game state synchronized from other tab/page');
+                });
+                window.statefulProxy = statefulProxy; // For debugging
+            }
+            statefulProxy.setGameState(gameState);
             
             // Update URL with player ID
             const newUrl = `/${gameId}?playerId=${currentPlayerId}`;
@@ -414,8 +449,12 @@ async function dropPiece(column) {
             addLogEntry(`${player.name} dropped piece in column ${column + 1}. ${nextPlayer.name}'s turn.`);
         }
 
-        // Save updated game state
-        saveGameState(currentGameId, gameState);
+        // Save updated game state via stateful proxy
+        if (statefulProxy) {
+            statefulProxy.setGameState(gameState);
+        } else {
+            saveGameState(currentGameId, gameState);
+        }
         updateUI();
 
     } catch (error) {
@@ -500,7 +539,12 @@ function resetGame() {
             gameState.winners = [];
             gameState.currentPlayerId = gameState.players[0].id;
             
-            saveGameState(currentGameId, gameState);
+            // Save via stateful proxy
+            if (statefulProxy) {
+                statefulProxy.setGameState(gameState);
+            } else {
+                saveGameState(currentGameId, gameState);
+            }
             updateUI();
             addLogEntry('New game started!');
             
@@ -514,6 +558,12 @@ function resetGame() {
 
 function leaveGame() {
     if (confirm('Are you sure you want to leave the game?')) {
+        // Clean up stateful proxy
+        if (statefulProxy) {
+            statefulProxy.destroy();
+            statefulProxy = null;
+        }
+        
         // Remove current player from game state
         if (gameState && currentPlayerId) {
             gameState.players = gameState.players.filter(p => p.id !== currentPlayerId);

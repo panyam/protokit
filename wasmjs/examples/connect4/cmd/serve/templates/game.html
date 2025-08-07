@@ -77,20 +77,8 @@
         </div>
     </div>
 
-    <!-- Load the generated TypeScript client and protobuf types -->
-    <script type="module">
-        // Import the generated WASM client and protobuf types
-        import Connect4_gameClient from '/static/gen/wasm/connect4-game/connect4_gameClient.client.js';
-        import { GameState, GameConfig, GameStatus } from '/static/gen/ts/connect4/game_pb.js';
-        
-        // Make them available globally for the main script
-        window.Connect4Client = Connect4_gameClient;
-        window.GameState = GameState;
-        window.GameConfig = GameConfig;
-        window.GameStatus = GameStatus;
-    </script>
-
+    <!-- Load the compiled JavaScript modules -->
     <script src="/static/js/stateful-proxy.js"></script>
-    <script src="/static/js/connect4-game.js"></script>
+    <script type="module" src="/static/gen/js/gameViewer.js"></script>
 </body>
 </html>

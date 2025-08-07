@@ -160,6 +160,36 @@ class IndexedDBTransport extends StatefulTransport {
     }
 }
 
+// BroadcastChannel transport for cross-tab communication (kept for comparison)
+class BroadcastChannelTransport extends StatefulTransport {
+    constructor(gameId) {
+        super(gameId);
+        this.channel = new BroadcastChannel(`connect4-stateful-${gameId}`);
+        this.channel.onmessage = (event) => this.handleMessage(event);
+    }
+    
+    async sendPatches(patches) {
+        this.channel.postMessage({
+            type: 'patches',
+            gameId: this.gameId,
+            patches: patches,
+            timestamp: Date.now(),
+            source: 'broadcast'
+        });
+    }
+    
+    handleMessage(event) {
+        const { type, gameId, patches } = event.data;
+        if (type === 'patches' && gameId === this.gameId && this.onPatchReceived) {
+            this.onPatchReceived(patches);
+        }
+    }
+    
+    destroy() {
+        this.channel.close();
+    }
+}
+
 // WebSocket transport for server-based collaboration
 class WebSocketTransport extends StatefulTransport {
     constructor(gameId, wsUrl = null) {
@@ -279,7 +309,7 @@ class SSETransport extends StatefulTransport {
 // =============================================================================
 
 class StatefulProxy {
-    constructor(gameId, transportType = 'broadcast') {
+    constructor(gameId, transportType = 'indexeddb') {
         this.gameId = gameId;
         this.gameState = null;
         this.patches = [];
@@ -289,7 +319,7 @@ class StatefulProxy {
         this.transport = this.createTransport(transportType);
         this.transport.subscribe((patches) => this.handleIncomingPatches(patches));
         
-        // Storage keys
+        // Storage keys for localStorage backup
         this.storageKey = `connect4_game_${gameId}`;
         this.patchesKey = `connect4_patches_${gameId}`;
         
@@ -300,6 +330,8 @@ class StatefulProxy {
     // Factory method for creating transport instances
     createTransport(type) {
         switch (type) {
+            case 'indexeddb':
+                return new IndexedDBTransport(this.gameId, 1000); // Poll every 1 second
             case 'broadcast':
                 return new BroadcastChannelTransport(this.gameId);
             case 'websocket':
@@ -307,8 +339,8 @@ class StatefulProxy {
             case 'sse':
                 return new SSETransport(this.gameId);
             default:
-                console.warn(`Unknown transport type: ${type}, falling back to broadcast`);
-                return new BroadcastChannelTransport(this.gameId);
+                console.warn(`Unknown transport type: ${type}, falling back to IndexedDB`);
+                return new IndexedDBTransport(this.gameId, 1000);
         }
     }
     
@@ -507,7 +539,23 @@ class StatefulProxy {
 // Global function to switch transports for debugging
 window.switchTransport = function(transportType) {
     if (window.statefulProxy) {
+        console.log(`Switching from ${window.statefulProxy.transport.constructor.name} to ${transportType}`);
         window.statefulProxy.switchTransport(transportType);
+    } else {
+        console.warn('No active stateful proxy found');
+    }
+};
+
+// Global function to show transport status
+window.showTransportStatus = function() {
+    if (window.statefulProxy) {
+        const transport = window.statefulProxy.transport;
+        console.log(`Current transport: ${transport.constructor.name}`);
+        if (transport instanceof IndexedDBTransport) {
+            console.log(`- Polling interval: ${transport.pollInterval}ms`);
+            console.log(`- Last patch ID: ${transport.lastPatchId}`);
+            console.log(`- DB name: ${transport.dbName}`);
+        }
     } else {
         console.warn('No active stateful proxy found');
     }
@@ -518,6 +566,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         StatefulProxy,
         StatefulTransport,
+        IndexedDBTransport,
         BroadcastChannelTransport,
         WebSocketTransport,
         SSETransport
