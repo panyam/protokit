@@ -22,6 +22,7 @@ plugins:
 
   # =================================================================
   # Multi-Target WASM Generation Examples (Export Pattern)
+  # Uses published wasmjs proto dependencies + local plugin installation
   # =================================================================
   
   # Default target - All services (backwards compatibility)
