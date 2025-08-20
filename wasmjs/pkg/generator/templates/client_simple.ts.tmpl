@@ -28,7 +28,9 @@ export class WasmError extends Error {
 export interface {{ .Name }}Methods {
 	{{- range .Methods }}
 		{{- if .ShouldGenerate }}
-			{{- if .IsAsync }}
+			{{- if .IsServerStreaming }}
+	{{ .JSName }}(request: any, callback: (response: any | null, error: string | null, done: boolean) => boolean): void;
+			{{- else if .IsAsync }}
 	{{ .JSName }}(request: any, callback: (response: any, error?: string) => void): Promise<void>;
 			{{- else }}
 	{{ .JSName }}(request: any): Promise<any>;
@@ -148,6 +150,40 @@ export class {{ .ModuleName | title }}Client {
             }
             throw new WasmError(
                 `Call error: ${error instanceof Error ? error.message : String(error)}`,
+                methodPath
+            );
+        }
+    }
+
+    /**
+     * Internal method to call server streaming WASM functions
+     */
+    public callStreamingMethod<TRequest, TResponse>(
+        methodPath: string,
+        request: TRequest,
+        callback: (response: TResponse | null, error: string | null, done: boolean) => boolean
+    ): void {
+        this.ensureWASMLoaded();
+
+        try {
+            // Convert request to JSON
+            const jsonReq = JSON.parse(JSON.stringify(request));
+            const wasmMethod = this.getWasmMethod(methodPath);
+            
+            // Call WASM streaming method with callback function
+            const wasmResponse = wasmMethod(JSON.stringify(jsonReq), callback);
+
+            if (!wasmResponse.success) {
+                throw new WasmError(wasmResponse.message, methodPath);
+            }
+
+            // Streaming methods return immediately
+        } catch (error) {
+            if (error instanceof WasmError) {
+                throw error;
+            }
+            throw new WasmError(
+                `Streaming call error: ${error instanceof Error ? error.message : String(error)}`,
                 methodPath
             );
         }
@@ -285,7 +321,20 @@ class {{ .Name }}ClientImpl implements {{ .Name }}Methods {
 
 	{{- range .Methods }}
 		{{- if .ShouldGenerate }}
-			{{- if .IsAsync }}
+			{{- if .IsServerStreaming }}
+    {{ .JSName }}(
+        request: any,
+        callback: (response: any | null, error: string | null, done: boolean) => boolean
+    ): void {
+				{{- if eq $.APIStructure "namespaced" }}
+        return this.parent.callStreamingMethod('{{ $serviceJSName }}.{{ .JSName }}', request, callback);
+				{{- else if eq $.APIStructure "flat" }}
+        return this.parent.callStreamingMethod('{{ $.JSNamespace }}{{ .Name }}', request, callback);
+				{{- else if eq $.APIStructure "service_based" }}
+        return this.parent.callStreamingMethod('{{ $serviceJSName }}.{{ .JSName }}', request, callback);
+				{{- end }}
+    }
+			{{- else if .IsAsync }}
     async {{ .JSName }}(request: any, callback: (response: any, error?: string) => void): Promise<void> {
 				{{- if eq $.APIStructure "namespaced" }}
         return this.parent.callMethodWithCallback('{{ $serviceJSName }}.{{ .JSName }}', request, callback);
