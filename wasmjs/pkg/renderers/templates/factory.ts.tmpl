@@ -1,12 +1,25 @@
-{{/* External imports for external types */}}
-{{if .ExternalImports}}{{range .ExternalImports}}import { {{range $i, $type := .Types}}{{if $i}}, {{end}}{{$type}}{{end}} } from "{{.ImportPath}}";
+// Generated TypeScript factory + deserializer (annotation-based)
+// DO NOT EDIT - This file is auto-generated
+
+{{/* Import runtime dependencies for deserializer */}}
+import { BaseDeserializer, FactoryInterface } from "@protoc-gen-go-wasmjs/runtime";
+
+{{/* Import schema registry from local aggregated schemas file */}}
+import { {{.SchemaRegistryName}} } from "./schemas";
+
+{{/* Import interfaces and models using ImportGroups with correct relative paths */}}
+{{/* ImportGroups contains both interface and model imports */}}
+{{range .ImportGroups}}
+import {
+    {{- $importPath := .ImportPath -}}
+    {{- range $i, $type := .Types -}}
+      {{- if $i -}}, {{- end -}}
+      {{- if hasSuffix "/interfaces" $importPath -}}{{$type}} as {{$type}}Interface
+      {{- else if hasSuffix "/models" $importPath -}}{{$type}} as Concrete{{$type}}{{else}}{{$type}}
+      {{- end -}}
+    {{- end -}}
+} from "{{.ImportPath}}";
 {{end}}
-
-{{end}}{{/* Import all interfaces from single package file */}}
-import { {{range $i, $msg := .Messages}}{{if $i}}, {{end}}{{$msg.TSName}} as {{$msg.TSName}}Interface{{end}}{{if and .HasMessages .HasEnums}}, {{end}}{{range $i, $enum := .Enums}}{{if $i}}, {{end}}{{$enum.TSName}}{{end}} } from "./interfaces";
-
-{{/* Import all models from single package file */}}
-import { {{range $i, $msg := .Messages}}{{if $i}}, {{end}}{{$msg.TSName}} as Concrete{{$msg.TSName}}{{end}} } from "./models";
 {{/* Import dependency factories */}}
 {{range .Dependencies}}import { {{.FactoryName}} } from "{{.ImportPath}}";
 {{end}}
@@ -183,7 +196,7 @@ export class {{.FactoryName}} {
     if (!data) {
       return { instance: [], fullyLoaded: true };
     }
-    
+
     let paths: string[];
     if (Array.isArray(data)) {
       paths = data;
@@ -192,7 +205,34 @@ export class {{.FactoryName}} {
     } else {
       paths = [];
     }
-    
+
     return { instance: paths, fullyLoaded: true };
+  }
+}
+
+// Shared factory instance to avoid creating new instances on every deserializer construction
+const DEFAULT_FACTORY = new {{.FactoryName}}();
+
+/**
+ * Schema-aware deserializer for {{.PackageName}} package
+ * Extends BaseDeserializer with package-specific configuration
+ */
+export class {{.DeserializerName}} extends BaseDeserializer {
+  constructor(
+    schemaRegistry = {{.SchemaRegistryName}},
+    factory: FactoryInterface = DEFAULT_FACTORY
+  ) {
+    super(schemaRegistry, factory);
+  }
+
+  /**
+   * Static utility method to create and deserialize a message without needing a deserializer instance
+   * @param messageType Fully qualified message type (use Class.MESSAGE_TYPE)
+   * @param data Raw data to deserialize
+   * @returns Deserialized instance or null if creation failed
+   */
+  static from<T>(messageType: string, data: any) {
+    const deserializer = new {{.DeserializerName}}(); // Uses default factory and schema registry
+    return deserializer.createAndDeserialize<T>(messageType, data);
   }
 }
