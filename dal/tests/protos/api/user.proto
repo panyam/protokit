@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package api;
+import "google/protobuf/timestamp.proto";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/go/api;testapi";
+
+// User is the clean API message
+message User {
+  uint32 id = 1;
+  string name = 2;
+  string email = 3;
+  uint32 age = 4;
+  google.protobuf.Timestamp birthday = 5;
+  string member_number = 6;
+  google.protobuf.Timestamp activated_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+// Author for embedded struct example
+message Author {
+  string name = 1;
+  string email = 2;
+}
+
+// Blog demonstrates embedded structs
+message Blog {
+  uint32 id = 1;
+  Author author = 2;
+  int32 upvotes = 3;
+  string title = 4;
+}
+
+// Product demonstrates repeated and map fields
+message Product {
+  uint32 id = 1;
+  string name = 2;
+  repeated string tags = 3;           // e.g., ["electronics", "smartphone"]
+  repeated string categories = 4;     // e.g., ["tech", "gadgets"]
+  map<string, string> metadata = 5;   // e.g., {"color": "black", "storage": "128GB"}
+  repeated int32 ratings = 6;         // e.g., [5, 4, 5, 3]
+}
+
+// Library demonstrates repeated message types
+message Library {
+  uint32 id = 1;
+  string name = 2;
+  repeated Author contributors = 3;   // List of authors
+}
+
+// Organization demonstrates map with message values
+message Organization {
+  uint32 id = 1;
+  string name = 2;
+  map<string, Author> departments = 3;  // Map of department name to department head
+}

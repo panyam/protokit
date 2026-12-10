@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Callbacks Example</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #555;
+            margin-top: 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: #e9ecef;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        #output {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+        .ui-updates {
+            list-style: none;
+            padding: 0;
+        }
+        .ui-update {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            margin: 5px 0;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .pref-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔄 Browser Callbacks Example</h1>
+    <div id="status" class="status">Initializing WASM module...</div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Presenter Service (WASM → Browser)</h2>
+            <p>These actions run in WASM and call browser APIs</p>
+
+            <h3>Load User Data</h3>
+            <input type="text" id="userId" placeholder="Enter User ID" value="user123">
+            <button id="loadUserBtn" disabled>Load User Data</button>
+
+            <h3>Update UI State</h3>
+            <select id="stateAction">
+                <option value="refresh">Refresh</option>
+                <option value="navigate">Navigate</option>
+                <option value="custom">Custom Action</option>
+            </select>
+            <button id="updateStateBtn" disabled>Update State</button>
+
+            <h3>Save Preferences</h3>
+            <div class="pref-row">
+                <input type="text" placeholder="Key" id="prefKey1" value="theme">
+                <input type="text" placeholder="Value" id="prefValue1" value="dark">
+            </div>
+            <div class="pref-row">
+                <input type="text" placeholder="Key" id="prefKey2" value="language">
+                <input type="text" placeholder="Value" id="prefValue2" value="en">
+            </div>
+            <button id="savePrefsBtn" disabled>Save Preferences</button>
+
+            <h3>🔄 Browser Callback Demo</h3>
+            <p style="background: #e3f2fd; padding: 10px; border-radius: 4px; font-size: 14px;">
+                <strong>This demonstrates true callbacks:</strong><br>
+                WASM will prompt you 3 times and log responses
+            </p>
+            <button id="callbackDemoBtn" disabled>Start Callback Demo</button>
+            <div id="callbackResult" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Browser API Implementation</h2>
+            <p>Browser services that WASM can call</p>
+
+            <h3>UI Updates from WASM</h3>
+            <ul id="uiUpdates" class="ui-updates"></ul>
+
+            <h3>Callback Logs</h3>
+            <div id="log-output" style="border: 1px solid #ddd; background: #f9f9f9; padding: 10px; margin: 10px 0; height: 150px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 14px;"></div>
+
+            <h3>Console Output</h3>
+            <div id="output"></div>
+        </div>
+    </div>
+
+    <script src="wasm_exec.js"></script>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

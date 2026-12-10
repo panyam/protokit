@@ -2,16 +2,35 @@
 
 ## Project Context
 
-Shared proto analysis toolkit for building protoc plugins. Extracted from common patterns in `protoc-gen-go-wasmjs` and `protoc-gen-dal`. Provides language-agnostic utilities for proto field introspection, naming conventions, package resolution, well-known type mapping, and test helpers.
+Shared proto analysis toolkit for building protoc plugins, and the home of the generators built on it. The root module holds language-agnostic utilities. Each generator lives in its own nested Go module and keeps only target-specific code. The plan to pull shared layers up from the generators is panyam/protokit#2.
 
 ## Build & Test
 
 ```bash
-make build    # go build ./...
-make test     # go test -v ./...
-make lint     # go vet ./...
-make tidy     # go mod tidy
+make build    # go build in every module (root, dal, wasmjs)
+make test     # go test in every module
+make lint     # go vet in every module
+make tidy     # go mod tidy, including dal/tests and wasmjs/examples
+make buf      # regenerate the annotation protos' Go code
+make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures, run them
 ```
+
+- `go.work` ties the modules together, so generators build against the local root.
+- Generated code comes from the generators. Regenerate it, never edit it by hand.
+- Releases go through dagbump (`.dagbump.yaml`). Root tags `vX`, generators tag `dal/vX` and `wasmjs/vX`.
+
+## Modules
+
+| Path | Module | What |
+|---|---|---|
+| `.` | `github.com/panyam/protokit` | Shared utilities (below) |
+| `dal/` | `github.com/panyam/protokit/dal` | DAL generators (GORM, Datastore). See `dal/CLAUDE.md` |
+| `wasmjs/` | `github.com/panyam/protokit/wasmjs` | WASM bindings and TS clients, plus the `runtime/` npm package |
+| `dal/tests`, `wasmjs/examples` | not released | Integration fixtures and examples |
+
+## Buf
+
+The root `buf.yaml` is one workspace for every annotation module. `buf push` publishes `buf.build/protokit/dal` and `buf.build/protokit/wasmjs`.
 
 ## Package Structure
 
@@ -22,6 +41,7 @@ protokit/
 ├── messages/    # Message/enum introspection (nested, oneof, fully qualified names)
 ├── packages/    # Package info extraction, import deduplication, path calculation
 ├── wellknown/   # Language-agnostic well-known type registry
+├── wire/        # Wire-format decoding helpers for reading option bytes
 └── testutil/    # In-memory proto descriptor builders for testing
 ```
 
@@ -38,5 +58,6 @@ protokit/
 
 ## Consumers
 
-- `protoc-gen-go-wasmjs` — WASM bindings + TypeScript client generation
-- `protoc-gen-dal` — Data Access Layer code generation (GORM, Datastore)
+- `wasmjs/` — WASM bindings + TypeScript client generation
+- `dal/` — Data Access Layer code generation (GORM, Datastore)
+- mcpkit `experimental/ext/protogen` — MCP bindings from proto services
