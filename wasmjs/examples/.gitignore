@@ -1,0 +1,5 @@
+*.wasm
+proto/wasmjs
+gen
+buf.yaml
+buf.gen.yaml
