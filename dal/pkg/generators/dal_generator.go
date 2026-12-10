@@ -194,9 +194,9 @@ func (g *DALGenerator) generateSQLConverters(genFile *protogen.GeneratedFile, me
 	tableName := g.getTableName(message)
 
 	// Generate ToRow converter
-	genFile.P("// ", messageName, "To", capitalize(dbType), "Row converts a ", messageName, " to SQL row values")
+	genFile.P("// ", messageName, "To", names.ToPascalCase(dbType), "Row converts a ", messageName, " to SQL row values")
 	genFile.P("// Table: ", tableName)
-	genFile.P("func ", messageName, "To", capitalize(dbType), "Row(msg *", messageType, ") (columns []string, values []any) {")
+	genFile.P("func ", messageName, "To", names.ToPascalCase(dbType), "Row(msg *", messageType, ") (columns []string, values []any) {")
 	genFile.P("\tcolumns = []string{")
 	for _, field := range message.Fields {
 		if g.shouldSkipField(field) {
@@ -221,9 +221,9 @@ func (g *DALGenerator) generateSQLConverters(genFile *protogen.GeneratedFile, me
 	genFile.P()
 
 	// Generate FromRow converter
-	genFile.P("// ", messageName, "From", capitalize(dbType), "Row converts SQL row to a ", messageName)
+	genFile.P("// ", messageName, "From", names.ToPascalCase(dbType), "Row converts SQL row to a ", messageName)
 	genFile.P("// Table: ", tableName)
-	genFile.P("func ", messageName, "From", capitalize(dbType), "Row(row *sql.Row) (*", messageType, ", error) {")
+	genFile.P("func ", messageName, "From", names.ToPascalCase(dbType), "Row(row *sql.Row) (*", messageType, ", error) {")
 	genFile.P("\tmsg := &", messageType, "{}")
 	genFile.P("\terr := row.Scan(")
 	for _, field := range message.Fields {
@@ -241,9 +241,9 @@ func (g *DALGenerator) generateSQLConverters(genFile *protogen.GeneratedFile, me
 	genFile.P()
 
 	// Generate FromRows converter for multiple rows
-	genFile.P("// ", messageName, "From", capitalize(dbType), "Rows converts SQL rows to a ", messageName)
+	genFile.P("// ", messageName, "From", names.ToPascalCase(dbType), "Rows converts SQL rows to a ", messageName)
 	genFile.P("// Table: ", tableName)
-	genFile.P("func ", messageName, "From", capitalize(dbType), "Rows(rows *sql.Rows) (*", messageType, ", error) {")
+	genFile.P("func ", messageName, "From", names.ToPascalCase(dbType), "Rows(rows *sql.Rows) (*", messageType, ", error) {")
 	genFile.P("\tmsg := &", messageType, "{}")
 	genFile.P("\terr := rows.Scan(")
 	for _, field := range message.Fields {
@@ -270,7 +270,7 @@ func (g *DALGenerator) generateMongoDBConverters(genFile *protogen.GeneratedFile
 	genFile.P("func ", messageName, "ToBSON(msg *", messageType, ") (bson.M, error) {")
 	genFile.P("\tdoc := bson.M{")
 	for _, field := range message.Fields {
-		fieldName := toLowerCamelCase(field.GoName)
+		fieldName := names.ToCamelCase(field.GoName)
 		genFile.P("\t\t\"", fieldName, "\": msg.", field.GoName, ",")
 	}
 	genFile.P("\t}")
@@ -296,7 +296,7 @@ func (g *DALGenerator) generateRedisConverters(genFile *protogen.GeneratedFile, 
 	genFile.P("func ", messageName, "ToRedisHash(msg *", messageType, ") map[string]any {")
 	genFile.P("\thash := map[string]any{")
 	for _, field := range message.Fields {
-		fieldName := toLowerCamelCase(field.GoName)
+		fieldName := names.ToCamelCase(field.GoName)
 		genFile.P("\t\t\"", fieldName, "\": msg.", field.GoName, ",")
 	}
 	genFile.P("\t}")
@@ -346,21 +346,6 @@ func parseDatastores(datastoresStr string) []string {
 	return result
 }
 
-func capitalize(s string) string {
-	if s == "" {
-		return ""
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-func toSnakeCase(s string) string {
-	return names.ToSnakeCase(s)
-}
-
-func toLowerCamelCase(s string) string {
-	return names.ToCamelCase(s)
-}
-
 // getTableName gets the table name from annotation or defaults to snake_case message name
 func (g *DALGenerator) getTableName(message *protogen.Message) string {
 	opts := message.Desc.Options()
@@ -374,7 +359,7 @@ func (g *DALGenerator) getTableName(message *protogen.Message) string {
 		}
 	}
 	// Default to snake_case of message name
-	return toSnakeCase(string(message.Desc.Name()))
+	return names.ToSnakeCase(string(message.Desc.Name()))
 }
 
 // getColumnName gets the column name from annotation or defaults to snake_case field name
@@ -390,7 +375,7 @@ func (g *DALGenerator) getColumnName(field *protogen.Field) string {
 		}
 	}
 	// Default to snake_case of field name
-	return toSnakeCase(field.GoName)
+	return names.ToSnakeCase(field.GoName)
 }
 
 // shouldSkipField checks if a field should be skipped from DAL generation

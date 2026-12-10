@@ -160,7 +160,7 @@ importPath := pathCalc.BuildCrossPackageImportPath("library.v1", "common.v1")
 
 // In generator layer
 nameConv := core.NewNameConverter()
-jsName := nameConv.ToCamelCase(methodName)
+jsName := names.ToCamelCase(methodName)
 ```
 
 ### Chain Operations

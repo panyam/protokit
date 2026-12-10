@@ -19,6 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
@@ -331,7 +332,7 @@ func (gb *GoDataBuilder) buildServiceData(
 	}
 
 	// Determine JavaScript name
-	jsName := gb.nameConv.ToCamelCase(serviceName)
+	jsName := names.ToCamelCase(serviceName)
 	if serviceResult.CustomName != "" {
 		jsName = serviceResult.CustomName
 	}
@@ -362,7 +363,7 @@ func (gb *GoDataBuilder) buildMethodData(
 	// Determine JavaScript name
 	jsName := methodResult.CustomJSName
 	if jsName == "" {
-		jsName = gb.nameConv.ToCamelCase(methodName)
+		jsName = names.ToCamelCase(methodName)
 	}
 
 	// Build Go function name for WASM wrapper

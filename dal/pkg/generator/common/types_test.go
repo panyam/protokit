@@ -143,49 +143,42 @@ func TestGetWellKnownTypeMapping(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Check if mapping exists in registry
-			mapping, exists := wellKnownTypes[tt.protoFullName]
+			mapping, exists := WellKnownTypes.Get(tt.protoFullName)
 			if exists != tt.expectExists {
 				t.Errorf("Expected exists=%v for %q, got %v",
 					tt.expectExists, tt.protoFullName, exists)
 				return
 			}
 
-			if exists && mapping.GoType != tt.expectedGoType {
+			if exists && mapping.TargetType != tt.expectedGoType {
 				t.Errorf("Expected GoType=%q for %q, got %q",
-					tt.expectedGoType, tt.protoFullName, mapping.GoType)
+					tt.expectedGoType, tt.protoFullName, mapping.TargetType)
 			}
 		})
 	}
 }
 
 func TestRegisterWellKnownType(t *testing.T) {
-	// Save original state
-	originalMapping := wellKnownTypes["test.CustomType"]
-	defer func() {
-		// Restore original state
-		if originalMapping.ProtoFullName != "" {
-			wellKnownTypes["test.CustomType"] = originalMapping
-		} else {
-			delete(wellKnownTypes, "test.CustomType")
-		}
-	}()
+	original := WellKnownTypes
+	WellKnownTypes = newWellKnownTypes()
+	defer func() { WellKnownTypes = original }()
 
 	// Register a custom type
-	RegisterWellKnownType("test.CustomType", "CustomGoType", "example.com/custom")
+	WellKnownTypes.Register("test.CustomType", "CustomGoType", "example.com/custom", false)
 
 	// Verify it was registered
-	mapping, exists := wellKnownTypes["test.CustomType"]
+	mapping, exists := WellKnownTypes.Get("test.CustomType")
 	if !exists {
 		t.Error("Expected custom type to be registered")
 		return
 	}
 
-	if mapping.GoType != "CustomGoType" {
-		t.Errorf("Expected GoType=CustomGoType, got %q", mapping.GoType)
+	if mapping.TargetType != "CustomGoType" {
+		t.Errorf("Expected TargetType=CustomGoType, got %q", mapping.TargetType)
 	}
 
-	if mapping.GoImport != "example.com/custom" {
-		t.Errorf("Expected GoImport=example.com/custom, got %q", mapping.GoImport)
+	if mapping.ImportPath != "example.com/custom" {
+		t.Errorf("Expected ImportPath=example.com/custom, got %q", mapping.ImportPath)
 	}
 }
 

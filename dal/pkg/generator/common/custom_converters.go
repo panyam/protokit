@@ -68,14 +68,7 @@ func GetColumnName(field *protogen.Field) string {
 	}
 
 	// Default: use snake_case of proto field name
-	return ToSnakeCase(string(field.Desc.Name()))
-}
-
-// ToSnakeCase converts a string to snake_case.
-// Delegates to protokit/names.ToSnakeCase.
-// Example: "CreatedAt" -> "created_at"
-func ToSnakeCase(s string) string {
-	return names.ToSnakeCase(s)
+	return names.ToSnakeCase(string(field.Desc.Name()))
 }
 
 // CollectCustomConverterImports scans a message's fields for custom converter functions

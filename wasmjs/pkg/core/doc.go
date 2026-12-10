@@ -80,7 +80,7 @@ Name Conversion:
 	converter := core.NewNameConverter()
 
 	// Convert Go method name to JavaScript
-	jsName := converter.ToCamelCase("FindBooks")  // "findBooks"
+	jsName := names.ToCamelCase("FindBooks")  // "findBooks", from protokit/names
 
 	// Flatten nested type names
 	flatName := converter.FlattenTypeName("Author.Address")  // "Author_Address"

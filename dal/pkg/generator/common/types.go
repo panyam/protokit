@@ -18,51 +18,30 @@ import (
 	"fmt"
 
 	"github.com/panyam/protokit/fields"
+	"github.com/panyam/protokit/wellknown"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
-// WellKnownTypeMapping defines how a well-known proto type maps to a Go type.
-type WellKnownTypeMapping struct {
-	// ProtoFullName is the fully qualified proto type name (e.g., "google.protobuf.Timestamp")
-	ProtoFullName string
-	// GoType is the Go type to use in generated structs (e.g., "time.Time")
-	GoType string
-	// GoImport is the import path needed for this type (empty for built-in types)
-	GoImport string
+// WellKnownTypes maps well-known proto messages to the Go types the generators emit for them.
+// It starts with google.protobuf.Timestamp as time.Time and google.protobuf.Any as []byte.
+// Register more mappings before generating. A field whose message is registered gets
+// TargetType as its Go type. The generators don't read ImportPath yet. They add the time
+// import themselves, so a mapping to a type from another package needs its import added too.
+var WellKnownTypes = newWellKnownTypes()
+
+func newWellKnownTypes() *wellknown.Registry {
+	r := wellknown.NewRegistry()
+	r.Register("google.protobuf.Timestamp", "time.Time", "time", false)
+	r.Register("google.protobuf.Any", "[]byte", "", true)
+	return r
 }
 
-// wellKnownTypes is the registry of proto types that map to idiomatic Go types.
-// This allows easy extension for new well-known types.
-var wellKnownTypes = map[string]WellKnownTypeMapping{
-	"google.protobuf.Timestamp": {
-		ProtoFullName: "google.protobuf.Timestamp",
-		GoType:        "time.Time",
-		GoImport:      "time",
-	},
-	"google.protobuf.Any": {
-		ProtoFullName: "google.protobuf.Any",
-		GoType:        "[]byte",
-		GoImport:      "", // []byte is built-in
-	},
-}
-
-// RegisterWellKnownType adds a new well-known type mapping to the registry.
-// This allows library users to extend the type system with custom mappings.
-func RegisterWellKnownType(protoFullName, goType, goImport string) {
-	wellKnownTypes[protoFullName] = WellKnownTypeMapping{
-		ProtoFullName: protoFullName,
-		GoType:        goType,
-		GoImport:      goImport,
-	}
-}
-
-// GetWellKnownTypeMapping returns the Go type mapping for a proto message, if it exists.
-func GetWellKnownTypeMapping(msg *protogen.Message) (WellKnownTypeMapping, bool) {
+// GetWellKnownTypeMapping returns msg's mapping in WellKnownTypes. A nil msg has no mapping.
+func GetWellKnownTypeMapping(msg *protogen.Message) (wellknown.TypeMapping, bool) {
 	if msg == nil {
-		return WellKnownTypeMapping{}, false
+		return wellknown.TypeMapping{}, false
 	}
-	mapping, exists := wellKnownTypes[string(msg.Desc.FullName())]
-	return mapping, exists
+	return WellKnownTypes.GetByMessage(msg)
 }
 
 // ProtoScalarToGo maps proto scalar types to their Go equivalents.
@@ -207,10 +186,10 @@ func ProtoFieldToGoType(field *protogen.Field, structNameFunc StructNameFunc, so
 		if mapping, exists := GetWellKnownTypeMapping(field.Message); exists {
 			// For repeated well-known type fields: []time.Time, [][]byte
 			if field.Desc.Cardinality().String() == "repeated" {
-				return "[]" + mapping.GoType
+				return "[]" + mapping.TargetType
 			}
 			// For singular well-known type fields: time.Time, []byte
-			return mapping.GoType
+			return mapping.TargetType
 		}
 
 		// For repeated message fields: []BookGORM, []AuthorDatastore

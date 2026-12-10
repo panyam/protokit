@@ -121,7 +121,7 @@ func getTargetTypeKey(field *protogen.Field) string {
 		if wellKnownMapping, exists := common.GetWellKnownTypeMapping(field.Message); exists {
 			// Map Go type back to proto kind for type matching
 			// []byte → "bytes", time.Time → special case (keep as proto name for compatibility)
-			if wellKnownMapping.GoType == "[]byte" {
+			if wellKnownMapping.TargetType == "[]byte" {
 				return "bytes"
 			}
 			// For types like time.Time, keep using the proto full name

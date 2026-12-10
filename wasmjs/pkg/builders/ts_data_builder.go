@@ -24,6 +24,7 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
@@ -482,9 +483,9 @@ func (tb *TSDataBuilder) BuildTypeData(
 		ImportBasePath:     tb.getImportBasePath(packageInfo.Path, config),
 		ExternalImports:    externalImports,
 		BaseName:           baseName,
-		DeserializerName:   tb.nameConv.ToPascalCase(baseName) + "Deserializer",
-		FactoryName:        tb.nameConv.ToPascalCase(baseName) + "Factory",
-		SchemaRegistryName: tb.nameConv.ToCamelCase(baseName) + "SchemaRegistry",
+		DeserializerName:   names.ToPascalCase(baseName) + "Deserializer",
+		FactoryName:        names.ToPascalCase(baseName) + "Factory",
+		SchemaRegistryName: names.ToCamelCase(baseName) + "SchemaRegistry",
 		HasMessages:        len(tsMessages) > 0,
 		HasEnums:           len(tsEnums) > 0,
 		HasBrowserServices: false, // This is for type generation, no browser services here
@@ -511,7 +512,7 @@ func (tb *TSDataBuilder) BuildPackageSchemaData(
 	var schemaImports []SchemaImport
 	packageRootDir := strings.ReplaceAll(packageInfo.Name, ".", "/")
 	baseName := strings.ReplaceAll(packageInfo.Name, ".", "_")
-	schemaRegistryName := tb.nameConv.ToCamelCase(baseName) + "SchemaRegistry"
+	schemaRegistryName := names.ToCamelCase(baseName) + "SchemaRegistry"
 
 	for dir := range dirMap {
 		// Calculate relative path from package root to directory
@@ -619,7 +620,7 @@ func (tb *TSDataBuilder) buildServiceDataForTS(
 	// where the service exists but has no RPC methods defined
 
 	// JavaScript name
-	jsName := tb.nameConv.ToCamelCase(serviceName)
+	jsName := names.ToCamelCase(serviceName)
 	if serviceResult.CustomName != "" {
 		jsName = serviceResult.CustomName
 	}
@@ -646,7 +647,7 @@ func (tb *TSDataBuilder) buildMethodDataForTS(
 	// JavaScript name
 	jsName := methodResult.CustomJSName
 	if jsName == "" {
-		jsName = tb.nameConv.ToCamelCase(methodName)
+		jsName = names.ToCamelCase(methodName)
 	}
 
 	return MethodData{
@@ -1186,9 +1187,9 @@ func (tb *TSDataBuilder) BuildFactoryData(
 		Messages:           tsMessages,
 		ImportGroups:       allImportGroups,
 		BaseName:           baseName,
-		FactoryName:        tb.nameConv.ToPascalCase(baseName) + "Factory",
-		DeserializerName:   tb.nameConv.ToPascalCase(baseName) + "Deserializer",
-		SchemaRegistryName: tb.nameConv.ToCamelCase(baseName) + "SchemaRegistry",
+		FactoryName:        names.ToPascalCase(baseName) + "Factory",
+		DeserializerName:   names.ToPascalCase(baseName) + "Deserializer",
+		SchemaRegistryName: names.ToCamelCase(baseName) + "SchemaRegistry",
 		HasMessages:        len(tsMessages) > 0,
 		SchemaImports:      schemaImports,
 	}, nil
@@ -1235,10 +1236,10 @@ func (tb *TSDataBuilder) buildFactorySchemaImports(
 		// Create unique alias based on directory name
 		// e.g., "models" -> "modelsSchemas", "models2" -> "models2Schemas"
 		dirName := filepath.Base(messageDir)
-		alias := tb.nameConv.ToCamelCase(dirName) + "Schemas"
+		alias := names.ToCamelCase(dirName) + "Schemas"
 
 		schemaImports = append(schemaImports, SchemaImport{
-			RegistryName: tb.nameConv.ToCamelCase(baseName) + "SchemaRegistry",
+			RegistryName: names.ToCamelCase(baseName) + "SchemaRegistry",
 			Alias:        alias,
 			ImportPath:   relativePath,
 		})

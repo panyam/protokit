@@ -16,7 +16,8 @@ package core
 
 import (
 	"strings"
-	"unicode"
+
+	"github.com/panyam/protokit/names"
 )
 
 // NameConverter provides pure functions for converting between different naming conventions.
@@ -27,70 +28,6 @@ type NameConverter struct{}
 // NewNameConverter creates a new NameConverter instance.
 func NewNameConverter() *NameConverter {
 	return &NameConverter{}
-}
-
-// ToCamelCase converts PascalCase strings to camelCase.
-// This is used when converting Go method names to JavaScript method names.
-//
-// Example:
-//
-//	"FindBooks" -> "findBooks"
-//	"GetUser" -> "getUser"
-//	"CreateLibraryItem" -> "createLibraryItem"
-//
-// JavaScript conventionally uses camelCase for method and variable names.
-func (nc *NameConverter) ToCamelCase(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-
-	// Convert first character to lowercase
-	return strings.ToLower(s[:1]) + s[1:]
-}
-
-// ToPascalCase converts camelCase strings to PascalCase.
-// This is the inverse of ToCamelCase and is used for generating class names.
-//
-// Example:
-//
-//	"findBooks" -> "FindBooks"
-//	"getUser" -> "GetUser"
-//	"libraryService" -> "LibraryService"
-//
-// TypeScript classes and interfaces conventionally use PascalCase.
-func (nc *NameConverter) ToPascalCase(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-
-	// Convert first character to uppercase
-	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-// ToSnakeCase converts camelCase or PascalCase strings to snake_case.
-// This is used when converting to certain naming conventions or file names.
-//
-// Example:
-//
-//	"FindBooks" -> "find_books"
-//	"getUserData" -> "get_user_data"
-//	"HTTPSConnection" -> "https_connection"
-func (nc *NameConverter) ToSnakeCase(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-
-	var result strings.Builder
-
-	for i, r := range s {
-		// Add underscore before uppercase letters (except the first character)
-		if i > 0 && unicode.IsUpper(r) {
-			result.WriteRune('_')
-		}
-		result.WriteRune(unicode.ToLower(r))
-	}
-
-	return result.String()
 }
 
 // ToPackageAlias converts a package path or name to a valid Go package alias.
@@ -209,7 +146,7 @@ func (nc *NameConverter) ToFactoryName(packageName string) string {
 	var result strings.Builder
 	for _, part := range parts {
 		if part != "" {
-			result.WriteString(nc.ToPascalCase(part))
+			result.WriteString(names.ToPascalCase(part))
 		}
 	}
 	result.WriteString("Factory")
@@ -242,7 +179,7 @@ func (nc *NameConverter) ToSchemaRegistryName(packageName string) string {
 			if i == 0 {
 				result.WriteString(strings.ToLower(part))
 			} else {
-				result.WriteString(nc.ToPascalCase(part))
+				result.WriteString(names.ToPascalCase(part))
 			}
 		}
 	}
@@ -273,7 +210,7 @@ func (nc *NameConverter) ToDeserializerName(packageName string) string {
 	var result strings.Builder
 	for _, part := range parts {
 		if part != "" {
-			result.WriteString(nc.ToPascalCase(part))
+			result.WriteString(names.ToPascalCase(part))
 		}
 	}
 	result.WriteString("Deserializer")
@@ -292,7 +229,7 @@ func (nc *NameConverter) ToDeserializerName(packageName string) string {
 // Uses camelCase starting with lowercase for Go function naming in WASM context.
 func (nc *NameConverter) ToGoFuncName(serviceName, methodName string) string {
 	// Convert service name to camelCase and append method name
-	camelService := nc.ToCamelCase(serviceName)
+	camelService := names.ToCamelCase(serviceName)
 	return camelService + methodName
 }
 
@@ -309,46 +246,5 @@ func (nc *NameConverter) ToGoFuncName(serviceName, methodName string) string {
 func (nc *NameConverter) ToTSPropertyName(jsonName string) string {
 	// JSON names from protobuf are typically already in camelCase
 	// But we ensure it follows camelCase convention
-	return nc.ToCamelCase(jsonName)
-}
-
-// SanitizeIdentifier ensures a string is a valid identifier for the target language.
-// This removes or replaces characters that would make invalid identifiers.
-//
-// Example:
-//
-//	"user-name" -> "user_name"
-//	"123invalid" -> "_23invalid"
-//	"user@name#123" -> "user_name123"
-//
-// Used to ensure generated names are valid in the target language.
-func (nc *NameConverter) SanitizeIdentifier(name string) string {
-	if name == "" {
-		return "identifier"
-	}
-
-	var result strings.Builder
-
-	// Ensure first character is a letter or underscore
-	first := rune(name[0])
-	if unicode.IsLetter(first) || first == '_' {
-		result.WriteRune(first)
-	} else {
-		result.WriteRune('_')
-	}
-
-	// Process remaining characters
-	for _, r := range name[1:] {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' {
-			result.WriteRune(r)
-		} else if r == '-' || r == '.' {
-			// Convert hyphens and dots to underscores
-			result.WriteRune('_')
-		} else {
-			// Convert other invalid characters to underscores
-			result.WriteRune('_')
-		}
-	}
-
-	return result.String()
+	return names.ToCamelCase(jsonName)
 }

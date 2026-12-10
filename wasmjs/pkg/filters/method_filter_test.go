@@ -17,6 +17,7 @@ package filters
 import (
 	"testing"
 
+	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -125,7 +126,6 @@ func TestMethodFilter_ValidateMethodPatterns(t *testing.T) {
 func TestMethodFilter_GetMethodJSName(t *testing.T) {
 	analyzer := core.NewProtoAnalyzer()
 	filter := NewMethodFilter(analyzer)
-	nameConverter := core.NewNameConverter()
 
 	tests := []struct {
 		name         string            // Test case description
@@ -183,7 +183,7 @@ func TestMethodFilter_GetMethodJSName(t *testing.T) {
 				}
 			} else {
 				// No rename, should use camelCase conversion
-				camelCase := nameConverter.ToCamelCase(tt.methodName)
+				camelCase := names.ToCamelCase(tt.methodName)
 				if camelCase != tt.expectedName {
 					t.Errorf("CamelCase conversion: ToCamelCase(%s) = %s, want %s\nReason: %s",
 						tt.methodName, camelCase, tt.expectedName, tt.reason)
