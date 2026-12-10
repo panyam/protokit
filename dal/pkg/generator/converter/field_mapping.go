@@ -19,7 +19,7 @@ import (
 	"log"
 
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/registry"
+	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -87,8 +87,8 @@ func (f *FieldMapping) GetFromTargetRenderStrategy() FieldRenderStrategy {
 type MapFieldMappingParams struct {
 	SourceField   *protogen.Field
 	TargetField   *protogen.Field
-	Registry      *registry.ConverterRegistry
-	MsgRegistry   *common.MessageRegistry
+	Registry      *graph.Index
+	MsgRegistry   *graph.Index
 	FieldName     string
 }
 
@@ -96,8 +96,8 @@ type MapFieldMappingParams struct {
 type RepeatedFieldMappingParams struct {
 	SourceField   *protogen.Field
 	TargetField   *protogen.Field
-	Registry      *registry.ConverterRegistry
-	MsgRegistry   *common.MessageRegistry
+	Registry      *graph.Index
+	MsgRegistry   *graph.Index
 	FieldName     string
 }
 
@@ -107,8 +107,8 @@ type MessageFieldMappingParams struct {
 	TargetField   *protogen.Field
 	SourceKind    string
 	TargetKind    string
-	Registry      *registry.ConverterRegistry
-	MsgRegistry   *common.MessageRegistry
+	Registry      *graph.Index
+	MsgRegistry   *graph.Index
 	FieldName     string
 	IsRepeated    bool
 	IsMap         bool
@@ -143,7 +143,7 @@ func BuildMapFieldMapping(params MapFieldMappingParams, mapping *FieldMapping) b
 		// Check if target is a well-known type first
 		if _, isWellKnown := common.GetWellKnownTypeMapping(targetFieldMsg); !isWellKnown {
 			// Use MessageRegistry to resolve source → target mapping
-			targetMsg = params.MsgRegistry.LookupTargetMessage(sourceMsg)
+			targetMsg = params.MsgRegistry.LookupTarget(sourceMsg)
 			if targetMsg == nil {
 				targetMsg = targetFieldMsg
 			}
@@ -151,7 +151,7 @@ func BuildMapFieldMapping(params MapFieldMappingParams, mapping *FieldMapping) b
 
 		if sourceMsg != nil && targetMsg != nil {
 			sourceTypeName := string(sourceMsg.Desc.Name())
-			targetTypeName := params.MsgRegistry.GetStructName(targetMsg)
+			targetTypeName := params.MsgRegistry.StructName(targetMsg)
 
 			// Check if converter exists for this nested type
 			if params.Registry.HasConverter(sourceTypeName, targetTypeName) {
@@ -198,7 +198,7 @@ func BuildRepeatedFieldMapping(params RepeatedFieldMappingParams, mapping *Field
 		// Check if target is a well-known type first
 		if _, isWellKnown := common.GetWellKnownTypeMapping(targetFieldMsg); !isWellKnown {
 			// Use MessageRegistry to resolve source → target mapping
-			targetMsg = params.MsgRegistry.LookupTargetMessage(sourceMsg)
+			targetMsg = params.MsgRegistry.LookupTarget(sourceMsg)
 			if targetMsg == nil {
 				targetMsg = targetFieldMsg
 			}
@@ -206,7 +206,7 @@ func BuildRepeatedFieldMapping(params RepeatedFieldMappingParams, mapping *Field
 
 		if sourceMsg != nil && targetMsg != nil {
 			sourceTypeName := string(sourceMsg.Desc.Name())
-			targetTypeName := params.MsgRegistry.GetStructName(targetMsg)
+			targetTypeName := params.MsgRegistry.StructName(targetMsg)
 
 			// Check if converter exists for this nested type
 			if params.Registry.HasConverter(sourceTypeName, targetTypeName) {
@@ -249,7 +249,7 @@ func BuildMessageToMessageMapping(params MessageFieldMappingParams, mapping *Fie
 		// Check if target is a well-known type first
 		if _, isWellKnown := common.GetWellKnownTypeMapping(targetFieldMsg); !isWellKnown {
 			// Use MessageRegistry to resolve source → target mapping
-			targetMsg = params.MsgRegistry.LookupTargetMessage(sourceMsg)
+			targetMsg = params.MsgRegistry.LookupTarget(sourceMsg)
 			if targetMsg == nil {
 				targetMsg = targetFieldMsg
 			}
@@ -288,7 +288,7 @@ func BuildMessageToMessageMapping(params MessageFieldMappingParams, mapping *Fie
 	// Handle regular message→message conversions using converter registry
 	if sourceMsg != nil && targetMsg != nil {
 		sourceTypeName := string(sourceMsg.Desc.Name())
-		targetTypeName := params.MsgRegistry.GetStructName(targetMsg)
+		targetTypeName := params.MsgRegistry.StructName(targetMsg)
 
 		// Check if converter exists for this nested type
 		if params.Registry.HasConverter(sourceTypeName, targetTypeName) {
@@ -400,8 +400,8 @@ type RenderStrategyAdder func(*FieldMapping)
 // Returns nil if no conversion is possible (field should be skipped).
 func BuildFieldMapping(
 	sourceField, targetField *protogen.Field,
-	reg *registry.ConverterRegistry,
-	msgRegistry *common.MessageRegistry,
+	reg *graph.Index,
+	msgRegistry *graph.Index,
 	sourcePkgName string,
 	addRenderStrategies RenderStrategyAdder,
 ) *FieldMapping {

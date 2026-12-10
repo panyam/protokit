@@ -18,6 +18,7 @@ import (
 	"fmt"
 
 	"github.com/panyam/protokit/fields"
+	"github.com/panyam/protokit/graph"
 	"github.com/panyam/protokit/wellknown"
 	"google.golang.org/protobuf/compiler/protogen"
 )
@@ -80,11 +81,8 @@ func ProtoScalarToGo(protoType string) string {
 	}
 }
 
-// StructNameFunc is a function that converts a proto message to a struct name.
-// Different targets may use different naming conventions:
-//   - GORM: "UserGorm" -> "UserGORM"
-//   - Datastore: "UserDatastore" -> "UserDatastore" (no change)
-type StructNameFunc func(*protogen.Message) string
+// StructNameFunc names the Go struct generated for a target message.
+type StructNameFunc = graph.StructNameFunc
 
 // ProtoFieldToGoType converts a proto field to its Go type representation.
 //
@@ -112,7 +110,7 @@ type StructNameFunc func(*protogen.Message) string
 //
 // Returns:
 //   - the Go type string for the field
-func ProtoFieldToGoType(field *protogen.Field, structNameFunc StructNameFunc, sourcePkgName string, registry *MessageRegistry) string {
+func ProtoFieldToGoType(field *protogen.Field, structNameFunc StructNameFunc, sourcePkgName string, registry *graph.Index) string {
 	kind := field.Desc.Kind().String()
 
 	// Helper function to get struct name for a message
@@ -120,10 +118,10 @@ func ProtoFieldToGoType(field *protogen.Field, structNameFunc StructNameFunc, so
 	getMessageTypeName := func(msg *protogen.Message) string {
 		if registry != nil {
 			// Look up the target message in the registry
-			targetMsg := registry.LookupTargetMessage(msg)
+			targetMsg := registry.LookupTarget(msg)
 			if targetMsg != nil {
 				// Found a target - use its struct name
-				return registry.GetStructName(targetMsg)
+				return registry.StructName(targetMsg)
 			}
 		}
 		// Fall back to direct struct name (legacy behavior or when registry not available)

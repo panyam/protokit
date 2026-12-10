@@ -22,8 +22,8 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/converter"
-	"github.com/panyam/protokit/dal/pkg/generator/registry"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -59,11 +59,11 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 
 	// Build message registry for source → target lookups
 	// This allows us to find AuthorDatastore (or any user-defined name) when we see api.Author in a field
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Validate that all referenced message types have explicit definitions
 	// Users must define all needed types (with flexible naming via 'source' annotation)
-	if err := msgRegistry.ValidateMissingTypes(messages); err != nil {
+	if err := common.ValidateMissingTypes(msgRegistry); err != nil {
 		return nil, fmt.Errorf("validation failed: %w", err)
 	}
 
@@ -101,7 +101,7 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 }
 
 // generateFileCode generates the complete Go code for all messages in a proto file.
-func generateFileCode(messages []*collector.MessageInfo, registry *common.MessageRegistry) (string, error) {
+func generateFileCode(messages []*collector.MessageInfo, registry *graph.Index) (string, error) {
 	if len(messages) == 0 {
 		return "", fmt.Errorf("no messages to generate")
 	}
@@ -122,7 +122,7 @@ func generateFileCode(messages []*collector.MessageInfo, registry *common.Messag
 }
 
 // buildTemplateData extracts metadata from messages for template rendering.
-func buildTemplateData(messages []*collector.MessageInfo, registry *common.MessageRegistry) (*TemplateData, error) {
+func buildTemplateData(messages []*collector.MessageInfo, registry *graph.Index) (*TemplateData, error) {
 	if len(messages) == 0 {
 		return nil, fmt.Errorf("no messages provided")
 	}
@@ -190,7 +190,7 @@ func buildTemplateData(messages []*collector.MessageInfo, registry *common.Messa
 }
 
 // buildStructData extracts metadata for a single struct/entity.
-func buildStructData(msgInfo *collector.MessageInfo, registry *common.MessageRegistry) (*StructData, error) {
+func buildStructData(msgInfo *collector.MessageInfo, registry *graph.Index) (*StructData, error) {
 	targetMsg := msgInfo.TargetMessage
 	sourceMsg := msgInfo.SourceMessage
 	structName := string(targetMsg.Desc.Name())
@@ -281,7 +281,7 @@ func fieldName(field *protogen.Field) string {
 }
 
 // fieldType returns the Go type for a proto field.
-func fieldType(field *protogen.Field, sourcePkgName string, registry *common.MessageRegistry) string {
+func fieldType(field *protogen.Field, sourcePkgName string, registry *graph.Index) string {
 	// Use shared utility with Datastore-specific struct naming
 	// This now handles google.protobuf.Timestamp → time.Time automatically
 	// The registry allows looking up target types for message fields (e.g., api.Author → AuthorDatastore)
@@ -343,7 +343,7 @@ func GenerateConverters(messages []*collector.MessageInfo) (*GenerateResult, err
 	}
 
 	// Build message registry for source → target type lookups
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Group messages by their source proto file
 	fileGroups := common.GroupMessagesByFile(messages)
@@ -379,7 +379,7 @@ func GenerateConverters(messages []*collector.MessageInfo) (*GenerateResult, err
 }
 
 // generateConverterFileCode generates the complete converter code for all messages in a proto file.
-func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *common.MessageRegistry) (string, error) {
+func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *graph.Index) (string, error) {
 	if len(messages) == 0 {
 		return "", fmt.Errorf("no messages to generate converters for")
 	}
@@ -392,7 +392,7 @@ func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *c
 	datastoreNameFunc := func(msg *protogen.Message) string {
 		return string(msg.Desc.Name())
 	}
-	reg := registry.NewConverterRegistry(messages, datastoreNameFunc)
+	reg := graph.NewIndex(common.Pairs(messages), datastoreNameFunc)
 
 	// Build converter data for each Datastore message
 	var converters []*types.ConverterData
@@ -456,7 +456,7 @@ func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *c
 }
 
 // buildConverterData builds converter metadata for a single message.
-func buildConverterData(msgInfo *collector.MessageInfo, reg *registry.ConverterRegistry, msgRegistry *common.MessageRegistry) (*types.ConverterData, error) {
+func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgRegistry *graph.Index) (*types.ConverterData, error) {
 	sourceMsg := msgInfo.SourceMessage
 	targetMsg := msgInfo.TargetMessage
 
@@ -571,6 +571,6 @@ func addRenderStrategies(mapping *converter.FieldMapping) {
 
 // buildFieldMapping creates a field mapping with type conversion if needed.
 // This is a thin wrapper around the shared BuildFieldMapping function.
-func buildFieldMapping(sourceField, targetField *protogen.Field, reg *registry.ConverterRegistry, sourcePkgName string, msgRegistry *common.MessageRegistry) *converter.FieldMapping {
+func buildFieldMapping(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *converter.FieldMapping {
 	return converter.BuildFieldMapping(sourceField, targetField, reg, msgRegistry, sourcePkgName, addRenderStrategies)
 }

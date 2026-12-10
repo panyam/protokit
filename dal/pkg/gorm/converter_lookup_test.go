@@ -20,9 +20,9 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/converter"
-	"github.com/panyam/protokit/dal/pkg/generator/registry"
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
 	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
+	"github.com/panyam/protokit/graph"
 )
 
 // TestConverterLookup_NestedMessage tests that nested message fields correctly
@@ -94,8 +94,8 @@ func TestConverterLookup_NestedMessage(t *testing.T) {
 	}
 
 	// Build registries
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
-	convRegistry := registry.NewConverterRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
+	convRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Find WorldGorm message
 	var worldMsg *collector.MessageInfo
@@ -204,8 +204,8 @@ func TestConverterLookup_RepeatedMessage(t *testing.T) {
 		t.Fatalf("CollectMessages failed: %v", err)
 	}
 
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
-	convRegistry := registry.NewConverterRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
+	convRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Find WorldDataGorm
 	var worldDataMsg *collector.MessageInfo
@@ -310,8 +310,8 @@ func TestConverterLookup_MapWithMessageValue(t *testing.T) {
 		t.Fatalf("CollectMessages failed: %v", err)
 	}
 
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
-	convRegistry := registry.NewConverterRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
+	convRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	var gameMsg *collector.MessageInfo
 	for _, msg := range messages {

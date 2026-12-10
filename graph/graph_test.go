@@ -120,3 +120,17 @@ func TestMissingTypesCountsTargetOnlyPairs(t *testing.T) {
 		t.Errorf("MissingTypes = %v, want %v", got, want)
 	}
 }
+
+func TestConverterCountAndAbsentConverters(t *testing.T) {
+	m := library(t)
+	if got := NewIndex(nil, upper).ConverterCount(); got != 0 {
+		t.Errorf("empty index ConverterCount() = %d, want 0", got)
+	}
+	x := NewIndex([]Pair{{Source: m["Author"], Target: m["AuthorGorm"]}}, upper)
+	if got := x.ConverterCount(); got != 1 {
+		t.Errorf("single pair ConverterCount() = %d, want 1", got)
+	}
+	if x.HasConverter("Tag", "TagX") {
+		t.Errorf("HasConverter(Tag, TagX) = true for a type with no pair")
+	}
+}

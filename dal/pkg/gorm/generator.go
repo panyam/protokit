@@ -23,8 +23,8 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/converter"
-	"github.com/panyam/protokit/dal/pkg/generator/registry"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
@@ -57,11 +57,11 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 
 	// Build message registry for source → target lookups
 	// This allows us to find AuthorGORM (or any user-defined name) when we see api.Author in a field
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Validate that all referenced message types have explicit definitions
 	// Users must define all needed types (with flexible naming via 'source' annotation)
-	if err := msgRegistry.ValidateMissingTypes(messages); err != nil {
+	if err := common.ValidateMissingTypes(msgRegistry); err != nil {
 		return nil, fmt.Errorf("validation failed: %w", err)
 	}
 
@@ -154,7 +154,7 @@ func GenerateConverters(messages []*collector.MessageInfo) (*GenerateResult, err
 
 	// Build message registry for source → target lookups
 	// This is needed for nested message type resolution during converter generation
-	msgRegistry := common.NewMessageRegistry(messages, buildStructName)
+	msgRegistry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Group messages by their source proto file
 	fileGroups := common.GroupMessagesByFile(messages)
@@ -191,7 +191,7 @@ func GenerateConverters(messages []*collector.MessageInfo) (*GenerateResult, err
 
 // generateFileCodeWithoutEmbedded generates Go code for messages in a proto file.
 // Embedded types are NOT included - they're generated separately in _embedded_gorm.go
-func generateFileCodeWithoutEmbedded(messages []*collector.MessageInfo, registry *common.MessageRegistry) (string, error) {
+func generateFileCodeWithoutEmbedded(messages []*collector.MessageInfo, registry *graph.Index) (string, error) {
 	if len(messages) == 0 {
 		return "", fmt.Errorf("no messages to generate")
 	}
@@ -251,7 +251,7 @@ func generateFileCodeWithoutEmbedded(messages []*collector.MessageInfo, registry
 
 // generateEmbeddedTypesFile generates a single file containing all shared embedded types.
 // This prevents duplicate type definitions across multiple generated files.
-func generateEmbeddedTypesFile(embeddedTypes map[string]*protogen.Message, sampleMsg *protogen.Message, registry *common.MessageRegistry) (string, error) {
+func generateEmbeddedTypesFile(embeddedTypes map[string]*protogen.Message, sampleMsg *protogen.Message, registry *graph.Index) (string, error) {
 	if len(embeddedTypes) == 0 {
 		return "", fmt.Errorf("no embedded types to generate")
 	}
@@ -303,7 +303,7 @@ func generateEmbeddedTypesFile(embeddedTypes map[string]*protogen.Message, sampl
 }
 
 // generateConverterFileCode generates converter functions for all messages in a proto file.
-func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *common.MessageRegistry) (string, error) {
+func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *graph.Index) (string, error) {
 	if len(messages) == 0 {
 		return "", fmt.Errorf("no messages to generate converters for")
 	}
@@ -312,7 +312,7 @@ func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *c
 	packageName := common.ExtractPackageName(messages[0].TargetMessage)
 
 	// Build converter registry to track available converters
-	registry := registry.NewConverterRegistry(messages, buildStructName)
+	registry := graph.NewIndex(common.Pairs(messages), buildStructName)
 
 	// Build converter data for each GORM message
 	var converters []*types.ConverterData
@@ -384,7 +384,7 @@ func collectEmbeddedTypes(msg *protogen.Message, types map[string]*protogen.Mess
 }
 
 // buildStructData extracts struct information from a MessageInfo.
-func buildStructData(msg *collector.MessageInfo, registry *common.MessageRegistry) (StructData, error) {
+func buildStructData(msg *collector.MessageInfo, registry *graph.Index) (StructData, error) {
 	targetMsg := msg.TargetMessage
 	sourceMsg := msg.SourceMessage
 
@@ -425,7 +425,7 @@ func buildStructData(msg *collector.MessageInfo, registry *common.MessageRegistr
 }
 
 // buildConverterData builds converter function data from a MessageInfo.
-func buildConverterData(msg *collector.MessageInfo, reg *registry.ConverterRegistry, msgRegistry *common.MessageRegistry) (*types.ConverterData, error) {
+func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistry *graph.Index) (*types.ConverterData, error) {
 	// Extract source type name and package
 	sourceTypeName := string(msg.SourceMessage.Desc.Name())
 	sourcePkgName := common.ExtractPackageName(msg.SourceMessage)
@@ -540,7 +540,7 @@ func addRenderStrategies(mapping *converter.FieldMapping) {
 
 // buildFieldConversion generates conversion code for a field pair.
 // This is a thin wrapper around the shared BuildFieldMapping function.
-func buildFieldConversion(sourceField, targetField *protogen.Field, reg *registry.ConverterRegistry, sourcePkgName string, msgRegistry *common.MessageRegistry) *converter.FieldMapping {
+func buildFieldConversion(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *converter.FieldMapping {
 	return converter.BuildFieldMapping(sourceField, targetField, reg, msgRegistry, sourcePkgName, addRenderStrategies)
 }
 
@@ -556,12 +556,12 @@ func buildStructName(msg *protogen.Message) string {
 }
 
 // buildFields extracts field information from a list of proto fields.
-func buildFields(protoFields []*protogen.Field, sourcePkgName string, registry *common.MessageRegistry) ([]FieldData, error) {
+func buildFields(protoFields []*protogen.Field, sourcePkgName string, registry *graph.Index) ([]FieldData, error) {
 	return buildFieldsWithValidation(protoFields, sourcePkgName, registry, "")
 }
 
 // buildFieldsWithValidation extracts field information from a list of proto fields with optional validation.
-func buildFieldsWithValidation(protoFields []*protogen.Field, sourcePkgName string, registry *common.MessageRegistry, msgName string) ([]FieldData, error) {
+func buildFieldsWithValidation(protoFields []*protogen.Field, sourcePkgName string, registry *graph.Index, msgName string) ([]FieldData, error) {
 	var fields []FieldData
 
 	for _, field := range protoFields {
@@ -581,7 +581,7 @@ func buildFieldsWithValidation(protoFields []*protogen.Field, sourcePkgName stri
 }
 
 // buildField converts a proto field to FieldData.
-func buildField(field *protogen.Field, sourcePkgName string, registry *common.MessageRegistry) (FieldData, error) {
+func buildField(field *protogen.Field, sourcePkgName string, registry *graph.Index) (FieldData, error) {
 	// converter.Convert field name to Go naming: id -> ID, title -> Title
 	goName := field.GoName
 
@@ -669,7 +669,7 @@ func hasImplementScanner(msg *protogen.Message) bool {
 
 // validateSerializerTags checks if complex types have appropriate serializer tags for cross-DB compatibility.
 // Logs warnings for repeated fields, maps, and repeated message types without serializer:json tags.
-func validateSerializerTags(field *protogen.Field, msgName string, registry *common.MessageRegistry) {
+func validateSerializerTags(field *protogen.Field, msgName string, registry *graph.Index) {
 	// Skip embedded fields - they don't need serialization
 	if isEmbeddedField(field) {
 		return
@@ -698,7 +698,7 @@ func validateSerializerTags(field *protogen.Field, msgName string, registry *com
 	// If this is a repeated/map of messages, check if the GORM target type has implement_scanner
 	if field.Desc.Kind().String() == "message" && field.Message != nil {
 		// Look up the GORM target message for this source message
-		targetMsg := registry.LookupTargetMessage(field.Message)
+		targetMsg := registry.LookupTarget(field.Message)
 		if targetMsg != nil && hasImplementScanner(targetMsg) {
 			// Target type implements Valuer/Scanner, so GORM will use those methods
 			return
@@ -711,7 +711,7 @@ func validateSerializerTags(field *protogen.Field, msgName string, registry *com
 		// Check the value field's message type
 		for _, f := range field.Message.Fields {
 			if f.Desc.Name() == "value" && f.Desc.Kind().String() == "message" && f.Message != nil {
-				targetMsg := registry.LookupTargetMessage(f.Message)
+				targetMsg := registry.LookupTarget(f.Message)
 				if targetMsg != nil && hasImplementScanner(targetMsg) {
 					return
 				}
