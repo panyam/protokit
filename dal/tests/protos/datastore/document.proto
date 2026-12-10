@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package datastore;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/document.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -10,7 +10,7 @@ option go_package = "github.com/panyam/protokit/dal/tests/gen/datastore;testdata
 
 // DocumentDatastoreEmpty tests field auto-merge for Datastore
 message DocumentDatastoreEmpty {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.Document"
     kind: "DocumentEmpty"
   };
@@ -19,7 +19,7 @@ message DocumentDatastoreEmpty {
 
 // DocumentDatastorePartial tests field override for Datastore
 message DocumentDatastorePartial {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.Document"
     kind: "DocumentPartial"
   };
@@ -32,7 +32,7 @@ message DocumentDatastorePartial {
 
 // DocumentDatastoreSkip tests skip_field for Datastore
 message DocumentDatastoreSkip {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.Document"
     kind: "DocumentSkip"
   };
@@ -41,7 +41,7 @@ message DocumentDatastoreSkip {
   string id = 1;
 
   // Skip the 'content' field from source
-  string content = 3 [(dal.v1.skip_field) = true];
+  string content = 3 [(protokit.dal.v1.skip_field) = true];
 
   // All other fields should be auto-merged from source
 }

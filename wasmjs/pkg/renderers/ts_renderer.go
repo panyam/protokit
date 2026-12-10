@@ -51,7 +51,7 @@ func (tr *TSRenderer) RenderToFile(file *protogen.GeneratedFile, templateContent
 }
 
 // RenderBrowserServiceManager is no longer needed as BrowserServiceManager
-// is now imported from @protoc-gen-go-wasmjs/runtime package
+// is now imported from @panyam/protokit-wasmjs-runtime package
 // Removed: RenderBrowserServiceManager() - now imported from runtime package
 
 // RenderServiceClient generates a TypeScript client for a single service using the provided GeneratedFile.

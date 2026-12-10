@@ -236,7 +236,7 @@ The system intelligently filters wasmjs annotation packages from artifact genera
 ```go
 // In cmd/protoc-gen-go-wasmjs/main.go (lines 94-97)
 packageName := strings.ReplaceAll(*protoFile.Package, ".", "")
-if packageName == "wasmjs.v1" {
+if packageName == "protokit.wasmjs.v1" {
     continue  // Skip wasmjs annotation packages
 }
 ```
@@ -396,11 +396,11 @@ export class LibraryV2Deserializer {
 }
 ```
 
-### 5. Runtime Package Architecture (@protoc-gen-go-wasmjs/runtime)
+### 5. Runtime Package Architecture (@panyam/protokit-wasmjs-runtime)
 
 #### NPM Package Structure
 ```typescript
-@protoc-gen-go-wasmjs/runtime/
+@panyam/protokit-wasmjs-runtime/
 ├── browser/
 │   └── service-manager.ts      # BrowserServiceManager for WASM service calls
 ├── client/
@@ -420,7 +420,7 @@ Generated TypeScript classes extend runtime base classes:
 
 ```typescript
 // Generated bundle client (simplified)
-import { WASMBundle, WASMBundleConfig, ServiceClient } from '@protoc-gen-go-wasmjs/runtime';
+import { WASMBundle, WASMBundleConfig, ServiceClient } from '@panyam/protokit-wasmjs-runtime';
 
 export class My_servicesBundle {
   private wasmBundle: WASMBundle;
@@ -442,7 +442,7 @@ export class My_servicesBundle {
 }
 
 // Generated deserializer (simplified)  
-import { BaseDeserializer } from '@protoc-gen-go-wasmjs/runtime';
+import { BaseDeserializer } from '@panyam/protokit-wasmjs-runtime';
 
 export class MyDeserializer extends BaseDeserializer {
   constructor() {
@@ -505,7 +505,7 @@ func (exports *Exports) getData(this js.Value, args []js.Value) any {
 #### **PROMISE Style** (Recommended for browser API calls)
 ```protobuf
 rpc SavePreferences(Request) returns (Response) {
-    option (wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
+    option (protokit.wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
 };
 ```
 ```typescript
@@ -533,7 +533,7 @@ func (exports *Exports) savePreferences(this js.Value, args []js.Value) any {
 #### **CALLBACK Style** (Legacy pattern)
 ```protobuf
 rpc RunDemo(Request) returns (Response) {
-    option (wasmjs.v1.invocation_style) = INVOCATION_STYLE_CALLBACK;
+    option (protokit.wasmjs.v1.invocation_style) = INVOCATION_STYLE_CALLBACK;
 };
 ```
 ```typescript

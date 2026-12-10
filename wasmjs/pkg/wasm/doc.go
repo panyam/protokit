@@ -76,7 +76,7 @@ The browser service channel implements a sophisticated async communication syste
 Browser Service Interface (Proto):
 
 	service BrowserAPI {
-	    option (wasmjs.v1.browser_provided) = true;
+	    option (protokit.wasmjs.v1.browser_provided) = true;
 
 	    rpc GetLocalStorage(StorageKeyRequest) returns (StorageValueResponse);
 	    rpc Fetch(FetchRequest) returns (FetchResponse);
@@ -142,7 +142,7 @@ JavaScript Implementation:
 
 # Async Method Support
 
-Methods marked with (wasmjs.v1.async_method) = { is_async: true } use callbacks
+Methods marked with (protokit.wasmjs.v1.async_method) = { is_async: true } use callbacks
 to prevent browser main thread deadlocks:
 
 	// Async method with callback (does not block)

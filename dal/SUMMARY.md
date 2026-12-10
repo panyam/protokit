@@ -251,7 +251,7 @@ message ForeignKeyOptions {
 
 **Example:**
 ```protobuf
-int64 created_at = 5 [(dal.v1.column) = {
+int64 created_at = 5 [(protokit.dal.v1.column) = {
   gorm_tags: ["autoCreateTime", "index"]
 }];
 // Generates: `gorm:"autoCreateTime;index"`
@@ -264,32 +264,32 @@ int64 created_at = 5 [(dal.v1.column) = {
 **Input:**
 ```protobuf
 message BookGorm {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "library.v1.Book"
     table: "books"
   };
 
   // Use GORM tags directly - no abstraction!
-  string id = 1 [(dal.v1.column) = {
+  string id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey", "type:uuid"]
   }];
 
-  string title = 2 [(dal.v1.column) = {
+  string title = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:varchar(255)", "not null"]
   }];
 
   int64 published_at = 3;
 
-  repeated string tags = 4 [(dal.v1.column) = {
+  repeated string tags = 4 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]  // PostgreSQL-specific - works with postgres dialect
   }];
 
   // Timestamp fields with GORM's auto-time tags
-  int64 created_at = 5 [(dal.v1.column) = {
+  int64 created_at = 5 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoCreateTime", "index"]
   }];
 
-  int64 updated_at = 6 [(dal.v1.column) = {
+  int64 updated_at = 6 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoUpdateTime"]
   }];
 }
@@ -333,17 +333,17 @@ type BookRepository struct {
 ```protobuf
 message Book {
   // JSON storage (default for complex types)
-  repeated string tags = 1 [(dal.v1.column) = {
+  repeated string tags = 1 [(protokit.dal.v1.column) = {
     type: "JSONB"
   }];
 
   // Native array (PostgreSQL)
-  repeated string categories = 2 [(dal.v1.column) = {
+  repeated string categories = 2 [(protokit.dal.v1.column) = {
     type: "TEXT[]"
   }];
 
   // Map as JSON
-  map<string, string> metadata = 3 [(dal.v1.column) = {
+  map<string, string> metadata = 3 [(protokit.dal.v1.column) = {
     type: "JSONB"
   }];
 }
@@ -354,8 +354,8 @@ message Book {
 **Option 1: Multiple Primary Keys (Pure SQL)**
 ```protobuf
 message BookEdition {
-  string book_id = 1 [(dal.v1.column) = {primary_key: true}];
-  int32 edition_number = 2 [(dal.v1.column) = {primary_key: true}];
+  string book_id = 1 [(protokit.dal.v1.column) = {primary_key: true}];
+  int32 edition_number = 2 [(protokit.dal.v1.column) = {primary_key: true}];
 }
 ```
 
@@ -376,7 +376,7 @@ bookGorm, _ := BookToGORM(apiBook, func(api *Book, gorm *BookGORM) error {
 
 ```protobuf
 message Book {
-  string author_id = 3 [(dal.v1.foreign_key) = {
+  string author_id = 3 [(protokit.dal.v1.foreign_key) = {
     references: "authors.id"
     on_delete: CASCADE
   }];
@@ -392,7 +392,7 @@ message Book {
 
 ```protobuf
 message Book {
-  repeated Author authors = 4 [(dal.v1.relationship) = {
+  repeated Author authors = 4 [(protokit.dal.v1.relationship) = {
     type: ONE_TO_MANY
     foreign_key: "book_id"
     lazy_load: true
@@ -500,7 +500,7 @@ const BookTableDDL = `CREATE TABLE IF NOT EXISTS books (...)`
 | Field ordering based on source proto | Generated struct fields maintain source proto field order, not target proto field order. When target proto overrides source fields with different field numbers, the generated struct preserves the source field's position for consistency. Implementation: MergeSourceFields() tracks source field numbers separately (sourceFieldNumbers map) and uses them for sorting instead of the merged field's numbers. New target-only fields use their own field numbers for positioning. Benefits: Deterministic field ordering across regenerations, fields appear in the same logical order as the source API definition, easier to understand the mapping between API and database representations. Implementation in pkg/generator/common/field_merge.go:86-134. Test coverage in pkg/generator/common/field_merge_ordering_test.go. Example: api.User has created_at=8, updated_at=9; gorm.UserWithPermissions overrides them as created_at=4, updated_at=5; generated struct has fields in positions 8 and 9 (not 4 and 5) to maintain source order. |
 | DAL helper generation | Generated DAL helpers provide basic CRUD operations (Create, Update, Save, Get, Delete, List, BatchGet) for each GORM entity to eliminate service-layer boilerplate. Create() creates new records (fails if exists). Update() updates existing records with optimistic locking support via WHERE conditions (fails if not found). Save() implements upsert pattern with WillCreate hook for timestamp handling - checks if record exists before saving, calls hook only on create. Get/Delete accept primary key parameters (single or composite). List accepts pre-built GORM query for flexibility. BatchGet handles bulk fetches efficiently. Configuration: `generate_dal=true`, `dal_filename_suffix="_dal"`, `dal_output_dir="dal"` (optional subdirectory). Primary key detection: auto-detects `gorm_tags: ["primaryKey"]`, falls back to "id" field, skips messages without PKs gracefully. Composite keys generate separate parameters and key struct for BatchGet. Hook pattern: DAL struct has optional `WillCreate func(context.Context, *Entity) error` for lifecycle customization (e.g., setting timestamps). Hooks NOT in Create/Update (can be added at caller level). Optimistic locking: Pass db.Where("version = ?", oldVersion) to Update/Save for conditional updates. Value-based structs (`&EntityDAL{}`) not repository pattern - keeps it simple. Shared utilities in pkg/generator/common: GetColumnOptions(), GetColumnName(), ToSnakeCase(). Generated in separate file (e.g., user_gorm_dal.go) or subdirectory. Implementation in pkg/gorm/dal.go with comprehensive unit tests (11 tests covering detection, building, filename generation, code structure). Benefits: Reduces 80%+ of repetitive service code, consistent CRUD patterns across entities, type-safe primary key handling, optional but powerful hooks for custom logic, built-in optimistic locking support. |
 | Cross-DB serialization tags | For cross-database compatibility (SQLite/PostgreSQL), repeated fields, maps, and complex types require `serializer:json` GORM tag instead of database-specific tags like `type:jsonb` or `type:text[]`. The `serializer:json` tag uses GORM's built-in JSON serializer which works across all database backends. Implementation: Added validation in pkg/gorm/generator.go (validateSerializerTags function) to warn at parse time when complex types lack serializer tags. Validation skips embedded fields (detected via `embedded` tag) and types with implement_scanner enabled. Registry lookup: Uses MessageRegistry.LookupTargetMessage() to resolve source message types to their GORM targets, then checks if target has implement_scanner option. Warnings format: `[WARN] Field 'MessageName.FieldName' (repeated message): missing serializer:json tag for cross-DB compatibility (SQLite/PostgreSQL)`. Applied to repeated primitives, repeated messages, maps with any value type. Benefits: Early detection of serialization issues, clear actionable warnings, prevents runtime database errors, guides users to correct tags. |
-| Optional Valuer/Scanner generation | Added `implement_scanner` boolean option to GormOptions annotation for opt-in driver.Valuer and sql.Scanner implementation. When enabled, generates Value() and Scan() methods using encoding/json for automatic JSON serialization. Implementation: Added ImplementScanner field to collector.MessageInfo and gorm.StructData, extracted from GormOptions.ImplementScanner in collector. Template conditionally generates scanner_valuer.go.tmpl only when .ImplementScanner is true. Value() method marshals struct to JSON, Scan() method unmarshals from JSON or string. Validation smart suppression: When field's GORM target type has implement_scanner, validation skips warnings about missing serializer:json tags since GORM will use Valuer/Scanner methods automatically. Registry lookup resolves source messages to GORM targets (e.g., api.GamePlayer → GamePlayerGORM) before checking implement_scanner flag. Applied to both repeated fields and map value types. Benefits: Eliminates need for manual serializer:json tags on every field, cleaner proto definitions, automatic JSON handling, opt-in avoids conflicts with embedded structs, validation system understands the relationship. Example: `message GamePlayerGORM { option (dal.v1.gorm) = { source: "weewar.v1.GamePlayer", implement_scanner: true }; }` generates Valuer/Scanner, then `repeated GamePlayerGORM players = 1;` needs no serializer tag and generates no warning. |
+| Optional Valuer/Scanner generation | Added `implement_scanner` boolean option to GormOptions annotation for opt-in driver.Valuer and sql.Scanner implementation. When enabled, generates Value() and Scan() methods using encoding/json for automatic JSON serialization. Implementation: Added ImplementScanner field to collector.MessageInfo and gorm.StructData, extracted from GormOptions.ImplementScanner in collector. Template conditionally generates scanner_valuer.go.tmpl only when .ImplementScanner is true. Value() method marshals struct to JSON, Scan() method unmarshals from JSON or string. Validation smart suppression: When field's GORM target type has implement_scanner, validation skips warnings about missing serializer:json tags since GORM will use Valuer/Scanner methods automatically. Registry lookup resolves source messages to GORM targets (e.g., api.GamePlayer → GamePlayerGORM) before checking implement_scanner flag. Applied to both repeated fields and map value types. Benefits: Eliminates need for manual serializer:json tags on every field, cleaner proto definitions, automatic JSON handling, opt-in avoids conflicts with embedded structs, validation system understands the relationship. Example: `message GamePlayerGORM { option (protokit.dal.v1.gorm) = { source: "weewar.v1.GamePlayer", implement_scanner: true }; }` generates Valuer/Scanner, then `repeated GamePlayerGORM players = 1;` needs no serializer tag and generates no warning. |
 | Late-binding table/kind support | Added `optional bool dal` field to GormOptions and DatastoreOptions annotations to control DAL generation independently of table/kind specification. Enables late-binding pattern where the same struct can be stored in different tables at runtime. Implementation: DAL struct has TableName field set via constructor `NewXDAL(tableName)`. db() helper method returns `db.Table(tableName)` when TableName is set, otherwise returns db unchanged to let GORM resolve table via struct's TableName() method. GenerateDAL flag computed from: (1) explicit `dal` annotation if set, (2) otherwise defaults to true if table is specified. Datastore Kind() method now conditional - only generated when kind is explicitly specified. Benefits: Same struct usable in multiple tables (e.g., Address in user_addresses and company_addresses), DAL generation decoupled from table specification, full backward compatibility with existing protos, runtime flexibility without code duplication. Tests: TestDALLateBinding verifies same struct in different tables, TestDALTableNameEmpty verifies fallback to struct's TableName() method. |
 | Datastore tags support | Added `datastore_tags` field to ColumnOptions annotation for Google Cloud Datastore field customization. Mirrors `gorm_tags` pattern - use native Datastore tag syntax directly. Supported tags: `-` (ignore field, exclude from properties), `noindex` (don't index field), `omitempty` (omit if empty), `flatten` (flatten nested struct). Multiple tags joined with commas: `datastore_tags: ["noindex", "omitempty"]` generates `datastore:"field_name,noindex,omitempty"`. Implementation in pkg/datastore/generator.go buildFieldTags() reads tags from column options and applies them. Special handling for `-` tag returns early with `datastore:"-"`. Benefits: Consistent with gorm_tags pattern, full access to native Datastore tag features, no abstraction layer - users use familiar Datastore syntax. |
 | Oneof field access | Proto oneof fields require getter method access (`src.GetFieldName()`) instead of direct field access (`src.FieldName`) in generated converter code. This is because proto oneofs don't expose member fields directly on the struct - they're accessed via generated getter methods. Implementation: Added `SourceIsOneofMember` boolean field to FieldMapping struct. BuildFieldMapping() detects real oneofs (not synthetic proto3 optional) via `field.Oneof != nil && !field.Oneof.Desc.IsSynthetic()`. Added `sourceFieldAccess()` helper and `srcField` template function to generate correct access expression. For FromTarget direction (Target→Proto), oneof fields are filtered out entirely since proto struct literals can't set oneof fields directly - users must handle via decorator function. Tests: pkg/generator/converter/oneof_test.go validates detection of real oneofs vs synthetic proto3 optional. Benefits: google.protobuf.Value and similar oneof-based well-known types now generate correct converter code. |

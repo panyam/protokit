@@ -8,7 +8,7 @@
     <script type="module">
         // Test direct import
         try {
-            const runtime = await import('@protoc-gen-go-wasmjs/runtime');
+            const runtime = await import('@panyam/protokit-wasmjs-runtime');
             console.log('Runtime import success:', Object.keys(runtime));
             
             const { ExampleClient } = await import('./src/generated/exampleClient.js');

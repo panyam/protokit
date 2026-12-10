@@ -22,7 +22,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 func TestCollectCustomConverterImports(t *testing.T) {

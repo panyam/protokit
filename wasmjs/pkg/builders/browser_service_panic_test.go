@@ -24,7 +24,7 @@ import (
 
 // TestBrowserServicePanic reproduces the exact nil pointer panic scenario:
 // service TestService {
-//    option (wasmjs.v1.browser_provided) = true;
+//    option (protokit.wasmjs.v1.browser_provided) = true;
 // }
 // (Service with browser_provided option but no RPC methods)
 func TestBrowserServicePanic(t *testing.T) {

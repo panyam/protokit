@@ -86,7 +86,7 @@ func CreateRejectedPromise(errorMsg string) js.Value {
 **Status**: [ ] Not Started
 
 **Files to modify:**
-- [ ] `proto/wasmjs/v1/annotations.proto`
+- [ ] `protos/protokit/wasmjs/v1/annotations.proto`
 
 **Tasks:**
 1. Add `InvocationStyle` enum
@@ -436,14 +436,14 @@ export interface {{ .Name }}Server {
 Old annotation:
 ```protobuf
 rpc GetGame(GetGameRequest) returns (GameState) {
-    option (wasmjs.v1.async_method) = { is_async: true };
+    option (protokit.wasmjs.v1.async_method) = { is_async: true };
 }
 ```
 
 New annotation:
 ```protobuf
 rpc GetGame(GetGameRequest) returns (GameState) {
-    option (wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
+    option (protokit.wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
 }
 ```
 

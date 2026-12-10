@@ -6,10 +6,10 @@ import (
 	"time"
 
 	// Import the generated packages
-	browserv1 "github.com/panyam/protokit/wasmjs/example/gen/go/browser/v1"
-	presenterv1 "github.com/panyam/protokit/wasmjs/example/gen/go/presenter/v1"
-	browserwasmgen "github.com/panyam/protokit/wasmjs/example/gen/wasm/go/browser/v1"
-	presenterwasmgen "github.com/panyam/protokit/wasmjs/example/gen/wasm/go/presenter/v1"
+	browserv1 "github.com/panyam/protokit/wasmjs/examples/gen/go/browser/v1"
+	presenterv1 "github.com/panyam/protokit/wasmjs/examples/gen/go/presenter/v1"
+	browserwasmgen "github.com/panyam/protokit/wasmjs/examples/gen/wasm/go/browser/v1"
+	presenterwasmgen "github.com/panyam/protokit/wasmjs/examples/gen/wasm/go/presenter/v1"
 )
 
 // PresenterServiceImpl implements the PresenterService for WASM

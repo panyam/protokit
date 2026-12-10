@@ -263,8 +263,8 @@ Integration Testing Approach:
 The method filtering logic is comprehensively tested through the examples:
 
 examples/library/proto/library/v1/library.proto includes:
-- FindBooks with custom name annotation: option (wasmjs.v1.wasm_method_name) = "searchBooks"
-- CreateUser with exclusion: option (wasmjs.v1.wasm_method_exclude) = true
+- FindBooks with custom name annotation: option (protokit.wasmjs.v1.wasm_method_name) = "searchBooks"
+- CreateUser with exclusion: option (protokit.wasmjs.v1.wasm_method_exclude) = true
 - Regular methods without annotations
 - Multiple services (LibraryService, UserService)
 

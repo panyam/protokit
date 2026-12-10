@@ -21,7 +21,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // TestGenerateDatastore_SimpleMessage tests that a simple message generates
@@ -54,7 +54,7 @@ func TestGenerateDatastore_SimpleMessage(t *testing.T) {
 			// Datastore DAL proto
 			{
 				Name: "dal/v1/user_datastore.proto",
-				Pkg:  "dal.v1",
+				Pkg:  "protokit.dal.v1",
 				Messages: []testutil.TestMessage{
 					{
 						Name: "UserDatastore",
@@ -161,7 +161,7 @@ func TestGenerateConverters(t *testing.T) {
 			// Datastore DAL proto
 			{
 				Name: "dal/v1/user_datastore.proto",
-				Pkg:  "dal.v1",
+				Pkg:  "protokit.dal.v1",
 				Messages: []testutil.TestMessage{
 					{
 						Name: "UserDatastore",
@@ -261,7 +261,7 @@ func TestGenerateDatastore_DatastoreTags(t *testing.T) {
 			// Datastore DAL proto with datastore_tags
 			{
 				Name: "dal/v1/user_datastore.proto",
-				Pkg:  "dal.v1",
+				Pkg:  "protokit.dal.v1",
 				Messages: []testutil.TestMessage{
 					{
 						Name: "UserDatastore",

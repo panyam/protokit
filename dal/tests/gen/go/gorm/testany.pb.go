@@ -12,7 +12,7 @@ import (
 	unsafe "unsafe"
 
 	api "github.com/panyam/protokit/dal/tests/gen/go/api"
-	_ "github.com/panyam/protokit/dal/tests/gen/go/dal/v1"
+	_ "github.com/panyam/protokit/dal/tests/gen/go/protokit/dal/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
@@ -211,7 +211,7 @@ var File_gorm_testany_proto protoreflect.FileDescriptor
 
 const file_gorm_testany_proto_rawDesc = "" +
 	"\n" +
-	"\x12gorm/testany.proto\x12\x04gorm\x1a\x18dal/v1/annotations.proto\x1a\x11api/testany.proto\"\xc7\x02\n" +
+	"\x12gorm/testany.proto\x12\x04gorm\x1a!protokit/dal/v1/annotations.proto\x1a\x11api/testany.proto\"\xc7\x02\n" +
 	"\x0fTestRecord1Gorm\x12J\n" +
 	"\rlist_of_enums\x18\x04 \x03(\x0e2\x0f.api.SampleEnumB\x15\x92\xa6\x1d\x11R\x0fserializer:jsonR\vlistOfEnums\x12n\n" +
 	"\x12map_string_to_enum\x18\x05 \x03(\v2*.gorm.TestRecord1Gorm.MapStringToEnumEntryB\x15\x92\xa6\x1d\x11R\x0fserializer:jsonR\x0fmapStringToEnum\x1aS\n" +

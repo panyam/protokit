@@ -2,7 +2,7 @@
 // DO NOT EDIT - This file is auto-generated
 
 
-import { MessageTypeConstructor, BaseDeserializer, FactoryInterface } from "@protoc-gen-go-wasmjs/runtime";
+import { MessageTypeConstructor, BaseDeserializer, FactoryInterface } from "@panyam/protokit-wasmjs-runtime";
 
 
 import { test_one_package_v1SchemaRegistry } from "./schemas";

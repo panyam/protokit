@@ -21,7 +21,7 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // Target identifies a datastore target
@@ -133,7 +133,7 @@ func CollectMessages(gen *protogen.Plugin, target Target) ([]*MessageInfo, error
 // Example:
 //
 //	message BookPostgres {
-//	  option (dal.v1.postgres) = {source: "library.v1.Book"};  // <- Need to find this
+//	  option (protokit.dal.v1.postgres) = {source: "library.v1.Book"};  // <- Need to find this
 //	}
 //
 // The index maps "library.v1.Book" -> *protogen.Message for Book
@@ -189,12 +189,12 @@ func extractMessageInfo(msg *protogen.Message, target Target, index map[string]*
 
 // extractGormInfo extracts GORM message info.
 //
-// Looks for the (dal.v1.gorm) annotation on the message.
+// Looks for the (protokit.dal.v1.gorm) annotation on the message.
 //
 // Example proto:
 //
 //	message BookGorm {
-//	  option (dal.v1.gorm) = {
+//	  option (protokit.dal.v1.gorm) = {
 //	    source: "library.v1.Book"    // API message to convert from
 //	    table: "books"                // Table name (optional for late-binding)
 //	    dal: true                     // Generate DAL helpers (optional)
@@ -248,12 +248,12 @@ func extractGormInfo(msg *protogen.Message, opts proto.Message, index map[string
 
 // extractPostgresInfo extracts PostgreSQL message info.
 //
-// Looks for the (dal.v1.postgres) annotation on the message.
+// Looks for the (protokit.dal.v1.postgres) annotation on the message.
 //
 // Example proto:
 //
 //	message BookPostgres {
-//	  option (dal.v1.postgres) = {
+//	  option (protokit.dal.v1.postgres) = {
 //	    source: "library.v1.Book"    // API message to convert from
 //	    table: "books"                // PostgreSQL table name
 //	    schema: "library"             // PostgreSQL schema (optional)
@@ -292,7 +292,7 @@ func extractPostgresInfo(msg *protogen.Message, opts proto.Message, index map[st
 // Example proto:
 //
 //	message BookFirestore {
-//	  option (dal.v1.firestore) = {
+//	  option (protokit.dal.v1.firestore) = {
 //	    source: "library.v1.Book"
 //	    collection: "books"
 //	  };
@@ -327,7 +327,7 @@ func extractFirestoreInfo(msg *protogen.Message, opts proto.Message, index map[s
 // Example proto:
 //
 //	message BookMongo {
-//	  option (dal.v1.mongodb) = {
+//	  option (protokit.dal.v1.mongodb) = {
 //	    source: "library.v1.Book"
 //	    collection: "books"
 //	    database: "library_db"
@@ -359,12 +359,12 @@ func extractMongoDBInfo(msg *protogen.Message, opts proto.Message, index map[str
 
 // extractDatastoreInfo extracts Google Cloud Datastore message info.
 //
-// Looks for the (dal.v1.datastore_options) annotation on the message.
+// Looks for the (protokit.dal.v1.datastore_options) annotation on the message.
 //
 // Example proto:
 //
 //	message UserDatastore {
-//	  option (dal.v1.datastore_options) = {
+//	  option (protokit.dal.v1.datastore_options) = {
 //	    source: "api.v1.User"    // API message to convert from
 //	    kind: "User"              // Datastore kind name (optional for late-binding)
 //	    namespace: "prod"         // Datastore namespace (optional)

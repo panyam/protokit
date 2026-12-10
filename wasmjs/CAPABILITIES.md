@@ -10,15 +10,15 @@
 - composition-bundles: Bundle classes with dependency injection for services
 - dual-target: Separate Go WASM and TypeScript generators
 - local-first: Same service logic runs in server or browser via WASM
-- runtime-package: @protoc-gen-go-wasmjs/runtime for browser integration
+- runtime-package: @panyam/protokit-wasmjs-runtime for browser integration
 - invocation-styles: SYNC/PROMISE/CALLBACK control for WASM-JS threading
 - streaming-support: Server streaming from WASM to JavaScript via callbacks
 - cross-package-imports: Cross-package TypeScript import resolution from proto descriptors
 - schema-deserialization: Schema-aware deserialization with factory composition
 
-- **@protoc-gen-go-wasmjs/runtime** (@protoc-gen-go-wasmjs/runtime): Browser runtime with base classes for generated TS clients
+- **@panyam/protokit-wasmjs-runtime** (@panyam/protokit-wasmjs-runtime): Browser runtime with base classes for generated TS clients
   - location: runtime/
-  - module: @protoc-gen-go-wasmjs/runtime
+  - module: @panyam/protokit-wasmjs-runtime
 
 ## Module
 github.com/panyam/protokit/wasmjs
@@ -57,7 +57,7 @@ import "github.com/panyam/protokit/wasmjs/pkg/wasm"
 
 ### Runtime Package (npm)
 ```bash
-npm install @protoc-gen-go-wasmjs/runtime
+npm install @panyam/protokit-wasmjs-runtime
 ```
 
 ## Status

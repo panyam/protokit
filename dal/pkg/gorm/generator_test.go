@@ -21,7 +21,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // TestGenerateGORM_SimpleMessage tests that a simple message generates

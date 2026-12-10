@@ -34,9 +34,9 @@ Verify installation:
 
 Generated TypeScript code requires the runtime utilities package:
 
-	npm install @protoc-gen-go-wasmjs/runtime
+	npm install @panyam/protokit-wasmjs-runtime
 	# or
-	pnpm add @protoc-gen-go-wasmjs/runtime
+	pnpm add @panyam/protokit-wasmjs-runtime
 
 # Usage with buf
 
@@ -234,7 +234,7 @@ Deserializers (Data Population):
 Each service gets its own typed client file:
 
 	// presenter/v1/presenterServiceClient.ts
-	import { ServiceClient } from '@protoc-gen-go-wasmjs/runtime';
+	import { ServiceClient } from '@panyam/protokit-wasmjs-runtime';
 	import type { LoadUserDataRequest, LoadUserDataResponse } from './interfaces';
 
 	export class PresenterServiceServiceClient extends ServiceClient {
@@ -276,7 +276,7 @@ The generator creates a simple base bundle class that users compose with service
 For services that call browser APIs:
 
 	service BrowserAPI {
-	    option (wasmjs.v1.browser_provided) = true;
+	    option (protokit.wasmjs.v1.browser_provided) = true;
 
 	    rpc GetLocalStorage(StorageKeyRequest) returns (StorageValueResponse);
 	    rpc Fetch(FetchRequest) returns (FetchResponse);
@@ -389,7 +389,7 @@ The generator validates configuration and provides detailed error messages:
 Related Tools:
 
   - protoc-gen-go-wasmjs-go: Go WASM wrapper generator
-  - @protoc-gen-go-wasmjs/runtime: NPM runtime package
+  - @panyam/protokit-wasmjs-runtime: NPM runtime package
   - protoc: Protocol Buffers compiler
   - buf: Modern protobuf tooling
 
@@ -397,7 +397,7 @@ Documentation:
 
   - GitHub: https://github.com/panyam/protokit/tree/main/wasmjs
   - Examples: https://github.com/panyam/protokit/tree/main/wasmjs/tree/main/examples
-  - Runtime Package: https://www.npmjs.com/package/@protoc-gen-go-wasmjs/runtime
+  - Runtime Package: https://www.npmjs.com/package/@panyam/protokit-wasmjs-runtime
 */
 package main
 

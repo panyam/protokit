@@ -22,7 +22,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/registry"
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // TestConverterLookup_NestedMessage tests that nested message fields correctly

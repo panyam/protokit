@@ -3,5 +3,5 @@ version: v2
 modules:
   - path: dal/protos
     name: buf.build/protokit/dal
-  - path: wasmjs/proto
+  - path: wasmjs/protos
     name: buf.build/protokit/wasmjs

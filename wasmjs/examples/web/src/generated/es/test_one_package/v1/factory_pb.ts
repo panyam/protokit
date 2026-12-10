@@ -6,11 +6,11 @@ import type { GenFile } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_test_one_package_v1_models_test_service } from "./models/test_service_pb";
 import { file_test_one_package_v1_models2_second_models } from "./models2/second_models_pb";
-import { file_wasmjs_v1_annotations } from "../../wasmjs/v1/annotations_pb";
+import { file_protokit_wasmjs_v1_annotations } from "../../protokit/wasmjs/v1/annotations_pb";
 
 /**
  * Describes the file test_one_package/v1/factory.proto.
  */
 export const file_test_one_package_v1_factory: GenFile = /*@__PURE__*/
-  fileDesc("CiF0ZXN0X29uZV9wYWNrYWdlL3YxL2ZhY3RvcnkucHJvdG8SE3Rlc3Rfb25lX3BhY2thZ2UudjFC6QEKF2NvbS50ZXN0X29uZV9wYWNrYWdlLnYxQgxGYWN0b3J5UHJvdG9QAVpXZ2l0aHViLmNvbS9wYW55YW0vcHJvdG9raXQvd2FzbWpzL2V4YW1wbGUvZ2VuL2dvL3Rlc3Rfb25lX3BhY2thZ2UvdjE7dGVzdF9vbmVfcGFja2FnZXYxogIDVFhYqgIRVGVzdE9uZVBhY2thZ2UuVjHKAhFUZXN0T25lUGFja2FnZVxWMeICHVRlc3RPbmVQYWNrYWdlXFYxXEdQQk1ldGFkYXRh6gISVGVzdE9uZVBhY2thZ2U6OlYxyLUYAWIGcHJvdG8z", [file_test_one_package_v1_models_test_service, file_test_one_package_v1_models2_second_models, file_wasmjs_v1_annotations]);
+  fileDesc("CiF0ZXN0X29uZV9wYWNrYWdlL3YxL2ZhY3RvcnkucHJvdG8SE3Rlc3Rfb25lX3BhY2thZ2UudjFC6gEKF2NvbS50ZXN0X29uZV9wYWNrYWdlLnYxQgxGYWN0b3J5UHJvdG9QAVpYZ2l0aHViLmNvbS9wYW55YW0vcHJvdG9raXQvd2FzbWpzL2V4YW1wbGVzL2dlbi9nby90ZXN0X29uZV9wYWNrYWdlL3YxO3Rlc3Rfb25lX3BhY2thZ2V2MaICA1RYWKoCEVRlc3RPbmVQYWNrYWdlLlYxygIRVGVzdE9uZVBhY2thZ2VcVjHiAh1UZXN0T25lUGFja2FnZVxWMVxHUEJNZXRhZGF0YeoCElRlc3RPbmVQYWNrYWdlOjpWMci1GAFiBnByb3RvMw", [file_test_one_package_v1_models_test_service, file_test_one_package_v1_models2_second_models, file_protokit_wasmjs_v1_annotations]);
 

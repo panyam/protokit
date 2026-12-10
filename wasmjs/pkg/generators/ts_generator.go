@@ -38,7 +38,7 @@ type TSGenerator struct {
 	renderer    *renderers.TSRenderer
 }
 
-// FactoryArtifact represents a proto file marked with (wasmjs.v1.ts_factory) = true.
+// FactoryArtifact represents a proto file marked with (protokit.wasmjs.v1.ts_factory) = true.
 // Factory files are TypeScript-specific and explicitly define which messages should
 // have factories and deserializers generated.
 type FactoryArtifact struct {
@@ -124,7 +124,7 @@ func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 	return nil
 }
 
-// collectFactoryArtifacts collects all proto files marked with (wasmjs.v1.ts_factory) = true
+// collectFactoryArtifacts collects all proto files marked with (protokit.wasmjs.v1.ts_factory) = true
 // and gathers the imported messages from the same package for each factory file.
 func (tg *TSGenerator) collectFactoryArtifacts(catalog *ArtifactCatalog) ([]FactoryArtifact, error) {
 	var factories []FactoryArtifact
@@ -383,7 +383,7 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 		})
 
 		// NOTE: Automatic package-level factory/deserializer generation removed.
-		// Factories are now explicitly defined via (wasmjs.v1.ts_factory) annotation.
+		// Factories are now explicitly defined via (protokit.wasmjs.v1.ts_factory) annotation.
 		// See factory files planned above.
 	}
 
@@ -746,7 +746,7 @@ func (tg *TSGenerator) planTSFiles(
 		})
 	}
 
-	// BrowserServiceManager is now imported from @protoc-gen-go-wasmjs/runtime package
+	// BrowserServiceManager is now imported from @panyam/protokit-wasmjs-runtime package
 	// No longer generating it as a file
 
 	// Plan type files if package has messages/enums
@@ -883,7 +883,7 @@ func (tg *TSGenerator) renderFilesFromPlan(
 		}
 	}
 
-	// BrowserServiceManager is now imported from @protoc-gen-go-wasmjs/runtime package
+	// BrowserServiceManager is now imported from @panyam/protokit-wasmjs-runtime package
 	// No longer rendering BrowserServiceManager - it's imported from runtime package
 
 	// Render type files if planned

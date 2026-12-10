@@ -32,16 +32,16 @@ setupprod: cleanall remove-symlink
 
 # Create symlink to wasmjs annotations for development
 symlink-wasmjs:
-	@if [ ! -L proto/wasmjs ]; then \
+	@if [ ! -L protos/protokit ]; then \
 		echo "Creating wasmjs symlink for development..."; \
-		ln -s ../../proto/wasmjs proto/wasmjs; \
+		ln -s ../../protos/protokit protos/protokit; \
 	fi
 
 # Remove symlink (for switching back to production mode)
 remove-symlink:
-	@if [ -L proto/wasmjs ]; then \
+	@if [ -L protos/protokit ]; then \
 		echo "Removing wasmjs symlink..."; \
-		rm proto/wasmjs; \
+		rm protos/protokit; \
 	fi
 
 test: buf tsbuild

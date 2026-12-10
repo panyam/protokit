@@ -79,7 +79,7 @@
 - Users already know GORM syntax - just pass it through
 - Example:
   ```protobuf
-  uint32 author_id = 1 [(dal.v1.column) = {
+  uint32 author_id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["foreignKey:AuthorID", "references:ID", "constraint:OnDelete:CASCADE"]
   }];
   ```
@@ -91,8 +91,8 @@
 - No special implementation needed - already works with existing tag pass-through
 - Example:
   ```protobuf
-  string book_id = 1 [(dal.v1.column) = { gorm_tags: ["primaryKey"] }];
-  int32 edition_number = 2 [(dal.v1.column) = { gorm_tags: ["primaryKey"] }];
+  string book_id = 1 [(protokit.dal.v1.column) = { gorm_tags: ["primaryKey"] }];
+  int32 edition_number = 2 [(protokit.dal.v1.column) = { gorm_tags: ["primaryKey"] }];
   ```
 - FindByCompositeKey method generation deferred to Phase 2.5 (Repository Pattern) if needed
 
@@ -461,15 +461,15 @@ From `tests/protos/datastore/user.proto`:
   1. **Define GORM mappings** for each oneof member type (recommended for complex types)
      ```protobuf
      message MoveUnitActionGORM {
-       option (dal.v1.gorm) = { source: "api.MoveUnitAction" };
+       option (protokit.dal.v1.gorm) = { source: "api.MoveUnitAction" };
      }
      ```
   2. **Skip individual oneof fields** and use google.protobuf.Any instead
      ```protobuf
      message GameMoveGORM {
        google.protobuf.Any move_type = 1;
-       bool move_unit = 4 [(dal.v1.skip_field) = true];
-       bool attack_unit = 5 [(dal.v1.skip_field) = true];
+       bool move_unit = 4 [(protokit.dal.v1.skip_field) = true];
+       bool attack_unit = 5 [(protokit.dal.v1.skip_field) = true];
      }
      ```
 - Future enhancement: Message-level `skip_fields: ["field1", "field2"]` annotation

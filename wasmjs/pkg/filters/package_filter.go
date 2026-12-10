@@ -99,7 +99,7 @@ func (pf *PackageFilter) ShouldIncludePackage(packageName string, files []*proto
 func (pf *PackageFilter) isAnnotationPackage(packageName string) bool {
 	// Known annotation packages that should be excluded from generation
 	annotationPackages := []string{
-		"wasmjs.v1",
+		"protokit.wasmjs.v1",
 		"google.protobuf", // Standard protobuf types (usually handled specially)
 	}
 

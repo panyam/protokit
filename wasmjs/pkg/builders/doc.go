@@ -249,7 +249,7 @@ The builders detect and handle browser-provided services:
 
 Detection:
 
-  - Check for (wasmjs.v1.browser_provided) = true
+  - Check for (protokit.wasmjs.v1.browser_provided) = true
   - Set IsBrowserProvided flag in ServiceData
   - Generate different code paths for browser services
 
