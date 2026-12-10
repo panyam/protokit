@@ -23,6 +23,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/golang/gotypes"
 	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 )
@@ -258,8 +259,8 @@ func extractMapFieldInfo(field *protogen.Field) *MapFieldInfo {
 	keyField := mapEntry.Fields[0]   // maps always have key at index 0
 	valueField := mapEntry.Fields[1] // maps always have value at index 1
 
-	keyType := common.ProtoScalarToGo(keyField.Desc.Kind().String())
-	valueType := common.ProtoScalarToGo(valueField.Desc.Kind().String())
+	keyType := gotypes.ScalarType(keyField.Desc.Kind().String())
+	valueType := gotypes.ScalarType(valueField.Desc.Kind().String())
 
 	// Handle message value types
 	if valueField.Desc.Kind().String() == "message" && valueField.Message != nil {

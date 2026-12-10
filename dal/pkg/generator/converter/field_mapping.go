@@ -19,6 +19,7 @@ import (
 	"log"
 
 	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/fields"
 	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 )
@@ -130,7 +131,7 @@ func BuildMapFieldMapping(params MapFieldMappingParams, mapping *FieldMapping) b
 	valueKind := valueField.Desc.Kind().String()
 
 	// Extract map key type (string, int32, int64, uint32, uint64, bool, etc.)
-	mapping.MapKeyType = common.ProtoKindToGoType(keyField.Desc.Kind().String())
+	mapping.MapKeyType = fields.NormalizeNumericKind(keyField.Desc.Kind().String())
 
 	if valueKind == "message" {
 		// map<K, MessageType> - needs loop-based converter for values
@@ -369,14 +370,14 @@ func BuildSameTypeMapping(sourceKind, targetKind, fieldName string, excludeMessa
 // Returns true if both types are numeric. Modifies mapping in place.
 // Uses mapping.SourceIsOneofMember to determine correct field access (getter vs direct).
 func BuildNumericTypeMapping(sourceKind, targetKind, fieldName string, mapping *FieldMapping) bool {
-	if !common.IsNumericKind(sourceKind) || !common.IsNumericKind(targetKind) {
+	if !fields.IsNumericKind(sourceKind) || !fields.IsNumericKind(targetKind) {
 		return false
 	}
 
 	// Use sourceFieldAccess to handle oneof member access correctly
 	srcAccess := sourceFieldAccess(fieldName, mapping.SourceIsOneofMember)
-	mapping.ToTargetCode = fmt.Sprintf("%s(%s)", common.ProtoKindToGoType(targetKind), srcAccess)
-	mapping.FromTargetCode = fmt.Sprintf("%s(src.%s)", common.ProtoKindToGoType(sourceKind), fieldName)
+	mapping.ToTargetCode = fmt.Sprintf("%s(%s)", fields.NormalizeNumericKind(targetKind), srcAccess)
+	mapping.FromTargetCode = fmt.Sprintf("%s(src.%s)", fields.NormalizeNumericKind(sourceKind), fieldName)
 	mapping.ToTargetConversionType = ConvertByAssignment
 	mapping.FromTargetConversionType = ConvertByAssignment
 	return true
