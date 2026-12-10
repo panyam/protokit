@@ -188,7 +188,7 @@ import { test_one_package_v1SchemaRegistry as aggregatedTestOnePackageSchemas } 
 import { ExampleBundle } from './generated';
 
 // ============================================================================
-// Runtime Types (from @protoc-gen-go-wasmjs/runtime package)
+// Runtime Types (from @panyam/protokit-wasmjs-runtime package)
 // ============================================================================
 
 import type {
@@ -198,7 +198,7 @@ import type {
   FieldSchema,
   BaseDeserializer,
   FactoryInterface,
-} from '@protoc-gen-go-wasmjs/runtime';
+} from '@panyam/protokit-wasmjs-runtime';
 
 // ============================================================================
 // Test Functions - Verify all imports work correctly

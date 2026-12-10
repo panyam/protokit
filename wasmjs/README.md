@@ -48,11 +48,11 @@ No installation required - use the remote plugin directly in your `buf.gen.yaml`
 Generated TypeScript code requires the runtime utilities package:
 
 ```bash
-npm install @protoc-gen-go-wasmjs/runtime
+npm install @panyam/protokit-wasmjs-runtime
 # or
-pnpm add @protoc-gen-go-wasmjs/runtime
+pnpm add @panyam/protokit-wasmjs-runtime
 # or  
-yarn add @protoc-gen-go-wasmjs/runtime
+yarn add @panyam/protokit-wasmjs-runtime
 ```
 
 ## Architecture Patterns
@@ -95,7 +95,7 @@ plugins:
 - **Full type safety**: Generated clients use proper TypeScript types with IntelliSense support
 - **Efficient resource usage**: No duplicate WASM loading for services in the same module
 - **Clean organization**: Bundle manages WASM lifecycle, service clients handle business logic
-- **Runtime integration**: Uses WASMBundle and ServiceClient base classes from @protoc-gen-go-wasmjs/runtime package
+- **Runtime integration**: Uses WASMBundle and ServiceClient base classes from @panyam/protokit-wasmjs-runtime package
 
 ### Browser Service Integration
 
@@ -104,7 +104,7 @@ For services that need to call browser APIs (localStorage, fetch, etc.):
 ```protobuf
 // browser/v1/browser.proto
 service BrowserAPI {
-    option (wasmjs.v1.browser_provided) = true;
+    option (protokit.wasmjs.v1.browser_provided) = true;
     
     rpc GetLocalStorage(StorageKeyRequest) returns (StorageValueResponse);
     rpc SetLocalStorage(StorageSetRequest) returns (StorageSetResponse); 
@@ -239,7 +239,7 @@ const profile = await bundle.profileService.getProfile({ userId: "123" });
 syntax = "proto3";
 package presenter.v1;
 
-import "wasmjs/v1/annotations.proto";
+import "protokit/wasmjs/v1/annotations.proto";
 
 service PresenterService {
     // Regular sync method
@@ -250,7 +250,7 @@ service PresenterService {
 
     // Async method for long-running operations  
     rpc RunCallbackDemo(CallbackDemoRequest) returns (CallbackDemoResponse) {
-        option (wasmjs.v1.async_method) = { is_async: true };
+        option (protokit.wasmjs.v1.async_method) = { is_async: true };
     };
 }
 ```
@@ -259,7 +259,7 @@ This generates:
 
 **Per-service TypeScript client** (`presenter/v1/presenterServiceClient.ts`):
 ```typescript
-import { WASMBundle, WASMBundleConfig, ServiceClient } from '@protoc-gen-go-wasmjs/runtime';
+import { WASMBundle, WASMBundleConfig, ServiceClient } from '@panyam/protokit-wasmjs-runtime';
 import {
   LoadUserRequest,
   LoadUserResponse,
@@ -469,34 +469,34 @@ const client = new MyServicesClient({
 Customize generation behavior with protobuf annotations:
 
 ```protobuf
-import "wasmjs/v1/annotations.proto";
+import "protokit/wasmjs/v1/annotations.proto";
 
 service LibraryService {
   // Custom JavaScript method name
   rpc FindBooks(FindBooksRequest) returns (FindBooksResponse) {
-    option (wasmjs.v1.wasm_method_name) = "searchBooks";
+    option (protokit.wasmjs.v1.wasm_method_name) = "searchBooks";
   }
   
   // Async method with callback support (prevents browser deadlocks)
   rpc LoadData(LoadDataRequest) returns (LoadDataResponse) {
-    option (wasmjs.v1.async_method) = { is_async: true };
+    option (protokit.wasmjs.v1.async_method) = { is_async: true };
   }
   
   // Exclude from WASM generation
   rpc AdminMethod(AdminRequest) returns (AdminResponse) {
-    option (wasmjs.v1.wasm_method_exclude) = true;
+    option (protokit.wasmjs.v1.wasm_method_exclude) = true;
   }
 }
 
 // Exclude entire service
 service InternalService {
-  option (wasmjs.v1.wasm_service_exclude) = true;
+  option (protokit.wasmjs.v1.wasm_service_exclude) = true;
   // ...methods
 }
 
 // Custom service name in JavaScript
 service LibraryService {
-  option (wasmjs.v1.wasm_service_name) = "books";
+  option (protokit.wasmjs.v1.wasm_service_name) = "books";
   // Results in: namespace.books.method() instead of namespace.libraryService.method()
 }
 ```
@@ -559,7 +559,7 @@ await presenterService.runCallbackDemo(demoRequest, (response, error) => {
 });
 ```
 
-## Runtime Package (@protoc-gen-go-wasmjs/runtime)
+## Runtime Package (@panyam/protokit-wasmjs-runtime)
 
 Generated TypeScript code imports shared utilities from the runtime package, reducing bundle size and improving maintainability:
 
@@ -590,7 +590,7 @@ import {
   ServiceClient,
   BrowserServiceManager,
   WasmError 
-} from '@protoc-gen-go-wasmjs/runtime';
+} from '@panyam/protokit-wasmjs-runtime';
 ```
 
 ## Build Process
@@ -705,11 +705,11 @@ plugins:
 │   ├── renderers/                   # Template rendering with typed imports
 │   ├── generators/                  # Top-level orchestrators
 │   └── wasm/                        # WASM runtime utilities
-├── runtime/                         # @protoc-gen-go-wasmjs/runtime NPM package
+├── runtime/                         # @panyam/protokit-wasmjs-runtime NPM package
 │   ├── src/client/                  # WASMServiceClient base class
 │   ├── src/browser/                 # BrowserServiceManager
 │   └── src/schema/                  # Type utilities
-├── proto/wasmjs/v1/                 # WASM annotation definitions
+├── protos/protokit/wasmjs/v1/                 # WASM annotation definitions
 ├── example/                         # Complete demo with per-service clients, typed callbacks, and browser services
 └── docs/                            # Architecture and development guides
 ```

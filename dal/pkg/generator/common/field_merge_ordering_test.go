@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

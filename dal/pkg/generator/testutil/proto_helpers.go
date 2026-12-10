@@ -23,7 +23,7 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // TestProtoSet represents a collection of proto files for testing.

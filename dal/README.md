@@ -39,20 +39,20 @@ message User {
 syntax = "proto3";
 package dal;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/user.proto";
 
 message UserGORM {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     source: "api.v1.User"
     name: "users"
   };
 
-  uint32 id = 1 [(dal.v1.column) = {
+  uint32 id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey", "autoIncrement"]
   }];
   string name = 2;
-  string email = 3 [(dal.v1.column) = {
+  string email = 3 [(protokit.dal.v1.column) = {
     gorm_tags: ["uniqueIndex"]
   }];
   int64 created_at = 4;  // Timestamp stored as Unix seconds
@@ -240,14 +240,14 @@ Converters handle protobuf well-known types including those with `oneof` fields:
 ```protobuf
 message UserGORM {
   // Store arbitrary extras as JSON
-  StructGORM extras = 20 [(dal.v1.column) = {
+  StructGORM extras = 20 [(protokit.dal.v1.column) = {
     gorm_tags: ["serializer:json"]
   }];
 }
 
 // Define GORM wrapper with Valuer/Scanner
 message StructGORM {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "google.protobuf.Struct",
     implement_scanner: true
   };
@@ -257,7 +257,7 @@ message StructGORM {
 **`google.protobuf.Value`** - For variant types (oneof):
 ```protobuf
 message ValueGORM {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "google.protobuf.Value",
     implement_scanner: true
   };
@@ -272,14 +272,14 @@ Converters auto-generate for nested message types when both sides have converter
 
 ```protobuf
 message BookGORM {
-  option (dal.v1.table) = {source: "api.v1.Book"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Book"};
 
   uint32 id = 1;
   AuthorGORM author = 2;  // Nested message
 }
 
 message AuthorGORM {
-  option (dal.v1.table) = {source: "api.v1.Author"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Author"};
 
   uint32 id = 1;
   string name = 2;
@@ -293,7 +293,7 @@ Generated converter calls `AuthorToAuthorGORM` automatically for the nested fiel
 **Repeated primitives** - direct assignment:
 ```protobuf
 repeated string tags = 1;  // API
-repeated string tags = 1 [(dal.v1.column) = {
+repeated string tags = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:text[]"]
 }];  // Postgres array
 ```
@@ -307,7 +307,7 @@ repeated AuthorGORM contributors = 1;  // GORM
 **Maps with primitives** - direct assignment:
 ```protobuf
 map<string, string> metadata = 1;  // API
-map<string, string> metadata = 1 [(dal.v1.column) = {
+map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:jsonb"]
 }];  // GORM
 ```
@@ -347,7 +347,7 @@ UserToUserGORM(apiUser, &dbUser, nil)  // Modifies dbUser in place
 
 **TableOptions** - Applied to GORM messages:
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   source: "api.v1.User"  // Required: source API message
   name: "users"          // Optional: table name (default: lowercase message name)
 };
@@ -355,7 +355,7 @@ option (dal.v1.table) = {
 
 **DatastoreOptions** - Applied to Datastore messages:
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   target_datastore: {
     source: "api.v1.User"
     kind: "User"           // Optional: Datastore kind (default: message name)
@@ -368,22 +368,22 @@ option (dal.v1.table) = {
 
 **ColumnOptions** - Applied to individual fields:
 ```protobuf
-uint32 id = 1 [(dal.v1.column) = {
+uint32 id = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["primaryKey", "autoIncrement"]
 }];
 
-string email = 2 [(dal.v1.column) = {
+string email = 2 [(protokit.dal.v1.column) = {
   gorm_tags: ["uniqueIndex", "type:varchar(255)"]
 }];
 ```
 
 **Datastore tags**:
 ```protobuf
-string id = 1 [(dal.v1.column) = {
+string id = 1 [(protokit.dal.v1.column) = {
   datastore_tags: ["-"]  // Exclude from Datastore (used for Key field)
 }];
 
-string large_text = 2 [(dal.v1.column) = {
+string large_text = 2 [(protokit.dal.v1.column) = {
   datastore_tags: ["noindex"]  // Don't index this field
 }];
 ```
@@ -396,32 +396,32 @@ GORM is database-agnostic. The same generated code works with postgres, mysql, s
 
 ```protobuf
 // Postgres JSONB
-map<string, string> metadata = 1 [(dal.v1.column) = {
+map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:jsonb"]
 }];
 
 // MySQL JSON
-map<string, string> metadata = 1 [(dal.v1.column) = {
+map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:json"]
 }];
 
 // UUID primary key
-string id = 1 [(dal.v1.column) = {
+string id = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["primaryKey", "type:uuid", "default:gen_random_uuid()"]
 }];
 ```
 
 **Foreign keys**:
 ```protobuf
-uint32 author_id = 1 [(dal.v1.column) = {
+uint32 author_id = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["foreignKey:AuthorID", "references:ID", "constraint:OnDelete:CASCADE"]
 }];
 ```
 
 **Composite primary keys**:
 ```protobuf
-string book_id = 1 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
-int32 edition = 2 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+string book_id = 1 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+int32 edition = 2 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
 ```
 
 ### Google Cloud Datastore

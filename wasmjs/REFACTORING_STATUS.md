@@ -109,7 +109,7 @@ This document tracks the progress of refactoring protoc-gen-go-wasmjs into a cle
 ## ✅ Phase 5 Complete: Runtime Package Migration
 
 **What we built:**
-- **@protoc-gen-go-wasmjs/runtime**: NPM package with shared utilities
+- **@panyam/protokit-wasmjs-runtime**: NPM package with shared utilities
 - **Extracted static template content** to reusable runtime components
 - **Inheritance-based approach** for generated TypeScript classes
 - **Complete field extraction** implementation for schema generation
@@ -124,7 +124,7 @@ This document tracks the progress of refactoring protoc-gen-go-wasmjs into a cle
 
 #### **2. Runtime Package Structure** ✅
 ```typescript
-@protoc-gen-go-wasmjs/runtime/
+@panyam/protokit-wasmjs-runtime/
 ├── browser/service-manager.ts    # BrowserServiceManager for WASM↔JS
 ├── client/
 │   ├── types.ts                 # WASMResponse, WasmError
@@ -166,7 +166,7 @@ export class WasmError extends Error { /* ... */ }
 export class BrowserServiceManager { /* 100+ lines */ }
 
 // After: Clean imports from runtime package
-import { BrowserServiceManager, WASMResponse, WasmError, WASMServiceClient } from '@protoc-gen-go-wasmjs/runtime';
+import { BrowserServiceManager, WASMResponse, WasmError, WASMServiceClient } from '@panyam/protokit-wasmjs-runtime';
 export class MyClient extends WASMServiceClient { /* only template-specific code */ }
 ```
 

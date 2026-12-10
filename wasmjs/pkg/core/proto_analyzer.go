@@ -18,7 +18,7 @@ import (
 	"github.com/panyam/protokit/fields"
 	"github.com/panyam/protokit/messages"
 
-	wasmjsv1 "github.com/panyam/protokit/wasmjs/proto/gen/go/wasmjs/v1"
+	wasmjsv1 "github.com/panyam/protokit/wasmjs/protos/gen/protokit/wasmjs/v1"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 )

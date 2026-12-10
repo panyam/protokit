@@ -117,7 +117,7 @@ func TestExamples_Basic(t *testing.T) {
 
 	t.Run("AsyncMethodProperlyConfigured", func(t *testing.T) {
 		// Validate async method configuration
-		protoPath := filepath.Join(exampleDir, "proto/presenter/v1/presenter.proto")
+		protoPath := filepath.Join(exampleDir, "protos/presenter/v1/presenter.proto")
 		content, err := os.ReadFile(protoPath)
 		if err != nil {
 			t.Skipf("Proto file not found: %v", err)
@@ -125,7 +125,7 @@ func TestExamples_Basic(t *testing.T) {
 		}
 
 		contentStr := string(content)
-		if !strings.Contains(contentStr, "option (wasmjs.v1.async_method)") {
+		if !strings.Contains(contentStr, "option (protokit.wasmjs.v1.async_method)") {
 			t.Error("Example should use async_method annotation")
 		}
 

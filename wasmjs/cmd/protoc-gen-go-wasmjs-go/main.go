@@ -216,7 +216,7 @@ This separation enables:
 For services that need to call browser APIs:
 
 	service BrowserAPI {
-	    option (wasmjs.v1.browser_provided) = true;
+	    option (protokit.wasmjs.v1.browser_provided) = true;
 
 	    rpc GetLocalStorage(StorageKeyRequest) returns (StorageValueResponse);
 	}

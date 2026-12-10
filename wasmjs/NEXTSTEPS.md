@@ -27,7 +27,7 @@
 - **✅ Base class properties**: `wasmLoadPromise`, `browserServiceManager` properly accessible
 - **✅ Base class methods**: `loadWasm`, `registerBrowserService`, `callMethod` all working
 - **✅ Inheritance chain**: Generated clients properly extend `WASMServiceClient`
-- **✅ Runtime package integration**: `@protoc-gen-go-wasmjs/runtime` imports working correctly
+- **✅ Runtime package integration**: `@panyam/protokit-wasmjs-runtime` imports working correctly
 - **Issue**: Was a Vite dev server caching problem - resolved by restarting dev server
 
 ### ✅ **2. Per-Service Client Generation (ARCHITECTURAL IMPROVEMENT) - IMPLEMENTED**
@@ -160,7 +160,7 @@ Split monolithic Go WASM generation into 3 modular files:
 - **✅ Issue**: Automatic package-level factory generation was too complex with multiple buf invocations and caused duplicate schema files
 - **✅ Root cause**: Trying to aggregate across multiple protoc invocations with automatic detection
 - **✅ New approach - Explicit annotation-based generation**:
-  - Added `(wasmjs.v1.ts_factory) = true` file-level annotation in `annotations.proto`
+  - Added `(protokit.wasmjs.v1.ts_factory) = true` file-level annotation in `annotations.proto`
   - User creates dedicated `factory.proto` file with imports of desired messages
   - Factory file location determines output location (e.g., `x/y/z/factory.proto` → `x/y/z/factory.ts`)
   - Only imports from same package are included (different packages filtered out)
@@ -186,7 +186,7 @@ Split monolithic Go WASM generation into 3 modular files:
 - **✅ Solution**: Explicit `invocation_style` annotation with SYNC, PROMISE, and CALLBACK options
 - **✅ Files created/modified**:
   - `pkg/wasm/promise.go` (NEW) - Go helpers for creating JavaScript Promises
-  - `proto/wasmjs/v1/annotations.proto` - InvocationStyle enum
+  - `protos/protokit/wasmjs/v1/annotations.proto` - InvocationStyle enum
   - `pkg/core/proto_analyzer.go` - InvocationStyle type and GetInvocationStyle method
   - `pkg/builders/shared_types.go` - MethodData with InvocationStyle field
   - `pkg/renderers/templates/wasm_exports.go.tmpl` - PROMISE branch using CreateJSPromise

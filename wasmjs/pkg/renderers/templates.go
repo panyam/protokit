@@ -44,7 +44,7 @@ var GoBuildScriptTemplate string
 //go:embed templates/client_simple.ts.tmpl
 var TSSimpleClientTemplate string
 
-// Removed: TSBrowserServiceManagerTemplate (now imported from @protoc-gen-go-wasmjs/runtime)
+// Removed: TSBrowserServiceManagerTemplate (now imported from @panyam/protokit-wasmjs-runtime)
 
 //go:embed templates/interfaces.ts.tmpl
 var TSInterfacesTemplate string
@@ -70,6 +70,6 @@ var TSBundleTemplate string
 //go:embed templates/browser_service.ts.tmpl
 var TSBrowserServiceTemplate string
 
-// Removed: TSDeserializerSchemasTemplate (now imported from @protoc-gen-go-wasmjs/runtime)
+// Removed: TSDeserializerSchemasTemplate (now imported from @panyam/protokit-wasmjs-runtime)
 
 // Removed: TSClientTemplate (unused dead code)

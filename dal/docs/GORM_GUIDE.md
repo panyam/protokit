@@ -39,32 +39,32 @@ Database-optimized schema with GORM annotations:
 syntax = "proto3";
 package gorm;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/user.proto";
 
 message UserGORM {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     source: "api.v1.User"
     name: "users"
   };
 
-  uint32 id = 1 [(dal.v1.column) = {
+  uint32 id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey", "autoIncrement"]
   }];
 
-  string name = 2 [(dal.v1.column) = {
+  string name = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["not null", "size:255"]
   }];
 
-  string email = 3 [(dal.v1.column) = {
+  string email = 3 [(protokit.dal.v1.column) = {
     gorm_tags: ["uniqueIndex", "not null"]
   }];
 
-  int64 created_at = 4 [(dal.v1.column) = {
+  int64 created_at = 4 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoCreateTime"]
   }];
 
-  int64 updated_at = 5 [(dal.v1.column) = {
+  int64 updated_at = 5 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoUpdateTime"]
   }];
 }
@@ -141,22 +141,22 @@ message Author {
 
 // GORM proto
 message BookGORM {
-  option (dal.v1.table) = {source: "api.v1.Book"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Book"};
 
-  uint32 id = 1 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+  uint32 id = 1 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
   string title = 2;
   uint32 author_id = 3;  // Foreign key
 
   // Embedded association
-  AuthorGORM author = 4 [(dal.v1.column) = {
+  AuthorGORM author = 4 [(protokit.dal.v1.column) = {
     gorm_tags: ["foreignKey:AuthorID"]
   }];
 }
 
 message AuthorGORM {
-  option (dal.v1.table) = {source: "api.v1.Author"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Author"};
 
-  uint32 id = 1 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+  uint32 id = 1 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
   string name = 2;
 }
 ```
@@ -177,9 +177,9 @@ message User {
 
 // GORM proto
 message UserGORM {
-  option (dal.v1.table) = {source: "api.v1.User"};
+  option (protokit.dal.v1.table) = {source: "api.v1.User"};
 
-  uint32 id = 1 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+  uint32 id = 1 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
   string name = 2;
   optional string nickname = 3;  // Generates as *string in Go
 }
@@ -203,9 +203,9 @@ message Product {
 }
 
 message ProductGORM {
-  option (dal.v1.table) = {source: "api.v1.Product"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Product"};
 
-  repeated string tags = 1 [(dal.v1.column) = {
+  repeated string tags = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:text[]"]  // Postgres array
   }];
 }
@@ -214,7 +214,7 @@ message ProductGORM {
 **Repeated Primitives - JSONB:**
 ```protobuf
 message ProductGORM {
-  repeated string tags = 1 [(dal.v1.column) = {
+  repeated string tags = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]  // Postgres JSONB
   }];
 }
@@ -227,9 +227,9 @@ message Library {
 }
 
 message LibraryGORM {
-  option (dal.v1.table) = {source: "api.v1.Library"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Library"};
 
-  repeated AuthorGORM contributors = 1 [(dal.v1.column) = {
+  repeated AuthorGORM contributors = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["foreignKey:LibraryID"]
   }];
 }
@@ -242,9 +242,9 @@ message Product {
 }
 
 message ProductGORM {
-  option (dal.v1.table) = {source: "api.v1.Product"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Product"};
 
-  map<string, string> metadata = 1 [(dal.v1.column) = {
+  map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]
   }];
 }
@@ -257,9 +257,9 @@ message Organization {
 }
 
 message OrganizationGORM {
-  option (dal.v1.table) = {source: "api.v1.Organization"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Organization"};
 
-  map<string, AuthorGORM> departments = 1 [(dal.v1.column) = {
+  map<string, AuthorGORM> departments = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]
   }];
 }
@@ -309,7 +309,7 @@ db.Create(&dbUser)
 
 ```protobuf
 message BookGORM {
-  uint32 author_id = 1 [(dal.v1.column) = {
+  uint32 author_id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: [
       "foreignKey:AuthorID",
       "references:ID",
@@ -323,8 +323,8 @@ message BookGORM {
 
 ```protobuf
 message BookEditionGORM {
-  string book_id = 1 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
-  int32 edition = 2 [(dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+  string book_id = 1 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
+  int32 edition = 2 [(protokit.dal.v1.column) = {gorm_tags: ["primaryKey"]}];
   string title = 3;
 }
 ```
@@ -333,15 +333,15 @@ message BookEditionGORM {
 
 ```protobuf
 message UserGORM {
-  string email = 1 [(dal.v1.column) = {
+  string email = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["uniqueIndex:idx_email"]
   }];
 
-  string first_name = 2 [(dal.v1.column) = {
+  string first_name = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["index:idx_name,priority:1"]
   }];
 
-  string last_name = 3 [(dal.v1.column) = {
+  string last_name = 3 [(protokit.dal.v1.column) = {
     gorm_tags: ["index:idx_name,priority:2"]
   }];
 }
@@ -351,7 +351,7 @@ message UserGORM {
 
 ```protobuf
 message UserGORM {
-  int64 deleted_at = 1 [(dal.v1.column) = {
+  int64 deleted_at = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["index"]
   }];
 }
@@ -363,11 +363,11 @@ Generated code automatically uses GORM's soft delete feature.
 
 ```protobuf
 message UserGORM {
-  string status = 1 [(dal.v1.column) = {
+  string status = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["default:active"]
   }];
 
-  string id = 2 [(dal.v1.column) = {
+  string id = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:uuid", "default:gen_random_uuid()"]
   }];
 }
@@ -377,33 +377,33 @@ message UserGORM {
 
 **Postgres:**
 ```protobuf
-string id = 1 [(dal.v1.column) = {
+string id = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:uuid"]
 }];
 
-map<string, string> metadata = 2 [(dal.v1.column) = {
+map<string, string> metadata = 2 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:jsonb"]
 }];
 
-repeated string tags = 3 [(dal.v1.column) = {
+repeated string tags = 3 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:text[]"]
 }];
 ```
 
 **MySQL:**
 ```protobuf
-map<string, string> metadata = 1 [(dal.v1.column) = {
+map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:json"]
 }];
 
-string content = 2 [(dal.v1.column) = {
+string content = 2 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:text"]
 }];
 ```
 
 **SQLite:**
 ```protobuf
-int64 created_at = 1 [(dal.v1.column) = {
+int64 created_at = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["type:datetime"]
 }];
 ```
@@ -485,7 +485,7 @@ Add source annotation or handle in decorator.
 Solution: Add `source` annotation to nested message:
 ```protobuf
 message AuthorGORM {
-  option (dal.v1.table) = {source: "api.v1.Author"};
+  option (protokit.dal.v1.table) = {source: "api.v1.Author"};
   // ...
 }
 ```

@@ -3,7 +3,7 @@ syntax = "proto3";
 
 package datastore;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/testany.proto";  // Import API protos so they're available for source references
 import "google/protobuf/timestamp.proto";
 
@@ -11,7 +11,7 @@ option go_package = "github.com/panyam/protokit/dal/tests/gen/datastore;testdata
 
 // TestRecord1Datastore demonstrates basic Datastore entity with enums and Any
 message TestRecord1Datastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.TestRecord1"
     kind: "test_records"
   };
@@ -19,7 +19,7 @@ message TestRecord1Datastore {
 
 // MapValueMessageDatastore is the Datastore model for api.MapValueMessage
 message MapValueMessageDatastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.MapValueMessage"
   };
 
@@ -30,7 +30,7 @@ message MapValueMessageDatastore {
 // TestRecord2Datastore tests Datastore handling of maps with non-string keys.
 // These maps contain proto message values with various key types.
 message TestRecord2Datastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.TestRecord2"
     kind: "test_records2"
   };
@@ -53,7 +53,7 @@ message TestRecord2Datastore {
 // Google Cloud Datastore does NOT natively support map types, so the generated
 // code implements PropertyLoadSaver to serialize maps as JSON.
 message TestRecord3Datastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.TestRecord3"
     kind: "test_records3"
     implement_property_loader: true
@@ -70,7 +70,7 @@ message TestRecord3Datastore {
   int64 total_count = 4;
 
   // Counts broken down by type - this is the map field that needs PropertyLoadSaver
-  map<string, int64> counts_by_type = 5 [(dal.v1.column) = {
+  map<string, int64> counts_by_type = 5 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]
   }];
 }

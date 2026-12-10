@@ -12,7 +12,7 @@ import (
 	unsafe "unsafe"
 
 	_ "github.com/panyam/protokit/dal/tests/gen/go/api"
-	_ "github.com/panyam/protokit/dal/tests/gen/go/dal/v1"
+	_ "github.com/panyam/protokit/dal/tests/gen/go/protokit/dal/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	_ "google.golang.org/protobuf/types/known/timestamppb"
@@ -277,7 +277,7 @@ var File_datastore_testany_proto protoreflect.FileDescriptor
 
 const file_datastore_testany_proto_rawDesc = "" +
 	"\n" +
-	"\x17datastore/testany.proto\x12\tdatastore\x1a\x18dal/v1/annotations.proto\x1a\x11api/testany.proto\x1a\x1fgoogle/protobuf/timestamp.proto\";\n" +
+	"\x17datastore/testany.proto\x12\tdatastore\x1a!protokit/dal/v1/annotations.proto\x1a\x11api/testany.proto\x1a\x1fgoogle/protobuf/timestamp.proto\";\n" +
 	"\x14TestRecord1Datastore:#Ҧ\x1d\x1f\n" +
 	"\ftest_records*\x0fapi.TestRecord1\"a\n" +
 	"\x18MapValueMessageDatastore\x12\x14\n" +

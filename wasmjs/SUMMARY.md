@@ -82,8 +82,8 @@ Complex multi-package examples showing:
 │   ├── builders/                # Template data building
 │   ├── filters/                 # Service/method filtering
 │   └── collectors/              # Message/enum collection
-├── proto/wasmjs/v1/             # WASM annotations
-├── runtime/                     # @protoc-gen-go-wasmjs/runtime package
+├── protos/protokit/wasmjs/v1/             # WASM annotations
+├── runtime/                     # @panyam/protokit-wasmjs-runtime package
 ├── example/
 └── PROTO_CONVERSION.md          # Conversion documentation
 ```
@@ -244,13 +244,13 @@ Replaced ambiguous `async_method` annotation with explicit `invocation_style` sy
 
 **Key Implementation:**
 - `pkg/wasm/promise.go` - Go helpers for creating JavaScript Promises
-- `proto/wasmjs/v1/annotations.proto` - InvocationStyle enum
+- `protos/protokit/wasmjs/v1/annotations.proto` - InvocationStyle enum
 - Runtime methods: `callMethodSync()`, `callMethodAsync()`, `callMethodWithCallback()`
 
 **Example Usage:**
 ```protobuf
 rpc SavePreferences(Request) returns (Response) {
-    option (wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
+    option (protokit.wasmjs.v1.invocation_style) = INVOCATION_STYLE_PROMISE;
 };
 ```
 
@@ -294,7 +294,7 @@ rpc SavePreferences(Request) returns (Response) {
 
 ### Split Generator Architecture & Per-Service Generation (September 2025)
 - ✅ **Phase 1: Split Architecture**: Separate Go and TypeScript generators with layered architecture
-- ✅ **Phase 2: Runtime Package Migration**: Extracted common utilities to `@protoc-gen-go-wasmjs/runtime`
+- ✅ **Phase 2: Runtime Package Migration**: Extracted common utilities to `@panyam/protokit-wasmjs-runtime`
 - ✅ **Phase 3: Template Inheritance**: Generated clients extend base classes from runtime package
 - ✅ **Phase 4: Per-Service Generation**: Each service generates to separate file following proto structure
 - ✅ **Phase 5: Browser Service Integration**: Full WASM ↔ browser communication with proper serialization

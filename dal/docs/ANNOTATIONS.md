@@ -4,7 +4,7 @@ Complete reference for protoc-gen-dal annotations defined in `dal/v1/annotations
 
 ## Table-level Annotations
 
-Applied at the message level using `option (dal.v1.table)`.
+Applied at the message level using `option (protokit.dal.v1.table)`.
 
 ### TableOptions
 
@@ -12,7 +12,7 @@ Container for target-specific table options.
 
 ```protobuf
 message UserGORM {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     source: "api.v1.User"
     name: "users"
     target_datastore: {...}
@@ -36,7 +36,7 @@ message UserGORM {
 GORM-specific table options.
 
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   target_gorm: {
     source: "api.v1.User"
     table_name: "users"
@@ -58,7 +58,7 @@ option (dal.v1.table) = {
 Google Cloud Datastore options.
 
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   target_datastore: {
     source: "api.v1.User"
     kind: "User"
@@ -80,7 +80,7 @@ option (dal.v1.table) = {
 Postgres-specific options (planned).
 
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   target_postgres: {
     source: "api.v1.User"
     schema: "public"
@@ -102,7 +102,7 @@ option (dal.v1.table) = {
 Google Cloud Firestore options (planned).
 
 ```protobuf
-option (dal.v1.table) = {
+option (protokit.dal.v1.table) = {
   target_firestore: {
     source: "api.v1.User"
     collection: "users"
@@ -119,14 +119,14 @@ option (dal.v1.table) = {
 
 ## Field-level Annotations
 
-Applied to individual fields using `[(dal.v1.column) = {...}]`.
+Applied to individual fields using `[(protokit.dal.v1.column) = {...}]`.
 
 ### ColumnOptions
 
 Container for target-specific column options.
 
 ```protobuf
-uint32 id = 1 [(dal.v1.column) = {
+uint32 id = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["primaryKey", "autoIncrement"]
   datastore_tags: ["-"]
 }];
@@ -169,7 +169,7 @@ Tags passed directly to GORM struct tag. See [GORM documentation](https://gorm.i
 
 **Multiple tags:**
 ```protobuf
-string email = 1 [(dal.v1.column) = {
+string email = 1 [(protokit.dal.v1.column) = {
   gorm_tags: ["uniqueIndex", "not null", "type:varchar(255)"]
 }];
 ```
@@ -211,17 +211,17 @@ Tags passed to Datastore struct tag. See [Datastore documentation](https://pkg.g
 
 ```protobuf
 // Don't index large text
-string bio = 1 [(dal.v1.column) = {
+string bio = 1 [(protokit.dal.v1.column) = {
   datastore_tags: ["noindex"]
 }];
 
 // Exclude from storage (Key field)
-string key = 2 [(dal.v1.column) = {
+string key = 2 [(protokit.dal.v1.column) = {
   datastore_tags: ["-"]
 }];
 
 // Multiple tags
-string metadata = 3 [(dal.v1.column) = {
+string metadata = 3 [(protokit.dal.v1.column) = {
   datastore_tags: ["noindex", "omitempty"]
 }];
 ```
@@ -236,7 +236,7 @@ Specify custom converter function names (planned).
 
 ```protobuf
 message User {
-  google.protobuf.Timestamp birthday = 1 [(dal.v1.converter) = {
+  google.protobuf.Timestamp birthday = 1 [(protokit.dal.v1.converter) = {
     to_func: "birthdayToDate"
     from_func: "dateFromBirthday"
   }];
@@ -256,20 +256,20 @@ message User {
 
 ```protobuf
 message UserGORM {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     source: "api.v1.User"
     name: "users"
   };
 
-  uint32 id = 1 [(dal.v1.column) = {
+  uint32 id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey", "autoIncrement"]
   }];
 
-  string name = 2 [(dal.v1.column) = {
+  string name = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["not null"]
   }];
 
-  string email = 3 [(dal.v1.column) = {
+  string email = 3 [(protokit.dal.v1.column) = {
     gorm_tags: ["uniqueIndex", "not null"]
   }];
 }
@@ -279,7 +279,7 @@ message UserGORM {
 
 ```protobuf
 message UserDatastore {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     target_datastore: {
       source: "api.v1.User"
       kind: "User"
@@ -287,14 +287,14 @@ message UserDatastore {
     }
   };
 
-  string key = 1 [(dal.v1.column) = {
+  string key = 1 [(protokit.dal.v1.column) = {
     datastore_tags: ["-"]
   }];
 
   string id = 2;
   string name = 3;
 
-  string email = 4 [(dal.v1.column) = {
+  string email = 4 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]
   }];
 }
@@ -304,7 +304,7 @@ message UserDatastore {
 
 ```protobuf
 message BookGORM {
-  uint32 author_id = 1 [(dal.v1.column) = {
+  uint32 author_id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: [
       "foreignKey:AuthorID",
       "references:ID",
@@ -312,7 +312,7 @@ message BookGORM {
     ]
   }];
 
-  AuthorGORM author = 2 [(dal.v1.column) = {
+  AuthorGORM author = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["foreignKey:AuthorID"]
   }];
 }
@@ -322,11 +322,11 @@ message BookGORM {
 
 ```protobuf
 message BookEditionGORM {
-  string book_id = 1 [(dal.v1.column) = {
+  string book_id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey"]
   }];
 
-  int32 edition = 2 [(dal.v1.column) = {
+  int32 edition = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey"]
   }];
 }
@@ -337,21 +337,21 @@ message BookEditionGORM {
 ```protobuf
 message UserGORM {
   // Single field index
-  string email = 1 [(dal.v1.column) = {
+  string email = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["index:idx_email"]
   }];
 
   // Composite index
-  string first_name = 2 [(dal.v1.column) = {
+  string first_name = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["index:idx_name,priority:1"]
   }];
 
-  string last_name = 3 [(dal.v1.column) = {
+  string last_name = 3 [(protokit.dal.v1.column) = {
     gorm_tags: ["index:idx_name,priority:2"]
   }];
 
   // Unique index
-  string username = 4 [(dal.v1.column) = {
+  string username = 4 [(protokit.dal.v1.column) = {
     gorm_tags: ["uniqueIndex:idx_username"]
   }];
 }
@@ -361,11 +361,11 @@ message UserGORM {
 
 ```protobuf
 message UserGORM {
-  int64 created_at = 1 [(dal.v1.column) = {
+  int64 created_at = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoCreateTime"]
   }];
 
-  int64 updated_at = 2 [(dal.v1.column) = {
+  int64 updated_at = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["autoUpdateTime"]
   }];
 }
@@ -375,7 +375,7 @@ message UserGORM {
 
 ```protobuf
 message UserGORM {
-  int64 deleted_at = 1 [(dal.v1.column) = {
+  int64 deleted_at = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["index"]
   }];
 }
@@ -385,11 +385,11 @@ message UserGORM {
 
 ```protobuf
 message UserGORM {
-  map<string, string> metadata = 1 [(dal.v1.column) = {
+  map<string, string> metadata = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]
   }];
 
-  repeated string tags = 2 [(dal.v1.column) = {
+  repeated string tags = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:jsonb"]
   }];
 }
@@ -399,11 +399,11 @@ message UserGORM {
 
 ```protobuf
 message ProductGORM {
-  repeated string tags = 1 [(dal.v1.column) = {
+  repeated string tags = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:text[]"]
   }];
 
-  repeated int32 ratings = 2 [(dal.v1.column) = {
+  repeated int32 ratings = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:integer[]"]
   }];
 }
@@ -446,4 +446,4 @@ message ColumnOptions {
 
 4. Implement generator that reads these options.
 
-See `protos/dal/v1/annotations.proto` for complete definitions.
+See `protos/protokit/dal/v1/annotations.proto` for complete definitions.

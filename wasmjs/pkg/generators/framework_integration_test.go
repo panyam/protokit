@@ -125,7 +125,7 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 								t.Errorf("Service client should extend WASMServiceClient")
 							}
 							
-							if !strings.Contains(contentStr, "@protoc-gen-go-wasmjs/runtime") {
+							if !strings.Contains(contentStr, "@panyam/protokit-wasmjs-runtime") {
 								t.Errorf("Service client should import runtime package")
 							}
 						}

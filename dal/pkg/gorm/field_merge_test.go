@@ -91,7 +91,7 @@ func mergeSourceFields(sourceMsg, targetMsg *protogen.Message) []*protogen.Field
 
 // hasSkipField checks if a field has the skip_field annotation set to true
 func hasSkipField(field *protogen.Field) bool {
-	// TODO: Implement this by checking field options for dal.v1.skip_field
+	// TODO: Implement this by checking field options for protokit.dal.v1.skip_field
 	return false
 }
 

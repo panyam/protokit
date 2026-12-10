@@ -38,26 +38,26 @@ Datastore-optimized schema:
 syntax = "proto3";
 package datastore;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/user.proto";
 import "google/protobuf/timestamp.proto";
 
 message UserDatastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.v1.User"
     kind: "User"
     namespace: "production"
   };
 
   // ID stored in Datastore Key, excluded from properties
-  string id = 1 [(dal.v1.column) = {
+  string id = 1 [(protokit.dal.v1.column) = {
     datastore_tags: ["-"]
   }];
 
   string name = 2;
 
   // Large text fields should not be indexed
-  string email = 3 [(dal.v1.column) = {
+  string email = 3 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]
   }];
 
@@ -205,22 +205,22 @@ message Author {
 
 // Datastore proto
 message LibraryDatastore {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     target_datastore: {source: "api.v1.Library"}
   };
 
-  string id = 1 [(dal.v1.column) = {datastore_tags: ["-"]}];
+  string id = 1 [(protokit.dal.v1.column) = {datastore_tags: ["-"]}];
   string library_id = 2;
   string name = 3;
   repeated AuthorDatastore contributors = 4;
 }
 
 message AuthorDatastore {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     target_datastore: {source: "api.v1.Author"}
   };
 
-  string id = 1 [(dal.v1.column) = {datastore_tags: ["-"]}];
+  string id = 1 [(protokit.dal.v1.column) = {datastore_tags: ["-"]}];
   string author_id = 2;
   string name = 3;
 }
@@ -237,7 +237,7 @@ message Product {
 }
 
 message ProductDatastore {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     target_datastore: {source: "api.v1.Product"}
   };
 
@@ -288,12 +288,12 @@ message UserDatastore {
   string email = 1;
 
   // Not indexed (for large text fields)
-  string bio = 2 [(dal.v1.column) = {
+  string bio = 2 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]
   }];
 
   // Multiple tags
-  string profile = 3 [(dal.v1.column) = {
+  string profile = 3 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex", "omitempty"]
   }];
 }
@@ -305,7 +305,7 @@ Specify namespace in datastore_options:
 
 ```protobuf
 message UserDatastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.v1.User"
     kind: "User"
     namespace: "production"  // Optional namespace
@@ -449,7 +449,7 @@ Google Cloud Datastore doesn't natively support Go map types like `map[string]in
 
 ```protobuf
 message ReactionCountsDatastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.v1.ReactionCounts"
     kind: "ReactionCounts"
     implement_property_loader: true  // Enable PropertyLoadSaver generation
@@ -459,7 +459,7 @@ message ReactionCountsDatastore {
   int64 total_count = 2;
 
   // Map field - will be serialized to JSON
-  map<string, int64> counts_by_type = 3 [(dal.v1.column) = {
+  map<string, int64> counts_by_type = 3 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]  // Maps are typically not indexed
   }];
 }
@@ -559,7 +559,7 @@ query := datastore.NewQuery("User").
 
 ```protobuf
 message ArticleDatastore {
-  string content = 1 [(dal.v1.column) = {
+  string content = 1 [(protokit.dal.v1.column) = {
     datastore_tags: ["noindex"]  // Don't index large text
   }];
 }
@@ -572,7 +572,7 @@ message ArticleDatastore {
 Add `source` annotation:
 ```protobuf
 message AuthorDatastore {
-  option (dal.v1.table) = {
+  option (protokit.dal.v1.table) = {
     target_datastore: {source: "api.v1.Author"}
   };
 }
@@ -586,7 +586,7 @@ Check that uint32 fields are properly converted to strings in proto definition.
 
 Add `noindex` tag to large fields:
 ```protobuf
-string large_field = 1 [(dal.v1.column) = {datastore_tags: ["noindex"]}];
+string large_field = 1 [(protokit.dal.v1.column) = {datastore_tags: ["noindex"]}];
 ```
 
 **Namespace issues:**

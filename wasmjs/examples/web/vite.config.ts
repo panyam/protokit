@@ -55,6 +55,6 @@ export default defineConfig({
   
   // Optimize dependencies
   optimizeDeps: {
-    include: ['@protoc-gen-go-wasmjs/runtime']
+    include: ['@panyam/protokit-wasmjs-runtime']
   }
 });

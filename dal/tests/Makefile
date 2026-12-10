@@ -34,16 +34,16 @@ setupprod: cleanall remove-symlink
 
 # Create symlink to dal annotations for development
 symlink-dal:
-	@if [ ! -L protos/dal ]; then \
+	@if [ ! -L protos/protokit ]; then \
 		echo "Creating dal symlink for development..."; \
-		ln -s ../../protos/dal protos/dal; \
+		ln -s ../../protos/protokit protos/protokit; \
 	fi
 
 # Remove symlink (for switching back to production mode)
 remove-symlink:
-	@if [ -L protos/dal ]; then \
+	@if [ -L protos/protokit ]; then \
 		echo "Removing dal symlink..."; \
-		rm protos/dal ; \
+		rm protos/protokit ; \
 	fi
 
 # PostgreSQL test database configuration

@@ -1,4 +1,4 @@
-module github.com/panyam/protokit/wasmjs/example
+module github.com/panyam/protokit/wasmjs/examples
 
 go 1.24.6
 

@@ -49,7 +49,7 @@ type ArtifactCatalog struct {
 	// These are services that will have WASM implementations.
 	Services []ServiceArtifact
 
-	// BrowserServices contains services marked with (wasmjs.v1.browser_provided) = true.
+	// BrowserServices contains services marked with (protokit.wasmjs.v1.browser_provided) = true.
 	// These services are implemented in JavaScript/TypeScript and called from WASM.
 	BrowserServices []ServiceArtifact
 
@@ -78,7 +78,7 @@ type ServiceArtifact struct {
 	// Package provides metadata about the proto package containing this service.
 	Package *builders.PackageInfo
 
-	// IsBrowser indicates if this service has (wasmjs.v1.browser_provided) = true.
+	// IsBrowser indicates if this service has (protokit.wasmjs.v1.browser_provided) = true.
 	// Browser services are implemented in JavaScript and called from WASM.
 	IsBrowser bool
 }

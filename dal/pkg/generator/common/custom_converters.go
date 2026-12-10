@@ -21,13 +21,13 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // GetColumnOptions extracts column options from a field's annotations.
 // Returns nil if no column options are present.
 //
-// This is a common utility used across all generators to access dal.v1.column annotations.
+// This is a common utility used across all generators to access protokit.dal.v1.column annotations.
 func GetColumnOptions(field *protogen.Field) *dalv1.ColumnOptions {
 	if field == nil {
 		return nil

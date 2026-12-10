@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package gorm;
 
-import "dal/v1/annotations.proto";
+import "protokit/dal/v1/annotations.proto";
 import "api/document.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -10,12 +10,12 @@ option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
 
 // DocumentGormEmpty tests field auto-merge: empty target should get all source fields
 message DocumentGormEmpty {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "api.Document"
     table: "documents_empty"
   };
   // Override tags field with serializer:json for cross-DB compatibility
-  repeated string tags = 9 [(dal.v1.column) = {
+  repeated string tags = 9 [(protokit.dal.v1.column) = {
     gorm_tags: ["serializer:json"]
   }];
   // All other fields auto-merged from api.Document
@@ -23,23 +23,23 @@ message DocumentGormEmpty {
 
 // DocumentGormPartial tests field override: explicitly declared fields override source
 message DocumentGormPartial {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "api.Document"
     table: "documents_partial"
   };
 
   // Override id field with GORM tags
-  uint32 id = 1 [(dal.v1.column) = {
+  uint32 id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey", "autoIncrement"]
   }];
 
   // Override title with custom tags
-  string title = 2 [(dal.v1.column) = {
+  string title = 2 [(protokit.dal.v1.column) = {
     gorm_tags: ["type:varchar(255)", "not null"]
   }];
 
   // Override tags field with serializer:json for cross-DB compatibility
-  repeated string tags = 9 [(dal.v1.column) = {
+  repeated string tags = 9 [(protokit.dal.v1.column) = {
     gorm_tags: ["serializer:json"]
   }];
 
@@ -49,21 +49,21 @@ message DocumentGormPartial {
 
 // DocumentGormSkip tests skip_field: exclude specific fields from source
 message DocumentGormSkip {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "api.Document"
     table: "documents_skip"
   };
 
   // Include id with customization
-  uint32 id = 1 [(dal.v1.column) = {
+  uint32 id = 1 [(protokit.dal.v1.column) = {
     gorm_tags: ["primaryKey"]
   }];
 
   // Skip the 'content' field from source - sensitive data
-  string content = 3 [(dal.v1.skip_field) = true];
+  string content = 3 [(protokit.dal.v1.skip_field) = true];
 
   // Override tags field with serializer:json for cross-DB compatibility
-  repeated string tags = 9 [(dal.v1.column) = {
+  repeated string tags = 9 [(protokit.dal.v1.column) = {
     gorm_tags: ["serializer:json"]
   }];
 
@@ -72,7 +72,7 @@ message DocumentGormSkip {
 
 // DocumentGormExtra tests adding extra fields not in source
 message DocumentGormExtra {
-  option (dal.v1.gorm) = {
+  option (protokit.dal.v1.gorm) = {
     source: "api.Document"
     table: "documents_extra"
   };
@@ -80,17 +80,17 @@ message DocumentGormExtra {
   // Auto-merge all fields from source, PLUS:
 
   // Override tags field with serializer:json for cross-DB compatibility
-  repeated string tags = 9 [(dal.v1.column) = {
+  repeated string tags = 9 [(protokit.dal.v1.column) = {
     gorm_tags: ["serializer:json"]
   }];
 
   // Add extra database-specific field not in API
-  google.protobuf.Timestamp deleted_at = 100 [(dal.v1.column) = {
+  google.protobuf.Timestamp deleted_at = 100 [(protokit.dal.v1.column) = {
     gorm_tags: ["index"]
   }];
 
   // Add row version for optimistic locking
-  int32 version = 101 [(dal.v1.column) = {
+  int32 version = 101 [(protokit.dal.v1.column) = {
     gorm_tags: ["default:1"]
   }];
 }

@@ -45,7 +45,7 @@ Install the plugin generators:
 
 For TypeScript runtime support:
 
-	npm install @protoc-gen-go-wasmjs/runtime
+	npm install @panyam/protokit-wasmjs-runtime
 
 # Quick Start
 
@@ -140,14 +140,14 @@ Define your service in protobuf:
 	syntax = "proto3";
 	package library.v1;
 
-	import "wasmjs/v1/annotations.proto";
+	import "protokit/wasmjs/v1/annotations.proto";
 
 	service LibraryService {
 	  rpc FindBooks(FindBooksRequest) returns (FindBooksResponse);
 
 	  // Async method with callback support
 	  rpc LoadData(LoadDataRequest) returns (LoadDataResponse) {
-	    option (wasmjs.v1.async_method) = { is_async: true };
+	    option (protokit.wasmjs.v1.async_method) = { is_async: true };
 	  };
 	}
 
@@ -228,7 +228,7 @@ Use in TypeScript with full type safety:
 For services that need to call browser APIs:
 
 	service BrowserAPI {
-	    option (wasmjs.v1.browser_provided) = true;
+	    option (protokit.wasmjs.v1.browser_provided) = true;
 
 	    rpc GetLocalStorage(StorageKeyRequest) returns (StorageValueResponse);
 	    rpc Fetch(FetchRequest) returns (FetchResponse);
@@ -294,7 +294,7 @@ The plugin is organized into focused packages:
   - pkg/filters: Service/method filtering and artifact collection
   - pkg/core: Pure utility functions (name conversion, path calculation, proto analysis)
   - pkg/wasm: WASM runtime utilities (browser channel, helpers)
-  - proto/wasmjs/v1: WASM annotation definitions
+  - protos/protokit/wasmjs/v1: WASM annotation definitions
 
 # TypeScript Generation
 
@@ -339,6 +339,6 @@ Both use the same gRPC interface definition, maintaining API consistency across 
 
   - GitHub: https://github.com/panyam/protokit/tree/main/wasmjs
   - Examples: https://github.com/panyam/protokit/tree/main/wasmjs/tree/main/examples
-  - Runtime Package: https://www.npmjs.com/package/@protoc-gen-go-wasmjs/runtime
+  - Runtime Package: https://www.npmjs.com/package/@panyam/protokit-wasmjs-runtime
 */
 package protoc_gen_go_wasmjs

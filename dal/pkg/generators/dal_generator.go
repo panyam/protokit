@@ -24,7 +24,7 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/builders"
 	"github.com/panyam/protokit/dal/pkg/filters"
-	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 )
 
 // DALGenerator generates Data Access Layer converters for protobuf messages

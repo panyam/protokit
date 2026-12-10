@@ -12,7 +12,7 @@ import (
 	unsafe "unsafe"
 
 	_ "github.com/panyam/protokit/dal/tests/gen/go/api"
-	_ "github.com/panyam/protokit/dal/tests/gen/go/dal/v1"
+	_ "github.com/panyam/protokit/dal/tests/gen/go/protokit/dal/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -267,7 +267,7 @@ var File_gorm_document_proto protoreflect.FileDescriptor
 
 const file_gorm_document_proto_rawDesc = "" +
 	"\n" +
-	"\x13gorm/document.proto\x12\x04gorm\x1a\x18dal/v1/annotations.proto\x1a\x12api/document.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"c\n" +
+	"\x13gorm/document.proto\x12\x04gorm\x1a!protokit/dal/v1/annotations.proto\x1a\x12api/document.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"c\n" +
 	"\x11DocumentGormEmpty\x12)\n" +
 	"\x04tags\x18\t \x03(\tB\x15\x92\xa6\x1d\x11R\x0fserializer:jsonR\x04tags:#ʦ\x1d\x1f\n" +
 	"\fapi.Document\x12\x0fdocuments_empty\"\xd1\x01\n" +

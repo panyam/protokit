@@ -290,7 +290,7 @@ Datastore doesn't natively support Go map types. To store maps, enable the `impl
 
 ```protobuf
 message MyEntityDatastore {
-  option (dal.v1.datastore_options) = {
+  option (protokit.dal.v1.datastore_options) = {
     source: "api.MyEntity"
     kind: "MyEntity"
     implement_property_loader: true  // Enables PropertyLoadSaver interface

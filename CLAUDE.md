@@ -29,6 +29,13 @@ make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures
 | `wasmjs/` | `github.com/panyam/protokit/wasmjs` | WASM bindings and TS clients, plus the `runtime/` npm package |
 | `dal/tests`, `wasmjs/examples` | not released | Integration fixtures and examples |
 
+## Naming
+
+- Proto packages are `protokit.<generator>.v1`, in `<generator>/protos/protokit/<generator>/v1/`. Generated Go goes to `<generator>/protos/gen/`.
+- Proto directories are `protos/`, plural, everywhere.
+- npm packages are `@panyam/protokit-<generator>-runtime`.
+- Plugin binaries keep the `protoc-gen-<x>` names.
+
 ## Buf
 
 The root `buf.yaml` is one workspace for every annotation module. `buf push` publishes `buf.build/protokit/dal` and `buf.build/protokit/wasmjs`.

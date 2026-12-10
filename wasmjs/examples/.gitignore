@@ -1,5 +1,5 @@
 *.wasm
-proto/wasmjs
+protos/protokit
 gen
 buf.yaml
 buf.gen.yaml

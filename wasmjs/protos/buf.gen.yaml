@@ -1,0 +1,6 @@
+# Run from the repo root: buf generate wasmjs/protos --template wasmjs/protos/buf.gen.yaml
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: wasmjs/protos/gen
+    opt: paths=source_relative

@@ -11,7 +11,7 @@ import (
 	sync "sync"
 	unsafe "unsafe"
 
-	_ "github.com/panyam/protokit/dal/tests/gen/go/dal/v1"
+	_ "github.com/panyam/protokit/dal/tests/gen/go/protokit/dal/v1"
 	_ "github.com/panyam/protokit/dal/tests/gen/go/weewar/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -674,7 +674,7 @@ var File_datastore_weewar_proto protoreflect.FileDescriptor
 
 const file_datastore_weewar_proto_rawDesc = "" +
 	"\n" +
-	"\x16datastore/weewar.proto\x12\tdatastore\x1a\x18dal/v1/annotations.proto\x1a\x16weewar/v1/models.proto\x1a\x19google/protobuf/any.proto\"/\n" +
+	"\x16datastore/weewar.proto\x12\tdatastore\x1a!protokit/dal/v1/annotations.proto\x1a\x16weewar/v1/models.proto\x1a\x19google/protobuf/any.proto\"/\n" +
 	"\x12IndexInfoDatastore:\x19Ҧ\x1d\x15*\x13weewar.v1.IndexInfo\"%\n" +
 	"\rTileDatastore:\x14Ҧ\x1d\x10*\x0eweewar.v1.Tile\"%\n" +
 	"\rUnitDatastore:\x14Ҧ\x1d\x10*\x0eweewar.v1.Unit\"5\n" +
