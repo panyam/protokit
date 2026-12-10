@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# All of CI, in one place, so GitHub's runs and local runs run the same commands
+# (panyam/ci-actions local-ci). Each job in .github/workflows/test.yml sets up tools and runs one
+# `make ci-<group>`. `make ci` runs every group, one after another.
+#
+#   scripts/ci.sh go     the workflows check, buf build, go vet and go test in every Go module
+#   scripts/ci.sh ts     wasmjs/runtime: install, typecheck, tests, build
+#   scripts/ci.sh all    every group
+#
+# Each step's output goes to a log folder, and a failing step prints its tail. The run ends with a
+# `local-ci-summary:` line, also written to $GITHUB_STEP_SUMMARY on GitHub.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+groups_all=(go ts)
+group=${1:-all}
+case " all ${groups_all[*]} " in *" $group "*) ;; *) echo "usage: $0 [all|${groups_all[*]// /|}]" >&2; exit 2 ;; esac
+
+# Released modules, then the unreleased fixtures. wasmjs/examples is left out: it does not build
+# against the current generator (see the examples fix ticket).
+go_modules=(. dal wasmjs dal/tests)
+
+log_dir=${LOCAL_CI_ARTIFACTS:-$(mktemp -d)}
+failed=0
+# step <name> <command...>: runs it with its output in the log folder, and prints one line.
+step() {
+  local name=$1; shift
+  local start=$SECONDS
+  if "$@" >"$log_dir/$name.log" 2>&1; then
+    echo "ci: $name pass, $((SECONDS - start))s"
+  else
+    echo "ci: $name FAIL, $((SECONDS - start))s. Log: $log_dir/$name.log" >&2
+    { grep -E '^(FAIL|--- FAIL)' "$log_dir/$name.log" || tail -20 "$log_dir/$name.log"; } | head -20 | sed 's/^/  /' >&2
+    # On GitHub the log folder goes away with the runner, so the whole log goes in the job output.
+    [ -z "${GITHUB_ACTIONS:-}" ] || cat "$log_dir/$name.log" >&2
+    failed=1
+  fi
+}
+
+run_group() {
+  case "$1" in
+    go)
+      step workflows scripts/local-ci check-workflows
+      step buf-build buf build
+      # Every module runs before the group fails, so one run shows each module that breaks.
+      for m in "${go_modules[@]}"; do
+        local n=${m//\//-}; [ "$n" = . ] && n=root
+        step "vet-$n" bash -c "cd $m && go vet ./..."
+        step "test-$n" bash -c "cd $m && go test ./..."
+      done
+      ;;
+    ts)
+      step runtime-install bash -c "cd wasmjs/runtime && pnpm install --frozen-lockfile"
+      step runtime-typecheck bash -c "cd wasmjs/runtime && pnpm run typecheck"
+      step runtime-test bash -c "cd wasmjs/runtime && pnpm run test:ci"
+      step runtime-build bash -c "cd wasmjs/runtime && pnpm run build"
+      ;;
+  esac
+}
+
+export GOFLAGS=${GOFLAGS:--buildvcs=false}
+echo "ci: $group (logs in $log_dir)"
+if [ "$group" = all ]; then
+  for g in "${groups_all[@]}"; do run_group "$g"; done
+else
+  run_group "$group"
+fi
+
+# make ci leaves the tracked files as it found them.
+dirty=$(git status --porcelain)
+if [ -n "$dirty" ]; then
+  echo "ci: the run left the tree dirty:" >&2
+  echo "$dirty" | sed 's/^/  /' >&2
+  failed=1
+fi
+
+summary=()
+go_pkgs=$(cat "$log_dir"/test-*.log 2>/dev/null | grep -cE '^ok[[:space:]]' || true)
+[ "${go_pkgs:-0}" = 0 ] || summary+=("$go_pkgs Go packages")
+ts_tests=$({ grep -hE '^[[:space:]]*Tests[[:space:]]+[0-9]+ passed' "$log_dir"/runtime-test.log 2>/dev/null || true; } | { grep -oE '[0-9]+ passed' || true; } | awk '{n += $1} END {print n + 0}')
+[ "$ts_tests" = 0 ] || summary+=("$ts_tests TS tests")
+[ "$failed" = 0 ] || summary+=("FAILED")
+line="local-ci-summary: $group: $(printf '%s, ' ${summary[@]+"${summary[@]}"} | sed 's/, $//; s/^$/no counts/')"
+echo "$line"
+[ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "$line" >>"$GITHUB_STEP_SUMMARY"
+exit "$failed"

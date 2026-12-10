@@ -33,3 +33,14 @@ test-dal-integration:
 
 clean:
 	go clean ./...
+
+# Each job in .github/workflows/test.yml runs one ci-<group>; make ci runs them all (scripts/ci.sh).
+ci: ## Run all of CI
+	scripts/ci.sh all
+ci-go ci-ts:
+	scripts/ci.sh $(@:ci-%=%)
+
+hooks: ## Install local-ci's pre-push hook in this clone
+	scripts/local-ci install-hook
+
+prepush: lint test ## What the pre-push hook runs while CI runs on GitHub
