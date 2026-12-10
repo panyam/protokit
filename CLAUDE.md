@@ -57,6 +57,7 @@ protokit/
 
 - **Package-level functions, not struct methods** — all utilities are stateless
 - **Language-agnostic** — no hardcoded Go/TS/SQL target types; plugins register their own mappings
+- **Generators don't copy root helpers.** dal and wasmjs call `names` and `wellknown` directly, and keep only target-specific naming and mappings.
 - **Sole dependency**: `google.golang.org/protobuf` — no other external deps
 - **Generic test helpers** — `testutil.TestMessage.Options` uses `*descriptorpb.MessageOptions` so any plugin can set its own extensions
 
