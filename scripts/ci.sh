@@ -3,8 +3,11 @@
 # (panyam/ci-actions local-ci). Each job in .github/workflows/test.yml sets up tools and runs one
 # `make ci-<group>`. `make ci` runs every group, one after another.
 #
-#   scripts/ci.sh go     the workflows check, buf build, go vet and go test in every Go module
-#   scripts/ci.sh ts     wasmjs/runtime: install, typecheck, tests, build
+#   scripts/ci.sh go     buf build, go vet and go test in every Go module
+#   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build
+#
+# The workflows check compares the Go, Node and pnpm versions the workflows set up with the
+# machine's, so it runs in the ts job, which sets up all three.
 #   scripts/ci.sh all    every group
 #
 # Each step's output goes to a log folder, and a failing step prints its tail. The run ends with a
@@ -39,7 +42,6 @@ step() {
 run_group() {
   case "$1" in
     go)
-      step workflows scripts/local-ci check-workflows
       step buf-build buf build
       # Every module runs before the group fails, so one run shows each module that breaks.
       for m in "${go_modules[@]}"; do
@@ -49,6 +51,7 @@ run_group() {
       done
       ;;
     ts)
+      step workflows scripts/local-ci check-workflows
       step runtime-install bash -c "cd wasmjs/runtime && pnpm install --frozen-lockfile"
       step runtime-typecheck bash -c "cd wasmjs/runtime && pnpm run typecheck"
       step runtime-test bash -c "cd wasmjs/runtime && pnpm run test:ci"

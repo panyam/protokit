@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  # The workflows check, buf build, and go vet and go test in every Go module (scripts/ci.sh).
+  # buf build, and go vet and go test in every Go module (scripts/ci.sh).
   go:
     if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
@@ -33,12 +33,18 @@ jobs:
       - name: Run the Go checks
         run: make ci-go
 
-  # wasmjs/runtime: install, typecheck, tests and build (scripts/ci.sh).
+  # The workflows check, then wasmjs/runtime's install, typecheck, tests and build (scripts/ci.sh).
+  # Go is set up too, because the workflows check compares every tool's version with the machine's.
   ts:
     if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache: false
 
       - uses: pnpm/action-setup@v4
         with:
