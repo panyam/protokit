@@ -28,7 +28,7 @@ func TestExtractPackageName(t *testing.T) {
 	}{
 		{
 			name:       "Package with explicit override",
-			importPath: "github.com/panyam/protoc-gen-dal/test/gen/dal;testdal",
+			importPath: "github.com/panyam/protokit/dal/test/gen/dal;testdal",
 			expected:   "testdal",
 		},
 		{

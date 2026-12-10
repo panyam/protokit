@@ -6,7 +6,7 @@ package gorm;
 import "dal/v1/annotations.proto";
 import "api/testany.proto";  // Import API protos so they're available for source references
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/dal;testdal";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
 
 // TestRecord1Gorm demonstrates GORM features for complex types including enums.
 // Tests: plain enums, repeated enums, and map<string, enum>.

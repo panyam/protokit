@@ -28,10 +28,10 @@ The plugin consists of two focused generators that can be used together or indep
 **Install Generators:**
 ```bash
 # Install Go generator for WASM wrapper generation
-go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
+go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
 
 # Install TypeScript generator for client generation
-go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
+go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
 ```
 
 **Verify Installation:**
@@ -654,8 +654,8 @@ The plugin uses dedicated generators for Go and TypeScript:
 
 1. **Install both generators:**
    ```bash
-   go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
-   go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
+   go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
+   go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
    ```
 
 2. **Verify installation:**
@@ -680,9 +680,9 @@ When published to buf.build, you can use the generators without local installati
 
 ```yaml
 plugins:
-  - remote: buf.build/panyam/protoc-gen-go-wasmjs-go
+  - remote: buf.build/protokit/protoc-gen-go-wasmjs-go
     out: ./gen/wasm/go
-  - remote: buf.build/panyam/protoc-gen-go-wasmjs-ts
+  - remote: buf.build/protokit/protoc-gen-go-wasmjs-ts
     out: ./web/src/generated
 ```
 

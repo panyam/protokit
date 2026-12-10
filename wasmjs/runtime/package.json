@@ -57,12 +57,12 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/panyam/protoc-gen-go-wasmjs.git",
+    "url": "https://github.com/panyam/protokit/tree/main/wasmjs.git",
     "directory": "runtime-package"
   },
-  "homepage": "https://github.com/panyam/protoc-gen-go-wasmjs#readme",
+  "homepage": "https://github.com/panyam/protokit/tree/main/wasmjs#readme",
   "bugs": {
-    "url": "https://github.com/panyam/protoc-gen-go-wasmjs/issues"
+    "url": "https://github.com/panyam/protokit/tree/main/wasmjs/issues"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

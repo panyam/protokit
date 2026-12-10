@@ -15,8 +15,8 @@
 package types
 
 import (
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/converter"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/converter"
 )
 
 // GeneratedFile represents a generated code file with its path and content.

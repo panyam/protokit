@@ -1,5 +1,6 @@
+# Run from the repo root: buf generate dal/protos --template dal/protos/buf.gen.yaml
 version: v2
 plugins:
   - remote: buf.build/protocolbuffers/go
-    out: gen
+    out: dal/protos/gen
     opt: paths=source_relative

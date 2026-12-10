@@ -17,8 +17,8 @@ package common
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-dal/pkg/generator/testutil"
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	"github.com/panyam/protokit/dal/pkg/generator/testutil"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

@@ -488,7 +488,7 @@ From `tests/protos/datastore/user.proto`:
     5. Changed `%s` format specifier to `%v` in error messages for non-string keys
   - [x] **Test Case**: tests/protos/api/testany.proto TestRecord2 with map<int32, MapValueMessage>, etc.
   - [x] **Tests Added**: 7 new tests in testany_converters_test.go covering int32, int64, uint32, bool keys
-  - [x] **GitHub Issue**: https://github.com/panyam/protoc-gen-dal/issues/1
+  - [x] **GitHub Issue**: https://github.com/panyam/protokit/tree/main/dal/issues/1
 
 - ✅ Phase 3.1i - Shared Test Utilities (COMPLETE)
   - ✅ Created pkg/generator/testutil package for test helper functions

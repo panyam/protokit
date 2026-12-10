@@ -17,7 +17,7 @@ package filters
 import (
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // ServiceFilter provides filtering logic for gRPC services.

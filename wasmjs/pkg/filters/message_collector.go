@@ -19,7 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // MessageInfo represents metadata about a protobuf message for generation.

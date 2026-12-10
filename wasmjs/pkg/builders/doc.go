@@ -129,8 +129,8 @@ Represents an import statement:
 Building Go template data:
 
 	import (
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/generators"
+	    "github.com/panyam/protokit/wasmjs/pkg/builders"
+	    "github.com/panyam/protokit/wasmjs/pkg/generators"
 	)
 
 	// From generator
@@ -308,9 +308,9 @@ GenerationConfig provides fine-grained control:
 
 Related packages:
 
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/generators: Uses builders for data
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/renderers: Consumes builder output
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/core: Provides naming utilities
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/filters: Provides filtered artifacts
+  - github.com/panyam/protokit/wasmjs/pkg/generators: Uses builders for data
+  - github.com/panyam/protokit/wasmjs/pkg/renderers: Consumes builder output
+  - github.com/panyam/protokit/wasmjs/pkg/core: Provides naming utilities
+  - github.com/panyam/protokit/wasmjs/pkg/filters: Provides filtered artifacts
 */
 package builders

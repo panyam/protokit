@@ -75,7 +75,7 @@ Handles Google's well-known protobuf types:
 
 Name Conversion:
 
-	import "github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	import "github.com/panyam/protokit/wasmjs/pkg/core"
 
 	converter := core.NewNameConverter()
 
@@ -186,8 +186,8 @@ All core utilities are designed for performance:
 
 Related packages:
 
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/generators: Uses core for generation
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/builders: Uses core for data building
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/filters: Uses core for filtering
+  - github.com/panyam/protokit/wasmjs/pkg/generators: Uses core for generation
+  - github.com/panyam/protokit/wasmjs/pkg/builders: Uses core for data building
+  - github.com/panyam/protokit/wasmjs/pkg/filters: Uses core for filtering
 */
 package core

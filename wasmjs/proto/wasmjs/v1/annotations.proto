@@ -18,7 +18,7 @@ package wasmjs.v1;
 
 import "google/protobuf/descriptor.proto";
 
-option go_package = "github.com/panyam/protoc-gen-go-wasmjs/proto/gen/go/wasmjs/v1";
+option go_package = "github.com/panyam/protokit/wasmjs/proto/gen/go/wasmjs/v1";
 
 // wasm_method_name allows specifying a custom JavaScript method name for the WASM binding.
 // This annotation provides type-safe, compile-time validation of custom method names.

@@ -5,7 +5,7 @@ import (
 	"context"
 
 	dslib "cloud.google.com/go/datastore"
-	datastore "github.com/panyam/protoc-gen-dal/tests/gen/datastore/datastore"
+	datastore "github.com/panyam/protokit/dal/tests/gen/datastore/datastore"
 )
 
 // UserDatastoreDAL provides database access helper methods for datastore.UserDatastore.

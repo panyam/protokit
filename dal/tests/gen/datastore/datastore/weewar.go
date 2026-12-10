@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"cloud.google.com/go/datastore"
-	v1 "github.com/panyam/protoc-gen-dal/tests/gen/go/weewar/v1"
+	v1 "github.com/panyam/protokit/dal/tests/gen/go/weewar/v1"
 )
 
 // IndexInfoDatastore is the Datastore entity for the source message.

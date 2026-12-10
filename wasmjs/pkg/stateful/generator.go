@@ -24,8 +24,8 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/generator"
-	wasmjs "github.com/panyam/protoc-gen-go-wasmjs/proto/gen/go/wasmjs/v1"
+	"github.com/panyam/protokit/wasmjs/pkg/generator"
+	wasmjs "github.com/panyam/protokit/wasmjs/proto/gen/go/wasmjs/v1"
 )
 
 //go:embed templates/*.tmpl

@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"syscall/js"
 
-	wasm "github.com/panyam/protoc-gen-go-wasmjs/pkg/wasm"
+	wasm "github.com/panyam/protokit/wasmjs/pkg/wasm"
 {{- end }}
 {{- range .Imports }}
 	{{ .Alias }} {{ .Path | printf "%q" }}

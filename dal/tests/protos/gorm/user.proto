@@ -6,7 +6,7 @@ import "dal/v1/annotations.proto";
 import "api/user.proto";  // Import API protos so they're available for source references
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/dal;testdal";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
 
 // UserGorm demonstrates comprehensive GORM features from https://gorm.io/docs/models.html
 message UserGorm {

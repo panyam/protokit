@@ -21,7 +21,7 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 // GetColumnOptions extracts column options from a field's annotations.

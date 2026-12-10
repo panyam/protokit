@@ -23,7 +23,7 @@ handles client generation.
 
 # Installation
 
-	go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
+	go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
 
 Verify installation:
 
@@ -269,8 +269,8 @@ Related Tools:
 
 Documentation:
 
-  - GitHub: https://github.com/panyam/protoc-gen-go-wasmjs
-  - Examples: https://github.com/panyam/protoc-gen-go-wasmjs/tree/main/examples
+  - GitHub: https://github.com/panyam/protokit/tree/main/wasmjs
+  - Examples: https://github.com/panyam/protokit/tree/main/wasmjs/tree/main/examples
 */
 package main
 
@@ -281,9 +281,9 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/generators"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/generators"
 )
 
 func main() {

@@ -5,7 +5,7 @@ Complete guide for using protoc-gen-dal-datastore to generate Datastore entities
 ## Installation
 
 ```bash
-go install github.com/panyam/protoc-gen-dal/cmd/protoc-gen-dal-datastore@latest
+go install github.com/panyam/protokit/dal/cmd/protoc-gen-dal-datastore@latest
 ```
 
 ## Basic Usage

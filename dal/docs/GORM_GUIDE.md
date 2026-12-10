@@ -5,7 +5,7 @@ Complete guide for using protoc-gen-dal-gorm to generate GORM models and convert
 ## Installation
 
 ```bash
-go install github.com/panyam/protoc-gen-dal/cmd/protoc-gen-dal-gorm@latest
+go install github.com/panyam/protokit/dal/cmd/protoc-gen-dal-gorm@latest
 ```
 
 ## Basic Usage

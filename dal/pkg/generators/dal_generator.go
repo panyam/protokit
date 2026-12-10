@@ -22,9 +22,9 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/panyam/protoc-gen-dal/pkg/builders"
-	"github.com/panyam/protoc-gen-dal/pkg/filters"
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	"github.com/panyam/protokit/dal/pkg/builders"
+	"github.com/panyam/protokit/dal/pkg/filters"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 // DALGenerator generates Data Access Layer converters for protobuf messages

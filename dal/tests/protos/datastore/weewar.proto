@@ -6,7 +6,7 @@ import "dal/v1/annotations.proto";
 import "weewar/v1/models.proto";
 import "google/protobuf/any.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/dal;testdal";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
 
 
 message IndexInfoDatastore {

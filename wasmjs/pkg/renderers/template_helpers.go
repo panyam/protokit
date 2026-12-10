@@ -22,7 +22,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
 )
 
 // getTemplateFuncMap returns the template function map used by all generators.

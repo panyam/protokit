@@ -22,7 +22,7 @@ It supports generating converters for SQL databases, NoSQL stores, and other per
 
 # Installation
 
-	go install github.com/panyam/protoc-gen-dal/cmd/protoc-gen-dal@latest
+	go install github.com/panyam/protokit/dal/cmd/protoc-gen-dal@latest
 
 Verify installation:
 
@@ -150,7 +150,7 @@ The generator uses a simple architecture:
 
 Documentation:
 
-  - GitHub: https://github.com/panyam/protoc-gen-dal
+  - GitHub: https://github.com/panyam/protokit/tree/main/dal
 */
 package main
 
@@ -161,9 +161,9 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-dal/pkg/builders"
-	"github.com/panyam/protoc-gen-dal/pkg/filters"
-	"github.com/panyam/protoc-gen-dal/pkg/generators"
+	"github.com/panyam/protokit/dal/pkg/builders"
+	"github.com/panyam/protokit/dal/pkg/filters"
+	"github.com/panyam/protokit/dal/pkg/generators"
 )
 
 func main() {

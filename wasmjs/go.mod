@@ -1,4 +1,4 @@
-module github.com/panyam/protoc-gen-go-wasmjs
+module github.com/panyam/protokit/wasmjs
 
 go 1.24.6
 

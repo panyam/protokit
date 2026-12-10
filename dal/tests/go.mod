@@ -1,10 +1,10 @@
-module github.com/panyam/protoc-gen-dal/tests
+module github.com/panyam/protokit/dal/tests
 
 go 1.24.6
 
 require (
 	cloud.google.com/go/datastore v1.21.0
-	github.com/panyam/protoc-gen-dal v0.0.14
+	github.com/panyam/protokit/dal v0.0.14
 	google.golang.org/api v0.247.0
 	google.golang.org/protobuf v1.36.11
 	gorm.io/driver/postgres v1.6.0
@@ -49,4 +49,4 @@ require (
 	google.golang.org/grpc v1.74.2 // indirect
 )
 
-replace github.com/panyam/protoc-gen-dal => ../
+replace github.com/panyam/protokit/dal => ../

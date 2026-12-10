@@ -19,8 +19,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

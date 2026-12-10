@@ -6,7 +6,7 @@ import "dal/v1/annotations.proto";
 import "api/document.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/dal;testdal";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
 
 // DocumentGormEmpty tests field auto-merge: empty target should get all source fields
 message DocumentGormEmpty {

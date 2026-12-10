@@ -4,7 +4,7 @@ package gorm
 import (
 	"time"
 
-	api "github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	api "github.com/panyam/protokit/dal/tests/gen/go/api"
 )
 
 // TestRecord1GORM is the GORM model for api.TestRecord1

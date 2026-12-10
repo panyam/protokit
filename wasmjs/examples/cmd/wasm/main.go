@@ -5,9 +5,9 @@ package main
 import (
 	"fmt"
 
-	v1 "github.com/panyam/protoc-gen-go-wasmjs/example/gen/wasm/go/browser/v1"
-	pv1 "github.com/panyam/protoc-gen-go-wasmjs/example/gen/wasm/go/presenter/v1"
-	"github.com/panyam/protoc-gen-go-wasmjs/example/services"
+	v1 "github.com/panyam/protokit/wasmjs/example/gen/wasm/go/browser/v1"
+	pv1 "github.com/panyam/protokit/wasmjs/example/gen/wasm/go/presenter/v1"
+	"github.com/panyam/protokit/wasmjs/example/services"
 )
 
 func main() {

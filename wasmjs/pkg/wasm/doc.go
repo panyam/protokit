@@ -86,7 +86,7 @@ Generated WASM Code:
 
 	import (
 	    "context"
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/wasm"
+	    "github.com/panyam/protokit/wasmjs/pkg/wasm"
 	)
 
 	// Call browser service from WASM
@@ -231,7 +231,7 @@ Enable debug logging:
 
 Related packages:
 
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/generators: Generates WASM wrappers
-  - github.com/panyam/protoc-gen-go-wasmjs/runtime (NPM): JavaScript runtime utilities
+  - github.com/panyam/protokit/wasmjs/pkg/generators: Generates WASM wrappers
+  - github.com/panyam/protokit/wasmjs/runtime (NPM): JavaScript runtime utilities
 */
 package wasm

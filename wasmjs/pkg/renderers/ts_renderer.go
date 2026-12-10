@@ -19,7 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
 )
 
 // TSRenderer handles pure template execution for TypeScript files.

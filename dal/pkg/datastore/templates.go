@@ -20,9 +20,9 @@ import (
 	"fmt"
 	"text/template"
 
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/converter"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/types"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/converter"
+	"github.com/panyam/protokit/dal/pkg/generator/types"
 )
 
 // Template data structures

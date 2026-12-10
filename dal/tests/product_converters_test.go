@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/panyam/protoc-gen-dal/tests/gen/go/api"
-	"github.com/panyam/protoc-gen-dal/tests/gen/gorm/gorm"
+	"github.com/panyam/protokit/dal/tests/gen/go/api"
+	"github.com/panyam/protokit/dal/tests/gen/gorm/gorm"
 )
 
 // TestProductConversion_RepeatedAndMapFields verifies that repeated primitives

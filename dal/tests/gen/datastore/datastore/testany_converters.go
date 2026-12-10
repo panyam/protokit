@@ -2,11 +2,11 @@
 package datastore
 
 import (
-	api "github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	api "github.com/panyam/protokit/dal/tests/gen/go/api"
 
 	"fmt"
 
-	"github.com/panyam/protoc-gen-dal/pkg/converters"
+	"github.com/panyam/protokit/dal/pkg/converters"
 )
 
 // TestRecord1ToTestRecord1Datastore converts a TestRecord1 to TestRecord1Datastore.

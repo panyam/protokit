@@ -19,11 +19,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/converter"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/registry"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/types"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/converter"
+	"github.com/panyam/protokit/dal/pkg/generator/registry"
+	"github.com/panyam/protokit/dal/pkg/generator/types"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

@@ -19,8 +19,8 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
 // GoTemplateData represents all data needed for Go WASM template generation.
@@ -128,7 +128,7 @@ func (gb *GoDataBuilder) BuildTemplateData(
 
 	// Always add wasm package import if we have services or clients
 	if len(serviceImplementations) > 0 || len(browserClients) > 0 {
-		context.AddImport("github.com/panyam/protoc-gen-go-wasmjs/pkg/wasm", "wasm")
+		context.AddImport("github.com/panyam/protokit/wasmjs/pkg/wasm", "wasm")
 	}
 
 	// Determine names and structure

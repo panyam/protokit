@@ -18,8 +18,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/registry"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/registry"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

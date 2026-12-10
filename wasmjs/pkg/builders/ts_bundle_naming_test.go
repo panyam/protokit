@@ -17,7 +17,7 @@ package builders
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // TestGetModuleName validates that getModuleName uses the configured module_name

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"cloud.google.com/go/datastore"
-	api "github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	api "github.com/panyam/protokit/dal/tests/gen/go/api"
 )
 
 // TestRecord1Datastore is the Datastore entity for the source message.

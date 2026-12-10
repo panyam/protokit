@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	v1 "github.com/panyam/protoc-gen-dal/tests/gen/go/weewar/v1"
+	v1 "github.com/panyam/protokit/dal/tests/gen/go/weewar/v1"
 )
 
 // IndexInfoGORM is the GORM model for weewar.v1.IndexInfo

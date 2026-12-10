@@ -21,10 +21,10 @@
   - module: @protoc-gen-go-wasmjs/runtime
 
 ## Module
-github.com/panyam/protoc-gen-go-wasmjs
+github.com/panyam/protokit/wasmjs
 
 ## Location
-newstack/protoc-gen-go-wasmjs/main
+newstack/protokit/main/wasmjs
 
 ## Stack Dependencies
 - protokit (github.com/panyam/protokit)
@@ -44,15 +44,15 @@ plugins:
 ### Go Module
 ```go
 // go.mod
-require github.com/panyam/protoc-gen-go-wasmjs v0.0.33
+require github.com/panyam/protokit/wasmjs v0.1.0
 
 // Local development
-replace github.com/panyam/protoc-gen-go-wasmjs => ~/newstack/protoc-gen-go-wasmjs/main
+replace github.com/panyam/protokit/wasmjs => ~/newstack/protokit/main/wasmjs
 ```
 
 ### Key Imports
 ```go
-import "github.com/panyam/protoc-gen-go-wasmjs/pkg/wasm"
+import "github.com/panyam/protokit/wasmjs/pkg/wasm"
 ```
 
 ### Runtime Package (npm)

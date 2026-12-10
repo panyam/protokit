@@ -15,7 +15,7 @@
 package builders
 
 import (
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

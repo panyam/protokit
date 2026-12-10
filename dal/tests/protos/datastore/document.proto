@@ -6,7 +6,7 @@ import "dal/v1/annotations.proto";
 import "api/document.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/datastore;testdatastore";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/datastore;testdatastore";
 
 // DocumentDatastoreEmpty tests field auto-merge for Datastore
 message DocumentDatastoreEmpty {

@@ -17,8 +17,8 @@ package generators
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
 // TestGoGenerator_Creation tests Go generator initialization.

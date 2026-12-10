@@ -17,12 +17,12 @@ package gorm
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/converter"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/registry"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/testutil"
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/converter"
+	"github.com/panyam/protokit/dal/pkg/generator/registry"
+	"github.com/panyam/protokit/dal/pkg/generator/testutil"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 // TestConverterLookup_NestedMessage tests that nested message fields correctly

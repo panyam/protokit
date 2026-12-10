@@ -1,4 +1,0 @@
-version: v2
-directories:
-  - proto
-  - test/protos

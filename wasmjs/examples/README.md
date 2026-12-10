@@ -75,7 +75,7 @@ make run             # Start web server
 
 ```bash
 # Install plugin first
-go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs@latest
+go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs@latest
 
 # Generate and run
 make prod

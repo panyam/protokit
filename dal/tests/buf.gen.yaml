@@ -8,7 +8,7 @@ managed:
     - module: buf.build/grpc-ecosystem/grpc-gateway
   override:
     - file_option: go_package_prefix
-      value: github.com/panyam/protoc-gen-dal/tests/gen/go
+      value: github.com/panyam/protokit/dal/tests/gen/go
 plugins:
   # Generate standard Go protobuf types
   - remote: buf.build/protocolbuffers/go
@@ -23,7 +23,7 @@ plugins:
       - generate_dal=true
       - dal_filename_suffix=_dal
       - dal_output_dir=dal
-      - entity_import_path=github.com/panyam/protoc-gen-dal/tests/gen/gorm
+      - entity_import_path=github.com/panyam/protokit/dal/tests/gen/gorm
 
   # Local binary for Datastore testing
   - local: ../bin/protoc-gen-dal-datastore
@@ -33,4 +33,4 @@ plugins:
       - generate_dal=true
       - dal_filename_suffix=_dal
       - dal_output_dir=dal
-      - entity_import_path=github.com/panyam/protoc-gen-dal/tests/gen/datastore
+      - entity_import_path=github.com/panyam/protokit/dal/tests/gen/datastore

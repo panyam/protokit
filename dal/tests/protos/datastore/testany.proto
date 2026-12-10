@@ -7,7 +7,7 @@ import "dal/v1/annotations.proto";
 import "api/testany.proto";  // Import API protos so they're available for source references
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/datastore;testdatastore";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/datastore;testdatastore";
 
 // TestRecord1Datastore demonstrates basic Datastore entity with enums and Any
 message TestRecord1Datastore {

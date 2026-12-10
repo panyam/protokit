@@ -6,7 +6,7 @@ package api;
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/any.proto";
 
-option go_package = "github.com/panyam/protoc-gen-dal/tests/gen/go/api;testapi";
+option go_package = "github.com/panyam/protokit/dal/tests/gen/go/api;testapi";
 
 enum SampleEnum {
   SAMPLE_ENUM_UNSPECIFIED = 0;

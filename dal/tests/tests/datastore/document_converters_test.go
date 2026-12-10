@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/panyam/protoc-gen-dal/tests/gen/datastore/datastore"
-	"github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	"github.com/panyam/protokit/dal/tests/gen/datastore/datastore"
+	"github.com/panyam/protokit/dal/tests/gen/go/api"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

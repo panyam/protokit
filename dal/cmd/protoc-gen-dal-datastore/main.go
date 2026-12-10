@@ -20,8 +20,8 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/datastore"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/datastore"
 )
 
 func main() {

@@ -2,11 +2,11 @@
 package datastore
 
 import (
-	v1 "github.com/panyam/protoc-gen-dal/tests/gen/go/weewar/v1"
+	v1 "github.com/panyam/protokit/dal/tests/gen/go/weewar/v1"
 
 	"fmt"
 
-	"github.com/panyam/protoc-gen-dal/pkg/converters"
+	"github.com/panyam/protokit/dal/pkg/converters"
 )
 
 // IndexInfoToIndexInfoDatastore converts a IndexInfo to IndexInfoDatastore.

@@ -17,8 +17,8 @@ package builders
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
 func TestExtractPackageFromTypeName(t *testing.T) {

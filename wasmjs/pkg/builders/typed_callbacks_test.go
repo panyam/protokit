@@ -17,7 +17,7 @@ package builders
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // TestTypedCallbacks_ImportCollection tests that TypeScript type imports

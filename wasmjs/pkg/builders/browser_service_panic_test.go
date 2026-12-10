@@ -19,7 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
 // TestBrowserServicePanic reproduces the exact nil pointer panic scenario:

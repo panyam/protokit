@@ -20,15 +20,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/converter"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/registry"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/types"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/converter"
+	"github.com/panyam/protokit/dal/pkg/generator/registry"
+	"github.com/panyam/protokit/dal/pkg/generator/types"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 // GeneratedFile is an alias for the shared type

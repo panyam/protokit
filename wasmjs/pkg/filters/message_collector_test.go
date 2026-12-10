@@ -17,7 +17,7 @@ package filters
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // TestNewMessageCollector tests message collector creation.

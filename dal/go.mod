@@ -1,4 +1,4 @@
-module github.com/panyam/protoc-gen-dal
+module github.com/panyam/protokit/dal
 
 go 1.24.6
 

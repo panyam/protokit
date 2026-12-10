@@ -38,10 +38,10 @@ type safety and seamless integration.
 Install the plugin generators:
 
 	# Install Go WASM generator
-	go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
+	go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-go@latest
 
 	# Install TypeScript generator
-	go install github.com/panyam/protoc-gen-go-wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
+	go install github.com/panyam/protokit/wasmjs/cmd/protoc-gen-go-wasmjs-ts@latest
 
 For TypeScript runtime support:
 
@@ -337,8 +337,8 @@ Both use the same gRPC interface definition, maintaining API consistency across 
 
 # Links
 
-  - GitHub: https://github.com/panyam/protoc-gen-go-wasmjs
-  - Examples: https://github.com/panyam/protoc-gen-go-wasmjs/tree/main/examples
+  - GitHub: https://github.com/panyam/protokit/tree/main/wasmjs
+  - Examples: https://github.com/panyam/protokit/tree/main/wasmjs/tree/main/examples
   - Runtime Package: https://www.npmjs.com/package/@protoc-gen-go-wasmjs/runtime
 */
 package protoc_gen_go_wasmjs

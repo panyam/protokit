@@ -18,10 +18,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/testutil"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/testutil"
 
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 // TestGenerateDatastore_SimpleMessage tests that a simple message generates
@@ -361,7 +361,7 @@ func TestGenerateDatastore_DatastoreTags(t *testing.T) {
 // 2. Detect the collision and error/warn
 // 3. Allow users to customize the auto-generated field name
 func TestGenerateDatastore_KeyFieldCollision(t *testing.T) {
-	t.Skip("BUG: Key field collision not yet handled - see https://github.com/panyam/protoc-gen-dal/issues/TODO")
+	t.Skip("BUG: Key field collision not yet handled - see https://github.com/panyam/protokit/tree/main/dal/issues/TODO")
 
 	// Given: A message with a field named "key" (common in key-value stores)
 	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{

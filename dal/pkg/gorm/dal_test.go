@@ -18,10 +18,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/common"
-	"github.com/panyam/protoc-gen-dal/pkg/generator/testutil"
-	dalv1 "github.com/panyam/protoc-gen-dal/protos/gen/dal/v1"
+	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/dal/pkg/generator/testutil"
+	dalv1 "github.com/panyam/protokit/dal/protos/gen/dal/v1"
 )
 
 func TestDetectPrimaryKeys_SingleKey(t *testing.T) {

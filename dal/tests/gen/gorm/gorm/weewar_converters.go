@@ -4,8 +4,8 @@ package gorm
 import (
 	"fmt"
 
-	"github.com/panyam/protoc-gen-dal/pkg/converters"
-	v1 "github.com/panyam/protoc-gen-dal/tests/gen/go/weewar/v1"
+	"github.com/panyam/protokit/dal/pkg/converters"
+	v1 "github.com/panyam/protokit/dal/tests/gen/go/weewar/v1"
 )
 
 // IndexInfoToIndexInfoGORM converts a v1.IndexInfo to IndexInfoGORM.

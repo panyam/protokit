@@ -4,9 +4,9 @@ package datastore
 import (
 	"strconv"
 
-	api "github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	api "github.com/panyam/protokit/dal/tests/gen/go/api"
 
-	"github.com/panyam/protoc-gen-dal/pkg/converters"
+	"github.com/panyam/protokit/dal/pkg/converters"
 )
 
 // DocumentToDocumentDatastoreEmpty converts a Document to DocumentDatastoreEmpty.

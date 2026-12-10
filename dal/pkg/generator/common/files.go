@@ -17,7 +17,7 @@ package common
 import (
 	"strings"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/collector"
 )
 
 // GroupMessagesByFile groups messages by their source proto file path.

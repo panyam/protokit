@@ -24,8 +24,8 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
 // TSTemplateData represents all data needed for TypeScript template generation.

@@ -89,9 +89,9 @@ Creating a generator:
 
 	import (
 	    "google.golang.org/protobuf/compiler/protogen"
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/generators"
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/builders"
-	    "github.com/panyam/protoc-gen-go-wasmjs/pkg/filters"
+	    "github.com/panyam/protokit/wasmjs/pkg/generators"
+	    "github.com/panyam/protokit/wasmjs/pkg/builders"
+	    "github.com/panyam/protokit/wasmjs/pkg/filters"
 	)
 
 	func main() {
@@ -204,9 +204,9 @@ Templates are embedded in the binary and can be overridden via configuration.
 
 Related packages:
 
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/builders: Template data building
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/renderers: Template rendering
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/filters: Artifact filtering
-  - github.com/panyam/protoc-gen-go-wasmjs/pkg/core: Core utilities
+  - github.com/panyam/protokit/wasmjs/pkg/builders: Template data building
+  - github.com/panyam/protokit/wasmjs/pkg/renderers: Template rendering
+  - github.com/panyam/protokit/wasmjs/pkg/filters: Artifact filtering
+  - github.com/panyam/protokit/wasmjs/pkg/core: Core utilities
 */
 package generators

@@ -4,8 +4,8 @@ package gorm
 import (
 	"fmt"
 
-	"github.com/panyam/protoc-gen-dal/pkg/converters"
-	api "github.com/panyam/protoc-gen-dal/tests/gen/go/api"
+	"github.com/panyam/protokit/dal/pkg/converters"
+	api "github.com/panyam/protokit/dal/tests/gen/go/api"
 )
 
 // UserToUserGORM converts a api.User to UserGORM.

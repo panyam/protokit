@@ -17,7 +17,7 @@ package builders
 import (
 	"testing"
 
-	"github.com/panyam/protoc-gen-go-wasmjs/pkg/core"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // TestBundleNamingDebug - Test-driven debugging to identify where module_name configuration gets lost

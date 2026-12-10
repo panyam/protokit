@@ -19,7 +19,7 @@ import (
 	"log"
 	"sort"
 
-	"github.com/panyam/protoc-gen-dal/pkg/collector"
+	"github.com/panyam/protokit/dal/pkg/collector"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

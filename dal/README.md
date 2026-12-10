@@ -15,8 +15,8 @@ Supported targets:
 ### Installation
 
 ```bash
-go install github.com/panyam/protoc-gen-dal/cmd/protoc-gen-dal-gorm@latest
-go install github.com/panyam/protoc-gen-dal/cmd/protoc-gen-dal-datastore@latest
+go install github.com/panyam/protokit/dal/cmd/protoc-gen-dal-gorm@latest
+go install github.com/panyam/protokit/dal/cmd/protoc-gen-dal-datastore@latest
 ```
 
 ### Example: GORM
