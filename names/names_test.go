@@ -82,6 +82,8 @@ func TestToSnakeCase(t *testing.T) {
 		{"alreadysnake", "alreadysnake"},
 		{"ABC", "abc"},
 		{"CreateDeckV2", "create_deck_v2"},
+		{"Http2Server", "http2server"},
+		{"userID", "user_id"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
