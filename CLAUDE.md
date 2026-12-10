@@ -15,6 +15,7 @@ make buf      # regenerate the annotation protos' Go code
 make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures, run them
 ```
 
+- CI is local-ci (panyam/ci-actions): every CI command lives in `scripts/ci.sh`. `make ci` runs all groups, `make ci-go` / `make ci-ts` one each. Workflows only set up tools and call `make ci-<group>`. Run `make hooks` once per clone to install the pre-push hook.
 - `go.work` ties the modules together, so generators build against the local root.
 - Generated code comes from the generators. Regenerate it, never edit it by hand.
 - Releases go through dagbump (`.dagbump.yaml`). Root tags `vX`, generators tag `dal/vX` and `wasmjs/vX`.
