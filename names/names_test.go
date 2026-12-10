@@ -29,6 +29,10 @@ func TestToCamelCase(t *testing.T) {
 		{"", ""},
 		{"alreadyCamel", "alreadyCamel"},
 		{"X", "x"},
+		{"Login", "login"},
+		{"CreateLibraryItem", "createLibraryItem"},
+		{"getUserData", "getUserData"},
+		{"HTTPSConnection", "hTTPSConnection"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -52,6 +56,9 @@ func TestToPascalCase(t *testing.T) {
 		{"A", "A"},
 		{"", ""},
 		{"AlreadyPascal", "AlreadyPascal"},
+		{"libraryService", "LibraryService"},
+		{"user", "User"},
+		{"CreateUser", "CreateUser"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -84,6 +91,10 @@ func TestToSnakeCase(t *testing.T) {
 		{"CreateDeckV2", "create_deck_v2"},
 		{"Http2Server", "http2server"},
 		{"userID", "user_id"},
+		{"getUserData", "get_user_data"},
+		{"User", "user"},
+		{"HTTPSConnection", "https_connection"},
+		{"simple", "simple"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -110,6 +121,9 @@ func TestSanitizeIdentifier(t *testing.T) {
 		{"a", "a"},
 		{"CamelCase", "CamelCase"},
 		{"with$special@chars", "with_special_chars"},
+		{"userName", "userName"},
+		{"user@name#123", "user_name_123"},
+		{"@#$%", "____"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {

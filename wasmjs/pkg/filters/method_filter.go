@@ -20,6 +20,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -155,7 +156,7 @@ func (mf *MethodFilter) HasAnyMethods(service *protogen.Service, criteria *Filte
 // GetMethodJSName returns the JavaScript name for a method, applying renames and annotations.
 // This combines configuration-based renames with annotation-based custom names.
 // Annotation names take precedence over configuration renames.
-func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *FilterCriteria, nameConverter *core.NameConverter) string {
+func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *FilterCriteria) string {
 	methodName := string(method.Desc.Name())
 
 	// Check for annotation-based custom name first (highest priority)
@@ -171,7 +172,7 @@ func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *Filte
 	}
 
 	// Default: convert to camelCase for JavaScript
-	return nameConverter.ToCamelCase(methodName)
+	return names.ToCamelCase(methodName)
 }
 
 // ValidateMethodPatterns validates that all glob patterns in the criteria are valid.
