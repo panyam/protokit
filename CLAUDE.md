@@ -7,18 +7,19 @@ Shared proto analysis toolkit for building protoc plugins, and the home of the g
 ## Build & Test
 
 ```bash
-make build    # go build in every module (root, dal, wasmjs)
+make build    # go build in every module (root, dal, wasmjs, lean)
 make test     # go test in every module
 make lint     # go vet in every module
-make tidy     # go mod tidy, including dal/tests and wasmjs/examples
+make tidy     # go mod tidy, including dal/tests, lean/tests and wasmjs/examples
 make buf      # regenerate the annotation protos' Go code
 make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures, run them
+make test-lean-integration  # rebuild protoc-gen-lean, regenerate lean/tests fixtures, run the round trips
 ```
 
 - CI is local-ci (panyam/ci-actions): every CI command lives in `scripts/ci.sh`. `make ci` runs all groups, `make ci-go` / `make ci-ts` one each. Workflows only set up tools and call `make ci-<group>`. Run `make hooks` once per clone to install the pre-push hook.
 - `go.work` ties the modules together, so generators build against the local root.
 - Generated code comes from the generators. Regenerate it, never edit it by hand.
-- Releases go through dagbump (`.dagbump.yaml`). The root, dal, wasmjs and the wasmjs runtime npm package share one version: tags `vX`, `dal/vX` and `wasmjs/vX`.
+- Releases go through dagbump (`.dagbump.yaml`). The root, dal, wasmjs, lean and the wasmjs runtime npm package share one version: tags `vX`, `dal/vX`, `wasmjs/vX` and `lean/vX`.
 
 ## Modules
 
@@ -27,7 +28,8 @@ make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures
 | `.` | `github.com/panyam/protokit` | Shared utilities (below) |
 | `dal/` | `github.com/panyam/protokit/dal` | DAL generators (GORM, Datastore). See `dal/CLAUDE.md` |
 | `wasmjs/` | `github.com/panyam/protokit/wasmjs` | WASM bindings and TS clients, plus the `runtime/` npm package |
-| `dal/tests`, `wasmjs/examples` | not released | Integration fixtures and examples |
+| `lean/` | `github.com/panyam/protokit/lean` | `protoc-gen-lean`: protobuf-free Go structs with wire encoding on `rt`. See `lean/README.md` |
+| `dal/tests`, `lean/tests`, `wasmjs/examples` | not released | Integration fixtures and examples |
 
 ## Naming
 

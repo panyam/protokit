@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+// A second package, so the fixtures cross a package boundary.
+package fixtures.other.v1;
+
+enum Color {
+  COLOR_UNSPECIFIED = 0;
+  COLOR_RED = 1;
+  COLOR_BLUE = 2;
+}
+
+message Tag {
+  string name = 1;
+  Color color = 2;
+}

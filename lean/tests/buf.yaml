@@ -1,0 +1,5 @@
+version: v2
+modules:
+  - path: protos
+# protos/protokit links to the repo's protos/protokit, so the fixtures build against the
+# protokit.core.v1 annotations in this checkout, not the published ones.

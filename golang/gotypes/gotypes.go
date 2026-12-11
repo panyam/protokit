@@ -15,8 +15,12 @@ import (
 // Options says how FieldType names the types it doesn't decide on its own.
 type Options struct {
 	// EnumPackage qualifies enum type names: "api" turns Status into api.Status. Empty leaves
-	// them unqualified.
+	// them unqualified. EnumType replaces it when set.
 	EnumPackage string
+
+	// EnumType names the Go type of an enum field, a map value included. A generator whose
+	// enums come from more than one package sets it to qualify each one. Nil uses EnumPackage.
+	EnumType func(*protogen.Enum) string
 
 	// MessageType names the Go type of a message-typed field. FieldType calls it for a map's
 	// message value too, and for any other message field that WellKnown doesn't map.
@@ -27,19 +31,20 @@ type Options struct {
 	WellKnown *wellknown.Registry
 }
 
-// ScalarType returns the Go type for a proto scalar kind, such as "int32" for "int32" and
-// "[]byte" for "bytes". Kinds it doesn't know, sint32 and fixed64 included, give "interface{}".
+// ScalarType returns the Go type for a proto scalar kind, as protoc-gen-go chooses it: "int32"
+// for int32, sint32 and sfixed32, "uint64" for uint64 and fixed64, "[]byte" for bytes, and so on.
+// Kinds that aren't scalars, such as "message" or "enum", give "interface{}".
 func ScalarType(kind string) string {
 	switch kind {
 	case "string":
 		return "string"
-	case "int32":
+	case "int32", "sint32", "sfixed32":
 		return "int32"
-	case "int64":
+	case "int64", "sint64", "sfixed64":
 		return "int64"
-	case "uint32":
+	case "uint32", "fixed32":
 		return "uint32"
-	case "uint64":
+	case "uint64", "fixed64":
 		return "uint64"
 	case "bool":
 		return "bool"
@@ -102,6 +107,9 @@ func FieldType(field *protogen.Field, opts Options) string {
 }
 
 func enumType(e *protogen.Enum, opts Options) string {
+	if opts.EnumType != nil {
+		return opts.EnumType(e)
+	}
 	name := string(e.GoIdent.GoName)
 	if opts.EnumPackage != "" {
 		return opts.EnumPackage + "." + name

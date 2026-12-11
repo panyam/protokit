@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+// Every scalar kind, singular, optional, repeated and as map keys and values.
+package fixtures.v1;
+
+message Scalars {
+  double f_double = 1;
+  float f_float = 2;
+  int32 f_int32 = 3;
+  int64 f_int64 = 4;
+  uint32 f_uint32 = 5;
+  uint64 f_uint64 = 6;
+  sint32 f_sint32 = 7;
+  sint64 f_sint64 = 8;
+  fixed32 f_fixed32 = 9;
+  fixed64 f_fixed64 = 10;
+  sfixed32 f_sfixed32 = 11;
+  sfixed64 f_sfixed64 = 12;
+  bool f_bool = 13;
+  string f_string = 14;
+  bytes f_bytes = 15;
+
+  optional int32 o_int32 = 21;
+  optional string o_string = 22;
+  optional bool o_bool = 23;
+  optional float o_float = 24;
+
+  repeated double r_double = 31;
+  repeated float r_float = 32;
+  repeated int32 r_int32 = 33;
+  repeated int64 r_int64 = 34;
+  repeated uint32 r_uint32 = 35;
+  repeated uint64 r_uint64 = 36;
+  repeated sint32 r_sint32 = 37;
+  repeated sint64 r_sint64 = 38;
+  repeated fixed32 r_fixed32 = 39;
+  repeated fixed64 r_fixed64 = 40;
+  repeated sfixed32 r_sfixed32 = 41;
+  repeated sfixed64 r_sfixed64 = 42;
+  repeated bool r_bool = 43;
+  repeated string r_string = 44;
+  repeated bytes r_bytes = 45;
+  repeated int32 r_unpacked = 46 [packed = false];
+
+  map<int32, string> m_int32 = 51;
+  map<bool, int64> m_bool = 52;
+  map<uint64, double> m_uint64 = 53;
+  map<sint64, bytes> m_sint64 = 54;
+  map<string, Scalars> m_self = 55;
+
+  Scalars child = 60;
+  int32 f_high = 2000; // a two-byte tag
+}

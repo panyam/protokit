@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+// Shaped like agni's geom: value points and boxes, pointer messages beside them, and every way
+// a field can hold either.
+package fixtures.v1;
+
+import "fixtures/other/v1/tag.proto";
+import "protokit/core/v1/options.proto";
+
+message Point {
+  option (protokit.core.v1.message) = {value: true};
+  int64 x = 1;
+  int64 y = 2;
+}
+
+message BBox {
+  option (protokit.core.v1.message) = {value: true};
+  Point min = 1;
+  Point max = 2;
+}
+
+message Provenance {
+  string source_file = 1;
+  string source_id = 2;
+}
+
+message Shape {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_POLYGON = 1;
+    KIND_CIRCLE = 2;
+  }
+  Kind kind = 1;
+  repeated Point points = 2;
+  int64 radius = 3;
+  BBox bbox = 4;
+}
+
+message Pin {
+  string port_ref = 1;
+  Point loc = 2;
+  // nil means the label is hidden
+  Point label_origin = 3 [(protokit.core.v1.field) = {nullable: true}];
+  optional double height_mm = 4;
+  Provenance prov = 5;
+  repeated Provenance history = 6;
+  map<string, Point> named = 7;
+  map<string, string> pin_names = 8;
+  fixtures.other.v1.Tag tag = 9;
+  repeated fixtures.other.v1.Tag tags = 10;
+  bytes data = 11;
+  Shape.Kind shape_kind = 12;
+  repeated Shape.Kind kinds = 13;
+  fixtures.other.v1.Color color = 14;
+  repeated Shape shapes = 15;
+  map<int32, Provenance> by_id = 16;
+}

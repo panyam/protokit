@@ -66,3 +66,17 @@ func EmbedsValue(field *protogen.Field) bool {
 	}
 	return IsValue(field.Message) && !IsNullable(field)
 }
+
+// KeepsUnknown reports whether msg sets keep_unknown, so a generator that drops unknown fields
+// by default keeps them for this message.
+func KeepsUnknown(msg *protogen.Message) bool {
+	if msg == nil {
+		return false
+	}
+	if opts, ok := msg.Desc.Options().(*descriptorpb.MessageOptions); ok && opts != nil {
+		if m, ok := proto.GetExtension(opts, corev1.E_Message).(*corev1.MessageOptions); ok && m != nil {
+			return m.KeepUnknown
+		}
+	}
+	return false
+}

@@ -23,6 +23,12 @@ func TestScalarType(t *testing.T) {
 		{"float", "float", "float32"},
 		{"double", "double", "float64"},
 		{"bytes", "bytes", "[]byte"},
+		{"sint32", "sint32", "int32"},
+		{"sfixed32", "sfixed32", "int32"},
+		{"sint64", "sint64", "int64"},
+		{"sfixed64", "sfixed64", "int64"},
+		{"fixed32", "fixed32", "uint32"},
+		{"fixed64", "fixed64", "uint64"},
 		{"unknown", "unknown_type", "interface{}"},
 	}
 
@@ -112,5 +118,29 @@ func TestFieldType(t *testing.T) {
 				t.Errorf("FieldType(created) with no WellKnown = %q, want StampGORM", got)
 			}
 		}
+	}
+}
+
+func TestFieldTypeEnumHook(t *testing.T) {
+	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name:  "lib.proto",
+		Pkg:   "lib",
+		Enums: []testutil.TestEnum{{Name: "Status", Values: []testutil.TestEnumValue{{Name: "UNKNOWN", Number: 0}}}},
+		Messages: []testutil.TestMessage{{Name: "Book", Fields: []testutil.TestField{
+			{Name: "status", Number: 1, EnumType: "lib.Status"},
+			{Name: "history", Number: 2, EnumType: "lib.Status", Repeated: true},
+		}}},
+	}}})
+	book := plugin.Files[0].Messages[0]
+	opts := Options{
+		EnumPackage: "ignored",
+		EnumType:    func(e *protogen.Enum) string { return "other." + string(e.GoIdent.GoName) },
+		MessageType: func(m *protogen.Message) string { return string(m.Desc.Name()) },
+	}
+	if got := FieldType(book.Fields[0], opts); got != "other.Status" {
+		t.Errorf("FieldType(status) with EnumType = %q, want other.Status", got)
+	}
+	if got := FieldType(book.Fields[1], opts); got != "[]other.Status" {
+		t.Errorf("FieldType(history) with EnumType = %q, want []other.Status", got)
 	}
 }
