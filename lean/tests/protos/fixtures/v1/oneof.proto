@@ -5,6 +5,7 @@ package fixtures.v1;
 
 import "fixtures/other/v1/tag.proto";
 import "fixtures/v1/geom.proto";
+import "protokit/core/v1/options.proto";
 
 message Lit {
   oneof value {
@@ -37,6 +38,49 @@ message Expr {
 // order protobuf-go writes them in.
 message TwoOneofs {
   oneof first {
+    int32 a_high = 5;
+    int32 a_low = 1;
+  }
+  int32 plain = 3;
+  oneof second {
+    string b = 2;
+  }
+}
+
+// The same shapes with flat oneofs: a kind field and one struct field per member.
+message FlatLit {
+  oneof value {
+    option (protokit.core.v1.oneof) = {flat: true};
+    string s = 1;
+    int64 i = 2;
+    bool b = 3;
+    double d = 4;
+    bytes raw = 5;
+    Shape.Kind kind = 6;
+  }
+}
+
+message FlatExprList {
+  repeated FlatExpr items = 1;
+}
+
+message FlatExpr {
+  oneof expr {
+    option (protokit.core.v1.oneof) = {flat: true};
+    FlatExprList and = 1;
+    FlatExprList or = 2;
+    FlatExpr not = 3;
+    FlatLit lit = 4;
+    Point at = 5; // a value message member, held by value in the struct
+    fixtures.other.v1.Tag tag = 6;
+  }
+  string label = 7;
+}
+
+// A flat oneof and an interface oneof in one message, interleaved as in TwoOneofs.
+message FlatTwoOneofs {
+  oneof first {
+    option (protokit.core.v1.oneof) = {flat: true};
     int32 a_high = 5;
     int32 a_low = 1;
   }
