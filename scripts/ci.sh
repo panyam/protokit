@@ -3,7 +3,8 @@
 # (panyam/ci-actions local-ci). Each job in .github/workflows/test.yml sets up tools and runs one
 # `make ci-<group>`. `make ci` runs every group, one after another.
 #
-#   scripts/ci.sh go     buf build, go vet and go test in every Go module
+#   scripts/ci.sh go     buf build, go vet and go test in every Go module, then lean's checks:
+#                        generated lean code links no protobuf and builds for wasm
 #   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build
 #
 # The workflows check compares the Go, Node and pnpm versions the workflows set up with the
@@ -49,6 +50,9 @@ run_group() {
         step "vet-$n" bash -c "cd $m && go vet ./..."
         step "test-$n" bash -c "cd $m && go test ./..."
       done
+      # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
+      step lean-no-protobuf bash -c 'cd lean/tests && ! go list -deps ./gen/go/fixtures/v1/lean | grep google.golang.org/protobuf'
+      step lean-wasm bash -c 'cd lean/tests && GOOS=js GOARCH=wasm go build ./gen/go/fixtures/v1/lean'
       ;;
     ts)
       step workflows scripts/local-ci check-workflows

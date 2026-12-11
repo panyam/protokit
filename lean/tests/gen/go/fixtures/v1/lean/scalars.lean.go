@@ -4,6 +4,7 @@
 package fixturesv1
 
 import (
+	bytes "bytes"
 	rt "github.com/panyam/protokit/rt"
 	maps "maps"
 	math "math"
@@ -453,54 +454,64 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 		b = append(b, 0xf0, 0x02)
 		b = rt.AppendVarint(b, uint64(int64(v)))
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MInt32)) {
-		v := m.MInt32[k]
-		b = append(b, 0x9a, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(len(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(int64(k)))
-		b = append(b, 0x12)
-		b = rt.AppendString(b, v)
-	}
-	for _, k := range []bool{false, true} {
-		v, ok := m.MBool[k]
-		if !ok {
-			continue
+	if len(m.MInt32) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MInt32)) {
+			v := m.MInt32[k]
+			b = append(b, 0x9a, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(len(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, uint64(int64(k)))
+			b = append(b, 0x12)
+			b = rt.AppendString(b, v)
 		}
-		b = append(b, 0xa2, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(uint64(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, rt.EncodeBool(k))
-		b = append(b, 0x10)
-		b = rt.AppendVarint(b, uint64(v))
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MUint64)) {
-		v := m.MUint64[k]
-		b = append(b, 0xaa, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(k))+1+8))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(k))
-		b = append(b, 0x11)
-		b = rt.AppendFixed64(b, math.Float64bits(v))
+	if len(m.MBool) > 0 {
+		for _, k := range []bool{false, true} {
+			v, ok := m.MBool[k]
+			if !ok {
+				continue
+			}
+			b = append(b, 0xa2, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(uint64(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, rt.EncodeBool(k))
+			b = append(b, 0x10)
+			b = rt.AppendVarint(b, uint64(v))
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MSint64)) {
-		v := m.MSint64[k]
-		b = append(b, 0xb2, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, rt.EncodeZigZag(k))
-		b = append(b, 0x12)
-		b = rt.AppendBytes(b, v)
+	if len(m.MUint64) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MUint64)) {
+			v := m.MUint64[k]
+			b = append(b, 0xaa, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(k))+1+8))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, uint64(k))
+			b = append(b, 0x11)
+			b = rt.AppendFixed64(b, math.Float64bits(v))
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
-		v := m.MSelf[k]
-		b = append(b, 0xba, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.Size())))
-		b = append(b, 0x0a)
-		b = rt.AppendString(b, k)
-		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(v.Size()))
-		b = v.MarshalAppend(b)
+	if len(m.MSint64) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MSint64)) {
+			v := m.MSint64[k]
+			b = append(b, 0xb2, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, rt.EncodeZigZag(k))
+			b = append(b, 0x12)
+			b = rt.AppendBytes(b, v)
+		}
+	}
+	if len(m.MSelf) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
+			v := m.MSelf[k]
+			b = append(b, 0xba, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.Size())))
+			b = append(b, 0x0a)
+			b = rt.AppendString(b, k)
+			b = append(b, 0x12)
+			b = rt.AppendVarint(b, uint64(v.Size()))
+			b = v.MarshalAppend(b)
+		}
 	}
 	if m.Child != nil {
 		b = append(b, 0xe2, 0x03)
@@ -1535,4 +1546,375 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 		b = b[l:]
 	}
 	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Scalars) Clone() *Scalars {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	if m.FBytes != nil {
+		c.FBytes = append([]byte{}, m.FBytes...)
+	}
+	if m.OInt32 != nil {
+		v := *m.OInt32
+		c.OInt32 = &v
+	}
+	if m.OString != nil {
+		v := *m.OString
+		c.OString = &v
+	}
+	if m.OBool != nil {
+		v := *m.OBool
+		c.OBool = &v
+	}
+	if m.OFloat != nil {
+		v := *m.OFloat
+		c.OFloat = &v
+	}
+	if m.RDouble != nil {
+		c.RDouble = make([]float64, len(m.RDouble))
+		copy(c.RDouble, m.RDouble)
+	}
+	if m.RFloat != nil {
+		c.RFloat = make([]float32, len(m.RFloat))
+		copy(c.RFloat, m.RFloat)
+	}
+	if m.RInt32 != nil {
+		c.RInt32 = make([]int32, len(m.RInt32))
+		copy(c.RInt32, m.RInt32)
+	}
+	if m.RInt64 != nil {
+		c.RInt64 = make([]int64, len(m.RInt64))
+		copy(c.RInt64, m.RInt64)
+	}
+	if m.RUint32 != nil {
+		c.RUint32 = make([]uint32, len(m.RUint32))
+		copy(c.RUint32, m.RUint32)
+	}
+	if m.RUint64 != nil {
+		c.RUint64 = make([]uint64, len(m.RUint64))
+		copy(c.RUint64, m.RUint64)
+	}
+	if m.RSint32 != nil {
+		c.RSint32 = make([]int32, len(m.RSint32))
+		copy(c.RSint32, m.RSint32)
+	}
+	if m.RSint64 != nil {
+		c.RSint64 = make([]int64, len(m.RSint64))
+		copy(c.RSint64, m.RSint64)
+	}
+	if m.RFixed32 != nil {
+		c.RFixed32 = make([]uint32, len(m.RFixed32))
+		copy(c.RFixed32, m.RFixed32)
+	}
+	if m.RFixed64 != nil {
+		c.RFixed64 = make([]uint64, len(m.RFixed64))
+		copy(c.RFixed64, m.RFixed64)
+	}
+	if m.RSfixed32 != nil {
+		c.RSfixed32 = make([]int32, len(m.RSfixed32))
+		copy(c.RSfixed32, m.RSfixed32)
+	}
+	if m.RSfixed64 != nil {
+		c.RSfixed64 = make([]int64, len(m.RSfixed64))
+		copy(c.RSfixed64, m.RSfixed64)
+	}
+	if m.RBool != nil {
+		c.RBool = make([]bool, len(m.RBool))
+		copy(c.RBool, m.RBool)
+	}
+	if m.RString != nil {
+		c.RString = make([]string, len(m.RString))
+		copy(c.RString, m.RString)
+	}
+	if m.RBytes != nil {
+		c.RBytes = make([][]byte, len(m.RBytes))
+		for i, v := range m.RBytes {
+			c.RBytes[i] = append([]byte(nil), v...)
+		}
+	}
+	if m.RUnpacked != nil {
+		c.RUnpacked = make([]int32, len(m.RUnpacked))
+		copy(c.RUnpacked, m.RUnpacked)
+	}
+	if m.MInt32 != nil {
+		c.MInt32 = make(map[int32]string, len(m.MInt32))
+		for k, v := range m.MInt32 {
+			c.MInt32[k] = v
+		}
+	}
+	if m.MBool != nil {
+		c.MBool = make(map[bool]int64, len(m.MBool))
+		for k, v := range m.MBool {
+			c.MBool[k] = v
+		}
+	}
+	if m.MUint64 != nil {
+		c.MUint64 = make(map[uint64]float64, len(m.MUint64))
+		for k, v := range m.MUint64 {
+			c.MUint64[k] = v
+		}
+	}
+	if m.MSint64 != nil {
+		c.MSint64 = make(map[int64][]byte, len(m.MSint64))
+		for k, v := range m.MSint64 {
+			c.MSint64[k] = append([]byte(nil), v...)
+		}
+	}
+	if m.MSelf != nil {
+		c.MSelf = make(map[string]*Scalars, len(m.MSelf))
+		for k, v := range m.MSelf {
+			c.MSelf[k] = v.Clone()
+		}
+	}
+	c.Child = m.Child.Clone()
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *Scalars) Equal(o *Scalars) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(m.FDouble == o.FDouble || (m.FDouble != m.FDouble && o.FDouble != o.FDouble)) {
+		return false
+	}
+	if !(m.FFloat == o.FFloat || (m.FFloat != m.FFloat && o.FFloat != o.FFloat)) {
+		return false
+	}
+	if !(m.FInt32 == o.FInt32) {
+		return false
+	}
+	if !(m.FInt64 == o.FInt64) {
+		return false
+	}
+	if !(m.FUint32 == o.FUint32) {
+		return false
+	}
+	if !(m.FUint64 == o.FUint64) {
+		return false
+	}
+	if !(m.FSint32 == o.FSint32) {
+		return false
+	}
+	if !(m.FSint64 == o.FSint64) {
+		return false
+	}
+	if !(m.FFixed32 == o.FFixed32) {
+		return false
+	}
+	if !(m.FFixed64 == o.FFixed64) {
+		return false
+	}
+	if !(m.FSfixed32 == o.FSfixed32) {
+		return false
+	}
+	if !(m.FSfixed64 == o.FSfixed64) {
+		return false
+	}
+	if !(m.FBool == o.FBool) {
+		return false
+	}
+	if !(m.FString == o.FString) {
+		return false
+	}
+	if !(bytes.Equal(m.FBytes, o.FBytes)) {
+		return false
+	}
+	if (m.OInt32 == nil) != (o.OInt32 == nil) || (m.OInt32 != nil && !(*m.OInt32 == *o.OInt32)) {
+		return false
+	}
+	if (m.OString == nil) != (o.OString == nil) || (m.OString != nil && !(*m.OString == *o.OString)) {
+		return false
+	}
+	if (m.OBool == nil) != (o.OBool == nil) || (m.OBool != nil && !(*m.OBool == *o.OBool)) {
+		return false
+	}
+	if (m.OFloat == nil) != (o.OFloat == nil) || (m.OFloat != nil && !(*m.OFloat == *o.OFloat || (*m.OFloat != *m.OFloat && *o.OFloat != *o.OFloat))) {
+		return false
+	}
+	if len(m.RDouble) != len(o.RDouble) {
+		return false
+	}
+	for i := range m.RDouble {
+		if !(m.RDouble[i] == o.RDouble[i] || (m.RDouble[i] != m.RDouble[i] && o.RDouble[i] != o.RDouble[i])) {
+			return false
+		}
+	}
+	if len(m.RFloat) != len(o.RFloat) {
+		return false
+	}
+	for i := range m.RFloat {
+		if !(m.RFloat[i] == o.RFloat[i] || (m.RFloat[i] != m.RFloat[i] && o.RFloat[i] != o.RFloat[i])) {
+			return false
+		}
+	}
+	if len(m.RInt32) != len(o.RInt32) {
+		return false
+	}
+	for i := range m.RInt32 {
+		if !(m.RInt32[i] == o.RInt32[i]) {
+			return false
+		}
+	}
+	if len(m.RInt64) != len(o.RInt64) {
+		return false
+	}
+	for i := range m.RInt64 {
+		if !(m.RInt64[i] == o.RInt64[i]) {
+			return false
+		}
+	}
+	if len(m.RUint32) != len(o.RUint32) {
+		return false
+	}
+	for i := range m.RUint32 {
+		if !(m.RUint32[i] == o.RUint32[i]) {
+			return false
+		}
+	}
+	if len(m.RUint64) != len(o.RUint64) {
+		return false
+	}
+	for i := range m.RUint64 {
+		if !(m.RUint64[i] == o.RUint64[i]) {
+			return false
+		}
+	}
+	if len(m.RSint32) != len(o.RSint32) {
+		return false
+	}
+	for i := range m.RSint32 {
+		if !(m.RSint32[i] == o.RSint32[i]) {
+			return false
+		}
+	}
+	if len(m.RSint64) != len(o.RSint64) {
+		return false
+	}
+	for i := range m.RSint64 {
+		if !(m.RSint64[i] == o.RSint64[i]) {
+			return false
+		}
+	}
+	if len(m.RFixed32) != len(o.RFixed32) {
+		return false
+	}
+	for i := range m.RFixed32 {
+		if !(m.RFixed32[i] == o.RFixed32[i]) {
+			return false
+		}
+	}
+	if len(m.RFixed64) != len(o.RFixed64) {
+		return false
+	}
+	for i := range m.RFixed64 {
+		if !(m.RFixed64[i] == o.RFixed64[i]) {
+			return false
+		}
+	}
+	if len(m.RSfixed32) != len(o.RSfixed32) {
+		return false
+	}
+	for i := range m.RSfixed32 {
+		if !(m.RSfixed32[i] == o.RSfixed32[i]) {
+			return false
+		}
+	}
+	if len(m.RSfixed64) != len(o.RSfixed64) {
+		return false
+	}
+	for i := range m.RSfixed64 {
+		if !(m.RSfixed64[i] == o.RSfixed64[i]) {
+			return false
+		}
+	}
+	if len(m.RBool) != len(o.RBool) {
+		return false
+	}
+	for i := range m.RBool {
+		if !(m.RBool[i] == o.RBool[i]) {
+			return false
+		}
+	}
+	if len(m.RString) != len(o.RString) {
+		return false
+	}
+	for i := range m.RString {
+		if !(m.RString[i] == o.RString[i]) {
+			return false
+		}
+	}
+	if len(m.RBytes) != len(o.RBytes) {
+		return false
+	}
+	for i := range m.RBytes {
+		if !(bytes.Equal(m.RBytes[i], o.RBytes[i])) {
+			return false
+		}
+	}
+	if len(m.RUnpacked) != len(o.RUnpacked) {
+		return false
+	}
+	for i := range m.RUnpacked {
+		if !(m.RUnpacked[i] == o.RUnpacked[i]) {
+			return false
+		}
+	}
+	if len(m.MInt32) != len(o.MInt32) {
+		return false
+	}
+	for k, v := range m.MInt32 {
+		w, ok := o.MInt32[k]
+		if !ok || !(v == w) {
+			return false
+		}
+	}
+	if len(m.MBool) != len(o.MBool) {
+		return false
+	}
+	for k, v := range m.MBool {
+		w, ok := o.MBool[k]
+		if !ok || !(v == w) {
+			return false
+		}
+	}
+	if len(m.MUint64) != len(o.MUint64) {
+		return false
+	}
+	for k, v := range m.MUint64 {
+		w, ok := o.MUint64[k]
+		if !ok || !(v == w || (v != v && w != w)) {
+			return false
+		}
+	}
+	if len(m.MSint64) != len(o.MSint64) {
+		return false
+	}
+	for k, v := range m.MSint64 {
+		w, ok := o.MSint64[k]
+		if !ok || !(bytes.Equal(v, w)) {
+			return false
+		}
+	}
+	if len(m.MSelf) != len(o.MSelf) {
+		return false
+	}
+	for k, v := range m.MSelf {
+		w, ok := o.MSelf[k]
+		if !ok || !(v.Equal(w)) {
+			return false
+		}
+	}
+	if !m.Child.Equal(o.Child) {
+		return false
+	}
+	if !(m.FHigh == o.FHigh) {
+		return false
+	}
+	return true
 }

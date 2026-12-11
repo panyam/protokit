@@ -15,4 +15,6 @@ plugins:
     opt: paths=source_relative
   - local: ../bin/protoc-gen-lean
     out: gen/go
-    opt: paths=source_relative
+    opt:
+      - paths=source_relative
+      - leanpb=true

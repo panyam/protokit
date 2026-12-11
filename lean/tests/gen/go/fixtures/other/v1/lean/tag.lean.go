@@ -127,3 +127,28 @@ func (m *Tag) UnmarshalMerge(b []byte) error {
 	}
 	return nil
 }
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Tag) Clone() *Tag {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *Tag) Equal(o *Tag) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(m.Name == o.Name) {
+		return false
+	}
+	if !(m.Color == o.Color) {
+		return false
+	}
+	return true
+}
