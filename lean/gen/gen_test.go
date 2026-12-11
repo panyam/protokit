@@ -148,16 +148,6 @@ func TestValidateRejects(t *testing.T) {
 			want: "value fields loop, so the struct would hold itself: a.Node.left -> a.Node",
 		},
 		{
-			name: "a oneof",
-			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
-				{Name: "Shape", Oneofs: []string{"kind"}, Fields: []testutil.TestField{
-					{Name: "radius", Number: 1, TypeName: "int64", OneofIndex: 0},
-					{Name: "side", Number: 2, TypeName: "int64", OneofIndex: 0},
-				}},
-			}},
-			want: "a.Shape.kind: lean doesn't support oneofs yet",
-		},
-		{
 			name: "a well-known type",
 			file: testutil.TestFile{Name: "google/protobuf/x.proto", Pkg: "google.protobuf", Messages: []testutil.TestMessage{
 				{Name: "Timestamp", Fields: []testutil.TestField{{Name: "seconds", Number: 1, TypeName: "int64"}}},
@@ -186,5 +176,29 @@ func TestValidateAllowsOptionalScalarsAndNullableLoops(t *testing.T) {
 	}}})
 	if err != nil {
 		t.Errorf("Generate = %v, want no error", err)
+	}
+}
+
+func TestGenerateOneof(t *testing.T) {
+	out := generate(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name: "a.proto", Pkg: "a",
+		Messages: []testutil.TestMessage{
+			{Name: "Node", Options: value(), Oneofs: []string{"kind"}, Fields: []testutil.TestField{
+				{Name: "leaf", Number: 1, TypeName: "int64", OneofIndex: 0},
+				{Name: "child", Number: 2, TypeName: "a.Node", OneofIndex: 0},
+			}},
+		},
+	}}})
+	code := normalize(out["github.com/test/gen/go/a/lean/a.lean.go"])
+	for _, want := range []string{
+		"type Node struct { Kind isNode_Kind }",
+		"type isNode_Kind interface { isNode_Kind() }",
+		"type Node_Leaf struct { Leaf int64 }",
+		"type Node_Child struct { Child Node }", // a value message holding itself through a oneof is fine
+		"func (*Node_Child) isNode_Kind() {}",
+	} {
+		if !strings.Contains(code, want) {
+			t.Errorf("generated code lacks %q", want)
+		}
 	}
 }

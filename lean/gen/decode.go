@@ -200,6 +200,10 @@ func (g *fileGen) readMessage(dst string) {
 // decodeField writes one case body. A matching wire type ends with continue. Anything else
 // falls through to the unknown-field skip after the switch.
 func (g *fileGen) decodeField(f *protogen.Field) {
+	if isMember(f) {
+		g.decodeMember(f)
+		return
+	}
 	fv := "m." + f.GoName
 	bt := g.rt("BytesType")
 	switch {

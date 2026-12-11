@@ -70,7 +70,12 @@ func (c convGen) toLean(m *protogen.Message) {
 	c.out.P("}")
 	c.out.P("dst := &", c.leanType(m.GoIdent), "{}")
 	for _, f := range m.Fields {
-		c.field(f, "ToLean")
+		if !isMember(f) {
+			c.field(f, "ToLean")
+		}
+	}
+	for _, o := range realOneofs(m) {
+		c.convOneof(o, "ToLean")
 	}
 	c.out.P("return dst")
 	c.out.P("}")
@@ -87,7 +92,12 @@ func (c convGen) fromLean(m *protogen.Message) {
 	c.out.P("}")
 	c.out.P("dst := &", c.pbType(m.GoIdent), "{}")
 	for _, f := range m.Fields {
-		c.field(f, "FromLean")
+		if !isMember(f) {
+			c.field(f, "FromLean")
+		}
+	}
+	for _, o := range realOneofs(m) {
+		c.convOneof(o, "FromLean")
 	}
 	c.out.P("return dst")
 	c.out.P("}")
