@@ -16,6 +16,12 @@ func msgOpts(value bool) *descriptorpb.MessageOptions {
 	return o
 }
 
+func keepUnknown() *descriptorpb.MessageOptions {
+	o := &descriptorpb.MessageOptions{}
+	proto.SetExtension(o, corev1.E_Message, &corev1.MessageOptions{KeepUnknown: true})
+	return o
+}
+
 func nullable() *descriptorpb.FieldOptions {
 	o := &descriptorpb.FieldOptions{}
 	proto.SetExtension(o, corev1.E_Field, &corev1.FieldOptions{Nullable: true})
@@ -40,6 +46,7 @@ func build(t *testing.T) map[string]*protogen.Message {
 			Messages: []testutil.TestMessage{
 				{Name: "Point", Fields: pt, Options: msgOpts(true)},
 				{Name: "Plain", Fields: pt},
+				{Name: "Kept", Fields: pt, Options: keepUnknown()},
 				{Name: "Pin", Fields: []testutil.TestField{
 					{Name: "loc", Number: 1, TypeName: "geom.Point"},
 					{Name: "label", Number: 2, TypeName: "geom.Point", Options: nullable()},
@@ -111,5 +118,17 @@ func TestEmbedsValue(t *testing.T) {
 		if got := EmbedsValue(f); got != want[name].embeds {
 			t.Errorf("EmbedsValue(%s) = %v, want %v", name, got, want[name].embeds)
 		}
+	}
+}
+
+func TestKeepsUnknown(t *testing.T) {
+	m := build(t)
+	for name, want := range map[string]bool{"Kept": true, "Plain": false, "Point": false} {
+		if got := KeepsUnknown(m[name]); got != want {
+			t.Errorf("KeepsUnknown(%s) = %v, want %v", name, got, want)
+		}
+	}
+	if IsValue(m["Kept"]) {
+		t.Error("keep_unknown alone shouldn't make a message a value")
 	}
 }
