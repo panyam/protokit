@@ -23,7 +23,8 @@
 //
 // Options:
 //
-//	suffix=lean  path element added to each go_package for the lean package
+//	suffix=lean   path element added to each go_package for the lean package
+//	leanpb=true   also write P/leanpb, converting between protoc-gen-go's types and lean's
 package main
 
 import (
@@ -37,8 +38,9 @@ import (
 func main() {
 	var flags flag.FlagSet
 	suffix := flags.String("suffix", "lean", "path element added to each go_package for the lean package")
+	leanpb := flags.Bool("leanpb", false, "also write P/leanpb, converting between protoc-gen-go's types and lean's")
 	protogen.Options{ParamFunc: flags.Set}.Run(func(plugin *protogen.Plugin) error {
 		plugin.SupportedFeatures = uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
-		return gen.Generate(plugin, gen.Options{Suffix: *suffix})
+		return gen.Generate(plugin, gen.Options{Suffix: *suffix, Converters: *leanpb})
 	})
 }

@@ -39,6 +39,11 @@ type Options struct {
 	// Suffix is the path element added to a file's go_package to get its lean package: lean
 	// turns github.com/x/geom into github.com/x/geom/lean. Empty means "lean".
 	Suffix string
+
+	// Converters also writes P/leanpb, with XToLean and XFromLean for each message X, converting
+	// between protoc-gen-go's types and lean's. It imports protobuf, so only code at the edges
+	// should use it.
+	Converters bool
 }
 
 // Generate writes one .lean.go file for each file the request asks to generate. It writes
@@ -60,6 +65,11 @@ func Generate(plugin *protogen.Plugin, opts Options) error {
 		g := &fileGen{opts: opts, file: f}
 		g.out = plugin.NewGeneratedFile(g.filename(), g.importPath(f.GoImportPath))
 		g.generate()
+		if opts.Converters {
+			c := convGen{&fileGen{opts: opts, file: f}}
+			c.out = plugin.NewGeneratedFile(c.convFilename(), c.convImportPath(f.GoImportPath))
+			c.generate()
+		}
 	}
 	return nil
 }
