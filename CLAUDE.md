@@ -51,6 +51,7 @@ protokit/
 ├── wellknown/   # Language-agnostic well-known type registry
 ├── wire/        # Wire-format decoding helpers for reading option bytes
 ├── catalog/     # Lists the messages and enums files declare, nested ones included
+├── emit/        # Plans output files, creates them on the plugin, names them from proto paths
 ├── filter/      # Include/exclude rules for packages, services, methods and messages, with hooks
 ├── graph/       # Source/target message index: lookups, converter checks, missing types
 ├── golang/      # Go-target layers: only Go generators use these

@@ -168,7 +168,9 @@ type TSTemplateData struct {
 - **Cross-package imports** for type dependencies
 - **Package-based organization** for directory structure
 
-### File Planning (`file_planning.go`)
+### File Planning (moved to protokit `emit`)
+
+This now lives in protokit's `emit` package as `emit.FileSpec`, `emit.Plan` and `emit.FileSet`, without `ContentHints` or `Config`, which nothing read. The notes below describe the original design.
 
 **Purpose**: Plan what files to generate and manage protogen GeneratedFile objects
 
