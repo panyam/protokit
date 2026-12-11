@@ -50,13 +50,17 @@ protokit/
 ├── packages/    # Package info extraction, import deduplication, path calculation
 ├── wellknown/   # Language-agnostic well-known type registry
 ├── wire/        # Wire-format decoding helpers for reading option bytes
+├── graph/       # Source/target message index: lookups, converter checks, missing types
+├── golang/      # Go-target layers: only Go generators use these
+│   ├── gotypes/ # Proto field to Go type, with hooks for message names and well-known types
+│   └── convert/ # Builds Go conversion code between two message shapes
 └── testutil/    # In-memory proto descriptor builders for testing
 ```
 
 ## Key Design Decisions
 
-- **Package-level functions, not struct methods** — all utilities are stateless
-- **Language-agnostic** — no hardcoded Go/TS/SQL target types; plugins register their own mappings
+- **Package-level functions where possible.** `graph.Index` is the exception: it indexes pairs once and answers lookups.
+- **Language-agnostic at the root.** Root packages hard-code no Go, TS or SQL types, and plugins register their own mappings. Go-target code lives under `golang/`.
 - **Generators don't copy root helpers.** dal and wasmjs call `names` and `wellknown` directly, and keep only target-specific naming and mappings.
 - **Sole dependency**: `google.golang.org/protobuf` — no other external deps
 - **Generic test helpers** — `testutil.TestMessage.Options` uses `*descriptorpb.MessageOptions` so any plugin can set its own extensions
