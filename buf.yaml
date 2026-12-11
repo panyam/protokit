@@ -1,6 +1,8 @@
 # One buf workspace for every protokit annotation module. `buf push` here publishes all of them.
 version: v2
 modules:
+  - path: protos
+    name: buf.build/protokit/core
   - path: dal/protos
     name: buf.build/protokit/dal
   - path: wasmjs/protos
