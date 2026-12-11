@@ -20,6 +20,7 @@ tidy:
 
 # Regenerate the annotation protos' Go code. The root buf.yaml is the workspace.
 buf:
+	buf generate protos --template protos/buf.gen.yaml
 	buf generate dal/protos --template dal/protos/buf.gen.yaml
 	buf generate wasmjs/protos --template wasmjs/protos/buf.gen.yaml
 
