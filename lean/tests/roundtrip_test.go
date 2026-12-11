@@ -108,7 +108,10 @@ func fullPin() *pb.Pin {
 			{Kind: pb.Shape_KIND_POLYGON, Points: []*pb.Point{{X: 0, Y: 0}, {X: 3, Y: 4}, {X: 1}}, Bbox: &pb.BBox{Min: &pb.Point{X: -1}, Max: &pb.Point{X: 3, Y: 4}}},
 			{Kind: pb.Shape_KIND_CIRCLE, Radius: 5},
 		},
-		ById: map[int32]*pb.Provenance{-1: {SourceId: "neg"}, 7: {}},
+		ById:       map[int32]*pb.Provenance{-1: {SourceId: "neg"}, 7: {}},
+		Route:      &pb.Polyline{Points: []*pb.Point{{X: 1}, {X: 2}}},
+		Wires:      []*pb.Polyline{{Points: []*pb.Point{{Y: 1}}}, {}},
+		NamedWires: map[string]*pb.Polyline{"w": {Points: []*pb.Point{{X: 5}}}},
 	}
 }
 
@@ -350,3 +353,5 @@ func FuzzScalarsAgreesWithProtobuf(f *testing.F) {
 		}
 	})
 }
+
+func protoUnmarshal(b []byte, m proto.Message) error { return proto.Unmarshal(b, m) }
