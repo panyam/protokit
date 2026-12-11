@@ -23,8 +23,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/panyam/protokit/dal/pkg/builders"
-	"github.com/panyam/protokit/dal/pkg/filters"
 	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
+	"github.com/panyam/protokit/filter"
 )
 
 // DALGenerator generates Data Access Layer converters for protobuf messages
@@ -81,7 +81,7 @@ func (g *DALGenerator) ValidateConfig(config *builders.GenerationConfig) error {
 }
 
 // Generate generates DAL converter code based on the configuration
-func (g *DALGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filters.FilterCriteria) error {
+func (g *DALGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filter.Criteria) error {
 	// Parse datastores
 	datastores := parseDatastores(config.Datastores)
 
@@ -98,7 +98,7 @@ func (g *DALGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 			if g.shouldSkipMessage(message) {
 				continue
 			}
-			if filterCriteria.ShouldIncludeMessage(string(message.Desc.Name())) {
+			if filterCriteria.IncludeMessage(string(message.Desc.Name())) {
 				messages = append(messages, message)
 			}
 		}

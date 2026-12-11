@@ -162,8 +162,8 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 
 	"github.com/panyam/protokit/dal/pkg/builders"
-	"github.com/panyam/protokit/dal/pkg/filters"
 	"github.com/panyam/protokit/dal/pkg/generators"
+	"github.com/panyam/protokit/filter"
 )
 
 func main() {
@@ -207,7 +207,7 @@ func main() {
 		}
 
 		// Create filter criteria from configuration
-		filterCriteria, err := filters.ParseFromConfig(*messages, *messageInclude, *messageExclude)
+		filterCriteria, err := filter.Parse(filter.Flags{Messages: *messages, MessageInclude: *messageInclude, MessageExclude: *messageExclude})
 		if err != nil {
 			return fmt.Errorf("invalid filter configuration: %w", err)
 		}
