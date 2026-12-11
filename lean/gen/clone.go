@@ -26,7 +26,7 @@ var bytesPkg = protogen.GoImportPath("bytes")
 // original: m holds a slice, map, pointer, bytes or kept unknown fields, directly or through a
 // value field. Value fields can't loop, since Validate rejects that, so the walk ends.
 func deep(m *protogen.Message) bool {
-	if core.KeepsUnknown(m) {
+	if core.KeepsUnknown(m) || len(realOneofs(m)) > 0 {
 		return true
 	}
 	for _, f := range m.Fields {
@@ -51,7 +51,12 @@ func (g *fileGen) cloneEqual(m *protogen.Message) {
 	g.out.P("}")
 	g.out.P("c := *m")
 	for _, f := range m.Fields {
-		g.cloneField(f)
+		if !isMember(f) {
+			g.cloneField(f)
+		}
+	}
+	for _, o := range realOneofs(m) {
+		g.cloneOneof(o)
 	}
 	if core.KeepsUnknown(m) {
 		g.out.P("c.unknownFields = append([]byte(nil), m.unknownFields...)")
@@ -68,7 +73,12 @@ func (g *fileGen) cloneEqual(m *protogen.Message) {
 	g.out.P("return m == o")
 	g.out.P("}")
 	for _, f := range m.Fields {
-		g.equalField(f)
+		if !isMember(f) {
+			g.equalField(f)
+		}
+	}
+	for _, o := range realOneofs(m) {
+		g.equalOneof(o)
 	}
 	if core.KeepsUnknown(m) {
 		g.out.P("if !", g.out.QualifiedGoIdent(bytesPkg.Ident("Equal")), "(m.unknownFields, o.unknownFields) {")

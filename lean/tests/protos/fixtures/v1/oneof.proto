@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+// Oneofs shaped like agni's rule definitions: a literal, and an expression that holds itself.
+package fixtures.v1;
+
+import "fixtures/other/v1/tag.proto";
+import "fixtures/v1/geom.proto";
+
+message Lit {
+  oneof value {
+    string s = 1;
+    int64 i = 2;
+    bool b = 3;
+    double d = 4;
+    bytes raw = 5;
+    Shape.Kind kind = 6;
+  }
+}
+
+message ExprList {
+  repeated Expr items = 1;
+}
+
+message Expr {
+  oneof expr {
+    ExprList and = 1;
+    ExprList or = 2;
+    Expr not = 3;
+    Lit lit = 4;
+    Point at = 5; // a value message member
+    fixtures.other.v1.Tag tag = 6; // a member from another package
+  }
+  string label = 7; // a plain field beside the oneof
+}
+
+// Two oneofs whose field numbers interleave with each other and with a plain field, to pin the
+// order protobuf-go writes them in.
+message TwoOneofs {
+  oneof first {
+    int32 a_high = 5;
+    int32 a_low = 1;
+  }
+  int32 plain = 3;
+  oneof second {
+    string b = 2;
+  }
+}

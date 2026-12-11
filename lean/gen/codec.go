@@ -120,10 +120,22 @@ func tagSize(num protoreflect.FieldNumber) int {
 	return len(strings.Split(tagBytes(num, "VarintType"), ","))
 }
 
-// byNumber returns m's fields in field number order, the order protobuf writes them.
+// byNumber returns m's fields in the order protobuf-go writes them: fields outside a oneof by
+// number, then oneof members, grouped by oneof in declaration order and by number within each.
+// protobuf-go keeps that "oneofs last" order for compatibility with older output, and lean's
+// bytes match it. proto3 optional fields sit in synthetic oneofs and count as plain fields.
 func byNumber(m *protogen.Message) []*protogen.Field {
 	fs := append([]*protogen.Field(nil), m.Fields...)
-	sort.SliceStable(fs, func(i, j int) bool { return fs[i].Desc.Number() < fs[j].Desc.Number() })
+	sort.SliceStable(fs, func(i, j int) bool {
+		a, b := fs[i], fs[j]
+		if isMember(a) != isMember(b) {
+			return !isMember(a)
+		}
+		if isMember(a) && a.Oneof != b.Oneof {
+			return a.Oneof.Desc.Index() < b.Oneof.Desc.Index()
+		}
+		return a.Desc.Number() < b.Desc.Number()
+	})
 	return fs
 }
 
@@ -196,6 +208,10 @@ func msgAppendExpr(v string, isValue bool) string {
 }
 
 func (g *fileGen) sizeField(f *protogen.Field) {
+	if isMember(f) {
+		g.sizeMember(f)
+		return
+	}
 	num := f.Desc.Number()
 	ts := tagSize(num)
 	fv := "m." + f.GoName
@@ -263,6 +279,10 @@ func (g *fileGen) entrySize(f *protogen.Field, k, v string) string {
 }
 
 func (g *fileGen) appendField(f *protogen.Field) {
+	if isMember(f) {
+		g.appendMember(f)
+		return
+	}
 	num := f.Desc.Number()
 	fv := "m." + f.GoName
 	switch {

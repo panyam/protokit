@@ -77,22 +77,17 @@ func Generate(plugin *protogen.Plugin, opts Options) error {
 // Validate reports what lean can't generate for files yet, all at once:
 //   - value fields that loop back to their own message, which would give a struct of infinite
 //     size (see check.ValueCycles)
-//   - oneofs, which lean will support in a later slice (panyam/protokit#19)
 //   - fields of a google.protobuf type such as Timestamp, which lean doesn't map yet
-//
-// proto3 optional fields are synthetic oneofs, and Validate allows them.
 func Validate(files []*protogen.File) error {
 	var errs []error
-	for _, c := range check.ValueCycles(files, core.EmbedsValue) {
+	// A oneof member sits behind the oneof's interface, a pointer, so it can't make a struct
+	// hold itself.
+	embeds := func(f *protogen.Field) bool { return core.EmbedsValue(f) && !isMember(f) }
+	for _, c := range check.ValueCycles(files, embeds) {
 		errs = append(errs, fmt.Errorf("value fields loop, so the struct would hold itself: %s (mark a field nullable to break it)", c))
 	}
 	for _, f := range files {
 		for _, m := range allMessages(f.Messages) {
-			for _, o := range m.Oneofs {
-				if !o.Desc.IsSynthetic() {
-					errs = append(errs, fmt.Errorf("%s: lean doesn't support oneofs yet (panyam/protokit#19)", o.Desc.FullName()))
-				}
-			}
 			for _, fd := range m.Fields {
 				msg := fd.Message
 				if fd.Desc.IsMap() {
@@ -207,6 +202,15 @@ func (g *fileGen) message(m *protogen.Message) {
 	}
 	g.out.P("type ", m.GoIdent.GoName, " struct {")
 	for _, f := range m.Fields {
+		if isMember(f) {
+			if f == f.Oneof.Fields[0] {
+				if c := comment(f.Oneof.Comments.Leading); c != "" {
+					g.out.P(c)
+				}
+				g.out.P(f.Oneof.GoName, " ", ifaceName(f.Oneof))
+			}
+			continue
+		}
 		if c := comment(f.Comments.Leading); c != "" {
 			g.out.P(c)
 		}
@@ -219,6 +223,7 @@ func (g *fileGen) message(m *protogen.Message) {
 	}
 	g.out.P("}")
 	g.out.P()
+	g.oneofTypes(m)
 }
 
 func (g *fileGen) enum(e *protogen.Enum) {

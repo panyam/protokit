@@ -73,6 +73,23 @@ message Pin {
 - A value field that loops back to its own message fails generation, since the struct would
   hold itself. Repeated and map fields don't loop, and neither do nullable ones.
 
+## Oneofs
+
+A oneof takes protoc-gen-go's shape and names: one interface field, and a wrapper type per
+member, so a type switch over it reads the same after moving to lean:
+
+```go
+switch x := lit.Value.(type) {
+case *rules.Lit_I:
+	use(x.I)
+}
+lit.Value = &rules.Lit_S{S: "on"} // allocates the wrapper
+```
+
+A set member is written even at its zero value, as in protobuf. A member can hold the message
+it belongs to, since it sits behind the interface. panyam/protokit#26 tracks a flat oneof that
+trades the allocation for a struct holding every member.
+
 ## Unknown fields
 
 Lean drops fields it doesn't know on decode, which keeps the structs small. A message that sets
@@ -81,6 +98,7 @@ a rollout, set `keep_unknown` and ship it everywhere first, then add the field.
 
 ## Not yet
 
-- Oneofs and well-known types such as `Timestamp`. Generation fails with a message naming them.
+- Well-known types such as `Timestamp`. Generation fails with a message naming them.
+- Flat oneofs (panyam/protokit#26).
 - JSON.
 - Lean doesn't check that strings are valid UTF-8, where protoc-gen-go does for proto3.
