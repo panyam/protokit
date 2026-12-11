@@ -12,7 +12,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/converters"
 )
 
-{{ range .Converters }}
+{{ range $conv := .Converters }}
 // {{ .SourceType }}To{{ .TargetType }} converts a {{ .SourceType }} to {{ .TargetType }}.
 //
 // The optional decorator function allows custom field transformations after conversion.
@@ -121,6 +121,16 @@ func {{ .SourceType }}To{{ .TargetType }}(
 		}
 	}
 		{{- end }}
+	{{- end }}
+
+	{{- /* Oneof columns: the set member, as protojson of a message holding only the oneof */ -}}
+	{{- range $col := .OneofColumns }}
+	if src.{{ $col.OneofField }} != nil {
+		out.{{ $col.TargetField }}, err = converters.OneofToJSON(&{{ $conv.SourcePkgName }}.{{ $conv.SourceType }}{ {{- $col.OneofField }}: src.{{ $col.OneofField -}} })
+		if err != nil {
+			return nil, fmt.Errorf("converting {{ $col.OneofField }}: %w", err)
+		}
+	}
 	{{- end }}
 
 	// Apply decorator if provided
@@ -239,6 +249,17 @@ func {{ .SourceType }}From{{ .TargetType }}(
 		}
 	}
 		{{- end }}
+	{{- end }}
+
+	{{- /* Oneof columns: decode into a scratch message and keep only its oneof */ -}}
+	{{- range $col := .OneofColumns }}
+	if len(src.{{ $col.TargetField }}) > 0 {
+		var oneofs {{ $conv.SourcePkgName }}.{{ $conv.SourceType }}
+		if err := converters.OneofFromJSON(src.{{ $col.TargetField }}, &oneofs); err != nil {
+			return nil, fmt.Errorf("converting {{ $col.OneofField }}: %w", err)
+		}
+		out.{{ $col.OneofField }} = oneofs.{{ $col.OneofField }}
+	}
 	{{- end }}
 
 	// Apply decorator if provided

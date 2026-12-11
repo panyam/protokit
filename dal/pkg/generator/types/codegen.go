@@ -57,6 +57,10 @@ type ConverterData struct {
 	FromTargetInlineFields []*convert.FieldMapping // Fields for struct literal initialization (FromTarget)
 	FromTargetSetterFields []*convert.FieldMapping // Fields needing setter statements (FromTarget)
 	FromTargetLoopFields   []*convert.FieldMapping // Fields needing loop-based conversion (FromTarget)
+
+	// OneofColumns are target fields named after a source oneof. Both directions fill them:
+	// ToTarget writes the set member as protojson, and FromTarget reads it back into the oneof.
+	OneofColumns []convert.OneofColumn
 }
 
 // FieldData contains data for a single struct field.

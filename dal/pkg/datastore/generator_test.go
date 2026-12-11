@@ -15,6 +15,7 @@
 package datastore
 
 import (
+	"google.golang.org/protobuf/compiler/protogen"
 	"strings"
 	"testing"
 
@@ -375,7 +376,7 @@ func TestGenerateDatastore_KeyFieldCollision(t *testing.T) {
 						Name: "Tag",
 						Fields: []testutil.TestField{
 							{Name: "id", Number: 1, TypeName: "string"},
-							{Name: "key", Number: 2, TypeName: "string"},   // This becomes Key in Go
+							{Name: "key", Number: 2, TypeName: "string"}, // This becomes Key in Go
 							{Name: "value", Number: 3, TypeName: "string"},
 						},
 					},
@@ -434,3 +435,43 @@ func TestGenerateDatastore_KeyFieldCollision(t *testing.T) {
 // Test helpers (copied from collector_test.go pattern)
 
 // Test helpers have been moved to pkg/generator/testutil
+
+// TestGenerateConverters_OneofColumn checks that a bytes field named after a source oneof is
+// filled in both directions, as protojson of a message holding only the oneof.
+func TestGenerateConverters_OneofColumn(t *testing.T) {
+	req := testutil.BuildCodeGeneratorRequest(t, &testutil.TestProtoSet{Files: []testutil.TestFile{
+		{Name: "ev/v1/ev.proto", Pkg: "ev.v1", Messages: []testutil.TestMessage{{Name: "Event", Fields: []testutil.TestField{
+			{Name: "id", Number: 1, TypeName: "string"},
+			{Name: "note", Number: 2, TypeName: "string"},
+			{Name: "count", Number: 3, TypeName: "int64"},
+		}}}},
+		{Name: "ev/v1/dal/ev.proto", Pkg: "ev.v1.dal", Messages: []testutil.TestMessage{{
+			Name: "EventDatastore", DatastoreOpts: &dalv1.DatastoreOptions{Source: "ev.v1.Event"},
+			Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}, {Name: "payload", Number: 2, TypeName: "bytes"}},
+		}}},
+	}})
+	testutil.AddOneof(t, req, "Event", "payload", "note", "count")
+	plugin, err := protogen.Options{}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	messages, err := collector.CollectMessages(plugin, collector.TargetDatastore)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := GenerateConverters(messages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := strings.Join(strings.Fields(result.Files[0].Content), " ")
+	for _, want := range []string{
+		"if src.Payload != nil { out.Payload, err = converters.OneofToJSON(&v1.Event{Payload: src.Payload})",
+		"if len(src.Payload) > 0 { var oneofs v1.Event if err := converters.OneofFromJSON(src.Payload, &oneofs); err != nil",
+		"out.Payload = oneofs.Payload",
+		"\"fmt\"",
+	} {
+		if !strings.Contains(code, want) {
+			t.Errorf("converters lack %q", want)
+		}
+	}
+}
