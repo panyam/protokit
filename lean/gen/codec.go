@@ -202,6 +202,7 @@ func (g *fileGen) sizeField(f *protogen.Field) {
 	switch {
 	case f.Desc.IsMap():
 		g.out.P("for k, v := range ", fv, " {")
+		g.out.P("_, _ = k, v // a fixed-width key or value doesn't read them")
 		g.out.P("e := ", g.entrySize(f, "k", "v"))
 		g.out.P("n += ", ts, " + ", g.rt("SizeBytes"), "(e)")
 		g.out.P("}")
