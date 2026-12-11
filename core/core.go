@@ -1,0 +1,68 @@
+// Copyright 2025 Sri Panyam
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//  http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+// Package core reads the protokit.core.v1 annotations, which describe the data itself rather
+// than one generator's output.
+package core
+
+import (
+	corev1 "github.com/panyam/protokit/protos/gen/protokit/core/v1"
+	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/descriptorpb"
+)
+
+// IsValue reports whether msg embeds by value, so a field of its type is T and a repeated one
+// is []T. The message's own value option decides when set. Otherwise its file's value_default
+// decides, and a file without one gives false. Map entry messages are never values.
+func IsValue(msg *protogen.Message) bool {
+	if msg == nil || msg.Desc.IsMapEntry() {
+		return false
+	}
+	if opts, ok := msg.Desc.Options().(*descriptorpb.MessageOptions); ok && opts != nil {
+		if m, ok := proto.GetExtension(opts, corev1.E_Message).(*corev1.MessageOptions); ok && m != nil && m.Value != nil {
+			return *m.Value
+		}
+	}
+	if opts, ok := msg.Desc.ParentFile().Options().(*descriptorpb.FileOptions); ok && opts != nil {
+		if f, ok := proto.GetExtension(opts, corev1.E_File).(*corev1.FileOptions); ok && f != nil {
+			return f.ValueDefault
+		}
+	}
+	return false
+}
+
+// IsNullable reports whether field keeps a pointer even when its message is a value.
+func IsNullable(field *protogen.Field) bool {
+	if field == nil {
+		return false
+	}
+	if opts, ok := field.Desc.Options().(*descriptorpb.FieldOptions); ok && opts != nil {
+		if f, ok := proto.GetExtension(opts, corev1.E_Field).(*corev1.FieldOptions); ok && f != nil {
+			return f.Nullable
+		}
+	}
+	return false
+}
+
+// EmbedsValue reports whether field holds its message by value in a single struct field: a
+// singular message field whose message IsValue and which isn't nullable. Repeated and map
+// fields don't count, since a slice or map holds its elements behind a pointer.
+func EmbedsValue(field *protogen.Field) bool {
+	if field == nil || field.Message == nil || field.Desc.IsList() || field.Desc.IsMap() {
+		return false
+	}
+	return IsValue(field.Message) && !IsNullable(field)
+}
