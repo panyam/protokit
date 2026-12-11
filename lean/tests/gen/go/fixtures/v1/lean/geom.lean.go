@@ -814,24 +814,28 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 		b = rt.AppendVarint(b, uint64(m.History[i].Size()))
 		b = m.History[i].MarshalAppend(b)
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.Named)) {
-		v := m.Named[k]
-		b = append(b, 0x3a)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
-		b = append(b, 0x0a)
-		b = rt.AppendString(b, k)
-		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64((&v).Size()))
-		b = (&v).MarshalAppend(b)
+	if len(m.Named) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.Named)) {
+			v := m.Named[k]
+			b = append(b, 0x3a)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
+			b = append(b, 0x0a)
+			b = rt.AppendString(b, k)
+			b = append(b, 0x12)
+			b = rt.AppendVarint(b, uint64((&v).Size()))
+			b = (&v).MarshalAppend(b)
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.PinNames)) {
-		v := m.PinNames[k]
-		b = append(b, 0x42)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(len(v))))
-		b = append(b, 0x0a)
-		b = rt.AppendString(b, k)
-		b = append(b, 0x12)
-		b = rt.AppendString(b, v)
+	if len(m.PinNames) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.PinNames)) {
+			v := m.PinNames[k]
+			b = append(b, 0x42)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(len(v))))
+			b = append(b, 0x0a)
+			b = rt.AppendString(b, k)
+			b = append(b, 0x12)
+			b = rt.AppendString(b, v)
+		}
 	}
 	if m.Tag != nil {
 		b = append(b, 0x4a)
@@ -871,15 +875,17 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 		b = rt.AppendVarint(b, uint64(m.Shapes[i].Size()))
 		b = m.Shapes[i].MarshalAppend(b)
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.ById)) {
-		v := m.ById[k]
-		b = append(b, 0x82, 0x01)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(v.Size())))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(int64(k)))
-		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(v.Size()))
-		b = v.MarshalAppend(b)
+	if len(m.ById) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.ById)) {
+			v := m.ById[k]
+			b = append(b, 0x82, 0x01)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(v.Size())))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, uint64(int64(k)))
+			b = append(b, 0x12)
+			b = rt.AppendVarint(b, uint64(v.Size()))
+			b = v.MarshalAppend(b)
+		}
 	}
 	if s := (&m.Route).Size(); s > 0 {
 		b = append(b, 0x8a, 0x01)
@@ -891,15 +897,17 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 		b = rt.AppendVarint(b, uint64((&m.Wires[i]).Size()))
 		b = (&m.Wires[i]).MarshalAppend(b)
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.NamedWires)) {
-		v := m.NamedWires[k]
-		b = append(b, 0x9a, 0x01)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
-		b = append(b, 0x0a)
-		b = rt.AppendString(b, k)
-		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64((&v).Size()))
-		b = (&v).MarshalAppend(b)
+	if len(m.NamedWires) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.NamedWires)) {
+			v := m.NamedWires[k]
+			b = append(b, 0x9a, 0x01)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
+			b = append(b, 0x0a)
+			b = rt.AppendString(b, k)
+			b = append(b, 0x12)
+			b = rt.AppendVarint(b, uint64((&v).Size()))
+			b = (&v).MarshalAppend(b)
+		}
 	}
 	return b
 }

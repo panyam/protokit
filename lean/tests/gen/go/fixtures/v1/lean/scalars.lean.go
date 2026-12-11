@@ -454,54 +454,64 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 		b = append(b, 0xf0, 0x02)
 		b = rt.AppendVarint(b, uint64(int64(v)))
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MInt32)) {
-		v := m.MInt32[k]
-		b = append(b, 0x9a, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(len(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(int64(k)))
-		b = append(b, 0x12)
-		b = rt.AppendString(b, v)
-	}
-	for _, k := range []bool{false, true} {
-		v, ok := m.MBool[k]
-		if !ok {
-			continue
+	if len(m.MInt32) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MInt32)) {
+			v := m.MInt32[k]
+			b = append(b, 0x9a, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(len(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, uint64(int64(k)))
+			b = append(b, 0x12)
+			b = rt.AppendString(b, v)
 		}
-		b = append(b, 0xa2, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(uint64(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, rt.EncodeBool(k))
-		b = append(b, 0x10)
-		b = rt.AppendVarint(b, uint64(v))
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MUint64)) {
-		v := m.MUint64[k]
-		b = append(b, 0xaa, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(k))+1+8))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(k))
-		b = append(b, 0x11)
-		b = rt.AppendFixed64(b, math.Float64bits(v))
+	if len(m.MBool) > 0 {
+		for _, k := range []bool{false, true} {
+			v, ok := m.MBool[k]
+			if !ok {
+				continue
+			}
+			b = append(b, 0xa2, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(uint64(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, rt.EncodeBool(k))
+			b = append(b, 0x10)
+			b = rt.AppendVarint(b, uint64(v))
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MSint64)) {
-		v := m.MSint64[k]
-		b = append(b, 0xb2, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v))))
-		b = append(b, 0x08)
-		b = rt.AppendVarint(b, rt.EncodeZigZag(k))
-		b = append(b, 0x12)
-		b = rt.AppendBytes(b, v)
+	if len(m.MUint64) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MUint64)) {
+			v := m.MUint64[k]
+			b = append(b, 0xaa, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(k))+1+8))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, uint64(k))
+			b = append(b, 0x11)
+			b = rt.AppendFixed64(b, math.Float64bits(v))
+		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
-		v := m.MSelf[k]
-		b = append(b, 0xba, 0x03)
-		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.Size())))
-		b = append(b, 0x0a)
-		b = rt.AppendString(b, k)
-		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(v.Size()))
-		b = v.MarshalAppend(b)
+	if len(m.MSint64) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MSint64)) {
+			v := m.MSint64[k]
+			b = append(b, 0xb2, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v))))
+			b = append(b, 0x08)
+			b = rt.AppendVarint(b, rt.EncodeZigZag(k))
+			b = append(b, 0x12)
+			b = rt.AppendBytes(b, v)
+		}
+	}
+	if len(m.MSelf) > 0 {
+		for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
+			v := m.MSelf[k]
+			b = append(b, 0xba, 0x03)
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.Size())))
+			b = append(b, 0x0a)
+			b = rt.AppendString(b, k)
+			b = append(b, 0x12)
+			b = rt.AppendVarint(b, uint64(v.Size()))
+			b = v.MarshalAppend(b)
+		}
 	}
 	if m.Child != nil {
 		b = append(b, 0xe2, 0x03)
