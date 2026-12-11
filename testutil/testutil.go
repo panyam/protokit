@@ -33,6 +33,8 @@ type TestMessage struct {
 	Fields  []TestField
 	Oneofs  []string                      // oneof group names
 	Options *descriptorpb.MessageOptions  // Generic — plugins set their own extensions
+	// OneofOptions sets options on the oneofs named in Oneofs, keyed by oneof name.
+	OneofOptions map[string]*descriptorpb.OneofOptions
 }
 
 // TestField represents a proto field with optional plugin-specific options.
@@ -165,7 +167,8 @@ func BuildMessageDescriptorWithPackage(t *testing.T, msg TestMessage, pkg string
 	// Add declared oneof groups.
 	for _, name := range msg.Oneofs {
 		msgDesc.OneofDecl = append(msgDesc.OneofDecl, &descriptorpb.OneofDescriptorProto{
-			Name: proto.String(name),
+			Name:    proto.String(name),
+			Options: msg.OneofOptions[name],
 		})
 	}
 

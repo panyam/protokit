@@ -132,3 +132,40 @@ func TestKeepsUnknown(t *testing.T) {
 		t.Error("keep_unknown alone shouldn't make a message a value")
 	}
 }
+
+func flat() map[string]*descriptorpb.OneofOptions {
+	o := &descriptorpb.OneofOptions{}
+	proto.SetExtension(o, corev1.E_Oneof, &corev1.OneofOptions{Flat: true})
+	return map[string]*descriptorpb.OneofOptions{"flat": o}
+}
+
+func TestIsFlat(t *testing.T) {
+	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name: "u.proto",
+		Pkg:  "u",
+		Messages: []testutil.TestMessage{{
+			Name:         "U",
+			Oneofs:       []string{"flat", "boxed"},
+			OneofOptions: flat(),
+			Fields: []testutil.TestField{
+				{Name: "a", Number: 1, TypeName: "string", OneofIndex: 0},
+				{Name: "b", Number: 2, TypeName: "string", OneofIndex: 1},
+				{Name: "c", Number: 3, TypeName: "string", Optional: true},
+			},
+		}},
+	}}})
+	m := plugin.Files[0].Messages[0]
+	got := map[string]bool{}
+	for _, o := range m.Oneofs {
+		got[string(o.Desc.Name())] = IsFlat(o)
+	}
+	want := map[string]bool{"flat": true, "boxed": false, "_c": false}
+	for name, w := range want {
+		if g, ok := got[name]; !ok || g != w {
+			t.Errorf("IsFlat(%s) = %v (found %v), want %v", name, g, ok, w)
+		}
+	}
+	if IsFlat(nil) {
+		t.Error("IsFlat(nil) = true")
+	}
+}

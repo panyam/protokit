@@ -80,3 +80,18 @@ func KeepsUnknown(msg *protogen.Message) bool {
 	}
 	return false
 }
+
+// IsFlat reports whether oneof sets flat, so a generator that supports it holds every member in
+// its own struct field beside a kind field, instead of an interface holding one wrapper. A nil
+// oneof, or a synthetic one from a proto3 optional field, gives false.
+func IsFlat(oneof *protogen.Oneof) bool {
+	if oneof == nil || oneof.Desc.IsSynthetic() {
+		return false
+	}
+	if opts, ok := oneof.Desc.Options().(*descriptorpb.OneofOptions); ok && opts != nil {
+		if o, ok := proto.GetExtension(opts, corev1.E_Oneof).(*corev1.OneofOptions); ok && o != nil {
+			return o.Flat
+		}
+	}
+	return false
+}
