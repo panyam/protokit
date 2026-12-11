@@ -4,6 +4,7 @@
 package fixturesv1
 
 import (
+	bytes "bytes"
 	lean "github.com/panyam/protokit/lean/tests/gen/go/fixtures/other/v1/lean"
 	rt "github.com/panyam/protokit/rt"
 	maps "maps"
@@ -132,6 +133,31 @@ func (m *Point) UnmarshalMerge(b []byte) error {
 	return nil
 }
 
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Point) Clone() *Point {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *Point) Equal(o *Point) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.X != o.X {
+		return false
+	}
+	if m.Y != o.Y {
+		return false
+	}
+	return true
+}
+
 type BBox struct {
 	Min Point
 	Max Point
@@ -228,6 +254,140 @@ func (m *BBox) UnmarshalMerge(b []byte) error {
 	return nil
 }
 
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *BBox) Clone() *BBox {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *BBox) Equal(o *BBox) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(&m.Min).Equal(&o.Min) {
+		return false
+	}
+	if !(&m.Max).Equal(&o.Max) {
+		return false
+	}
+	return true
+}
+
+// A value message that holds a slice, so copying it with = would share the slice.
+type Polyline struct {
+	Points []Point
+}
+
+// Size returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Polyline) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	for i := range m.Points {
+		n += 1 + rt.SizeBytes((&m.Points[i]).Size())
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *Polyline) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	for i := range m.Points {
+		b = append(b, 0x0a)
+		b = rt.AppendVarint(b, uint64((&m.Points[i]).Size()))
+		b = (&m.Points[i]).MarshalAppend(b)
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *Polyline) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *Polyline) Unmarshal(b []byte) error {
+	*m = Polyline{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *Polyline) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 1:
+			if typ == rt.BytesType {
+				var e Point
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&e).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				m.Points = append(m.Points, e)
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Polyline) Clone() *Polyline {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	if m.Points != nil {
+		c.Points = make([]Point, len(m.Points))
+		copy(c.Points, m.Points)
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *Polyline) Equal(o *Polyline) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if len(m.Points) != len(o.Points) {
+		return false
+	}
+	for i := range m.Points {
+		if !(&m.Points[i]).Equal(&o.Points[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 type Provenance struct {
 	SourceFile string
 	SourceId   string
@@ -316,6 +476,31 @@ func (m *Provenance) UnmarshalMerge(b []byte) error {
 		b = b[l:]
 	}
 	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Provenance) Clone() *Provenance {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *Provenance) Equal(o *Provenance) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.SourceFile != o.SourceFile {
+		return false
+	}
+	if m.SourceId != o.SourceId {
+		return false
+	}
+	return true
 }
 
 type Shape struct {
@@ -452,6 +637,46 @@ func (m *Shape) UnmarshalMerge(b []byte) error {
 	return nil
 }
 
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Shape) Clone() *Shape {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	if m.Points != nil {
+		c.Points = make([]Point, len(m.Points))
+		copy(c.Points, m.Points)
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *Shape) Equal(o *Shape) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.Kind != o.Kind {
+		return false
+	}
+	if len(m.Points) != len(o.Points) {
+		return false
+	}
+	for i := range m.Points {
+		if !(&m.Points[i]).Equal(&o.Points[i]) {
+			return false
+		}
+	}
+	if m.Radius != o.Radius {
+		return false
+	}
+	if !(&m.Bbox).Equal(&o.Bbox) {
+		return false
+	}
+	return true
+}
+
 type Pin struct {
 	PortRef string
 	Loc     Point
@@ -470,6 +695,9 @@ type Pin struct {
 	Color       lean.Color
 	Shapes      []*Shape
 	ById        map[int32]*Provenance
+	Route       Polyline
+	Wires       []Polyline
+	NamedWires  map[string]Polyline
 }
 
 // Size returns the length of m's protobuf encoding. A nil m has size 0.
@@ -536,6 +764,17 @@ func (m *Pin) Size() (n int) {
 	for k, v := range m.ById {
 		_, _ = k, v // a fixed-width key or value doesn't read them
 		e := 1 + rt.SizeVarint(uint64(int64(k))) + 1 + rt.SizeBytes(v.Size())
+		n += 2 + rt.SizeBytes(e)
+	}
+	if s := (&m.Route).Size(); s > 0 {
+		n += 2 + rt.SizeBytes(s)
+	}
+	for i := range m.Wires {
+		n += 2 + rt.SizeBytes((&m.Wires[i]).Size())
+	}
+	for k, v := range m.NamedWires {
+		_, _ = k, v // a fixed-width key or value doesn't read them
+		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes((&v).Size())
 		n += 2 + rt.SizeBytes(e)
 	}
 	return n
@@ -641,6 +880,26 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 		b = append(b, 0x12)
 		b = rt.AppendVarint(b, uint64(v.Size()))
 		b = v.MarshalAppend(b)
+	}
+	if s := (&m.Route).Size(); s > 0 {
+		b = append(b, 0x8a, 0x01)
+		b = rt.AppendVarint(b, uint64(s))
+		b = (&m.Route).MarshalAppend(b)
+	}
+	for i := range m.Wires {
+		b = append(b, 0x92, 0x01)
+		b = rt.AppendVarint(b, uint64((&m.Wires[i]).Size()))
+		b = (&m.Wires[i]).MarshalAppend(b)
+	}
+	for _, k := range slices.Sorted(maps.Keys(m.NamedWires)) {
+		v := m.NamedWires[k]
+		b = append(b, 0x9a, 0x01)
+		b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
+		b = append(b, 0x0a)
+		b = rt.AppendString(b, k)
+		b = append(b, 0x12)
+		b = rt.AppendVarint(b, uint64((&v).Size()))
+		b = (&v).MarshalAppend(b)
 	}
 	return b
 }
@@ -1008,6 +1267,84 @@ func (m *Pin) UnmarshalMerge(b []byte) error {
 				m.ById[k] = v
 				continue
 			}
+		case 17:
+			if typ == rt.BytesType {
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&m.Route).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 18:
+			if typ == rt.BytesType {
+				var e Polyline
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&e).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				m.Wires = append(m.Wires, e)
+				continue
+			}
+		case 19:
+			if typ == rt.BytesType {
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				b = b[l:]
+				var k string
+				var v Polyline
+				if err := func(b []byte) error {
+					for len(b) > 0 {
+						num, typ, l := rt.ConsumeTag(b)
+						if l < 0 {
+							return rt.ParseError(l)
+						}
+						b = b[l:]
+						if num == 1 && typ == rt.BytesType {
+							x, l := rt.ConsumeString(b)
+							if l < 0 {
+								return rt.ParseError(l)
+							}
+							k = x
+							b = b[l:]
+							continue
+						}
+						if num == 2 && typ == rt.BytesType {
+							x, l := rt.ConsumeBytes(b)
+							if l < 0 {
+								return rt.ParseError(l)
+							}
+							if err := (&v).UnmarshalMerge(x); err != nil {
+								return err
+							}
+							b = b[l:]
+							continue
+						}
+						l = rt.ConsumeFieldValue(num, typ, b)
+						if l < 0 {
+							return rt.ParseError(l)
+						}
+						b = b[l:]
+					}
+					return nil
+				}(x); err != nil {
+					return err
+				}
+				if m.NamedWires == nil {
+					m.NamedWires = map[string]Polyline{}
+				}
+				m.NamedWires[k] = v
+				continue
+			}
 		}
 		l = rt.ConsumeFieldValue(num, typ, b)
 		if l < 0 {
@@ -1017,4 +1354,192 @@ func (m *Pin) UnmarshalMerge(b []byte) error {
 		b = b[l:]
 	}
 	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Pin) Clone() *Pin {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	c.LabelOrigin = m.LabelOrigin.Clone()
+	if m.HeightMm != nil {
+		v := *m.HeightMm
+		c.HeightMm = &v
+	}
+	c.Prov = m.Prov.Clone()
+	if m.History != nil {
+		c.History = make([]*Provenance, len(m.History))
+		for i, v := range m.History {
+			c.History[i] = v.Clone()
+		}
+	}
+	if m.Named != nil {
+		c.Named = make(map[string]Point, len(m.Named))
+		for k, v := range m.Named {
+			c.Named[k] = v
+		}
+	}
+	if m.PinNames != nil {
+		c.PinNames = make(map[string]string, len(m.PinNames))
+		for k, v := range m.PinNames {
+			c.PinNames[k] = v
+		}
+	}
+	c.Tag = m.Tag.Clone()
+	if m.Tags != nil {
+		c.Tags = make([]*lean.Tag, len(m.Tags))
+		for i, v := range m.Tags {
+			c.Tags[i] = v.Clone()
+		}
+	}
+	if m.Data != nil {
+		c.Data = append([]byte{}, m.Data...)
+	}
+	if m.Kinds != nil {
+		c.Kinds = make([]Shape_Kind, len(m.Kinds))
+		copy(c.Kinds, m.Kinds)
+	}
+	if m.Shapes != nil {
+		c.Shapes = make([]*Shape, len(m.Shapes))
+		for i, v := range m.Shapes {
+			c.Shapes[i] = v.Clone()
+		}
+	}
+	if m.ById != nil {
+		c.ById = make(map[int32]*Provenance, len(m.ById))
+		for k, v := range m.ById {
+			c.ById[k] = v.Clone()
+		}
+	}
+	c.Route = *m.Route.Clone()
+	if m.Wires != nil {
+		c.Wires = make([]Polyline, len(m.Wires))
+		for i := range m.Wires {
+			c.Wires[i] = *m.Wires[i].Clone()
+		}
+	}
+	if m.NamedWires != nil {
+		c.NamedWires = make(map[string]Polyline, len(m.NamedWires))
+		for k, v := range m.NamedWires {
+			c.NamedWires[k] = *v.Clone()
+		}
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *Pin) Equal(o *Pin) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.PortRef != o.PortRef {
+		return false
+	}
+	if !(&m.Loc).Equal(&o.Loc) {
+		return false
+	}
+	if !m.LabelOrigin.Equal(o.LabelOrigin) {
+		return false
+	}
+	if (m.HeightMm == nil) != (o.HeightMm == nil) || (m.HeightMm != nil && *m.HeightMm != *o.HeightMm) {
+		return false
+	}
+	if !m.Prov.Equal(o.Prov) {
+		return false
+	}
+	if len(m.History) != len(o.History) {
+		return false
+	}
+	for i := range m.History {
+		if !(m.History[i].Equal(o.History[i])) {
+			return false
+		}
+	}
+	if len(m.Named) != len(o.Named) {
+		return false
+	}
+	for k, v := range m.Named {
+		w, ok := o.Named[k]
+		if !ok || !(&v).Equal(&w) {
+			return false
+		}
+	}
+	if len(m.PinNames) != len(o.PinNames) {
+		return false
+	}
+	for k, v := range m.PinNames {
+		w, ok := o.PinNames[k]
+		if !ok || !(v == w) {
+			return false
+		}
+	}
+	if !m.Tag.Equal(o.Tag) {
+		return false
+	}
+	if len(m.Tags) != len(o.Tags) {
+		return false
+	}
+	for i := range m.Tags {
+		if !(m.Tags[i].Equal(o.Tags[i])) {
+			return false
+		}
+	}
+	if !bytes.Equal(m.Data, o.Data) {
+		return false
+	}
+	if m.ShapeKind != o.ShapeKind {
+		return false
+	}
+	if len(m.Kinds) != len(o.Kinds) {
+		return false
+	}
+	for i := range m.Kinds {
+		if !(m.Kinds[i] == o.Kinds[i]) {
+			return false
+		}
+	}
+	if m.Color != o.Color {
+		return false
+	}
+	if len(m.Shapes) != len(o.Shapes) {
+		return false
+	}
+	for i := range m.Shapes {
+		if !(m.Shapes[i].Equal(o.Shapes[i])) {
+			return false
+		}
+	}
+	if len(m.ById) != len(o.ById) {
+		return false
+	}
+	for k, v := range m.ById {
+		w, ok := o.ById[k]
+		if !ok || !(v.Equal(w)) {
+			return false
+		}
+	}
+	if !(&m.Route).Equal(&o.Route) {
+		return false
+	}
+	if len(m.Wires) != len(o.Wires) {
+		return false
+	}
+	for i := range m.Wires {
+		if !(&m.Wires[i]).Equal(&o.Wires[i]) {
+			return false
+		}
+	}
+	if len(m.NamedWires) != len(o.NamedWires) {
+		return false
+	}
+	for k, v := range m.NamedWires {
+		w, ok := o.NamedWires[k]
+		if !ok || !(&v).Equal(&w) {
+			return false
+		}
+	}
+	return true
 }

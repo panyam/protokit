@@ -4,6 +4,7 @@
 package fixturesv1
 
 import (
+	bytes "bytes"
 	rt "github.com/panyam/protokit/rt"
 )
 
@@ -152,6 +153,43 @@ func (m *RecordV2) UnmarshalMerge(b []byte) error {
 	return nil
 }
 
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *RecordV2) Clone() *RecordV2 {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	if m.More != nil {
+		c.More = make([]int32, len(m.More))
+		copy(c.More, m.More)
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *RecordV2) Equal(o *RecordV2) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.X != o.X {
+		return false
+	}
+	if m.Extra != o.Extra {
+		return false
+	}
+	if len(m.More) != len(o.More) {
+		return false
+	}
+	for i := range m.More {
+		if !(m.More[i] == o.More[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 // The older version, keeping what it doesn't know.
 type KeptV1 struct {
 	X int64
@@ -231,6 +269,32 @@ func (m *KeptV1) UnmarshalMerge(b []byte) error {
 	return nil
 }
 
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *KeptV1) Clone() *KeptV1 {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	c.unknownFields = append([]byte(nil), m.unknownFields...)
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *KeptV1) Equal(o *KeptV1) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.X != o.X {
+		return false
+	}
+	if !bytes.Equal(m.unknownFields, o.unknownFields) {
+		return false
+	}
+	return true
+}
+
 // The older version, dropping what it doesn't know.
 type DroppedV1 struct {
 	X int64
@@ -302,4 +366,26 @@ func (m *DroppedV1) UnmarshalMerge(b []byte) error {
 		b = b[l:]
 	}
 	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *DroppedV1) Clone() *DroppedV1 {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
+// compare with ==, so NaN equals nothing.
+func (m *DroppedV1) Equal(o *DroppedV1) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.X != o.X {
+		return false
+	}
+	return true
 }
