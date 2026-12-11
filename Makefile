@@ -1,5 +1,5 @@
 # Go modules in this repo. go.work ties them together for local development.
-MODULES := . dal wasmjs lean
+MODULES := . dal wasmjs lean rt
 
 # Worktree-safe: disable VCS stamping (go build fails with bare-repo worktrees)
 export GOFLAGS ?= -buildvcs=false
@@ -16,7 +16,7 @@ lint:
 	@for m in $(MODULES); do echo "== vet $$m"; (cd $$m && go vet ./...) || exit 1; done
 
 tidy:
-	@for m in $(MODULES) dal/tests lean/tests wasmjs/examples; do (cd $$m && go mod tidy) || exit 1; done
+	@for m in $(MODULES) dal/tests lean/tests rt/conformance wasmjs/examples; do (cd $$m && go mod tidy) || exit 1; done
 
 # Regenerate the annotation protos' Go code. The root buf.yaml is the workspace.
 buf:

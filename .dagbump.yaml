@@ -1,12 +1,12 @@
 # dagbump release config. Fields: https://github.com/panyam/devloop/tree/main/cmd/dagbump#per-repo-config
-# One version line, as in goapplib and mcpkit: the root, dal, wasmjs and lean modules and the
-# @panyam/protokit-wasmjs-runtime npm package release together. Tags are vX, dal/vX, wasmjs/vX and lean/vX.
+# One version line, as in goapplib and mcpkit: the root, dal, wasmjs, lean and rt modules and the
+# @panyam/protokit-wasmjs-runtime npm package release together. Tags are vX, dal/vX, wasmjs/vX, lean/vX and rt/vX.
 # dal, wasmjs and lean require the root at vX. strip_replaces tags them without in-repo replaces, so
 # `go install github.com/panyam/protokit/dal/cmd/...@vX` works.
 # The root tag vX starts .github/workflows/publish-npm.yml, which publishes the runtime.
 # wasmjs/examples isn't a follower: its gen/ is gitignored, so `go mod tidy` fails on a fresh clone.
-modules: [., dal, wasmjs, lean]
-follow: [dal/tests, lean/tests]
+modules: [., dal, wasmjs, lean, rt]
+follow: [dal/tests, lean/tests, rt/conformance]
 npm: [wasmjs/runtime]
 strip_replaces: true
 publish: {npm: ci}
