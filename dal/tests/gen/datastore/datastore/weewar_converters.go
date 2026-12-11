@@ -1762,6 +1762,12 @@ func GameMoveToGameMoveDatastore(
 			}
 		}
 	}
+	if src.MoveType != nil {
+		out.MoveType, err = converters.OneofToJSON(&v1.GameMove{MoveType: src.MoveType})
+		if err != nil {
+			return nil, fmt.Errorf("converting MoveType: %w", err)
+		}
+	}
 
 	// Apply decorator if provided
 	if decorator != nil {
@@ -1814,6 +1820,13 @@ func GameMoveFromGameMoveDatastore(
 				return nil, fmt.Errorf("converting Changes[%d]: %w", i, err)
 			}
 		}
+	}
+	if len(src.MoveType) > 0 {
+		var oneofs v1.GameMove
+		if err := converters.OneofFromJSON(src.MoveType, &oneofs); err != nil {
+			return nil, fmt.Errorf("converting MoveType: %w", err)
+		}
+		out.MoveType = oneofs.MoveType
 	}
 
 	// Apply decorator if provided
