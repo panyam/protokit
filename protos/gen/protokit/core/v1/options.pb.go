@@ -99,7 +99,17 @@ type MessageOptions struct {
 	// Embed the message by value: a field of this type is T, and a repeated field is []T. Use it
 	// for messages with no identity of their own, such as a point or a box. Unset falls back to
 	// the file's value_default. false overrides a value_default of true.
-	Value         *bool `protobuf:"varint,1,opt,name=value,proto3,oneof" json:"value,omitempty"`
+	Value *bool `protobuf:"varint,1,opt,name=value,proto3,oneof" json:"value,omitempty"`
+	// Keep fields this build doesn't know about, and write them back when encoding, so a message
+	// that passes through an older binary doesn't lose a newer field. A generator that drops
+	// unknown fields by default keeps them only for messages that set this. It costs a byte slice
+	// in each message.
+	//
+	// To add a field to such a message across a rollout: set keep_unknown and ship it everywhere,
+	// then add the field and ship that, then remove keep_unknown once every binary has the field.
+	// Old binaries need keep_unknown before the new field arrives, so the first step can't be
+	// skipped. Neither setting nor removing it changes the wire format.
+	KeepUnknown   bool `protobuf:"varint,2,opt,name=keep_unknown,json=keepUnknown,proto3" json:"keep_unknown,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -137,6 +147,13 @@ func (*MessageOptions) Descriptor() ([]byte, []int) {
 func (x *MessageOptions) GetValue() bool {
 	if x != nil && x.Value != nil {
 		return *x.Value
+	}
+	return false
+}
+
+func (x *MessageOptions) GetKeepUnknown() bool {
+	if x != nil {
+		return x.KeepUnknown
 	}
 	return false
 }
@@ -239,9 +256,10 @@ const file_protokit_core_v1_options_proto_rawDesc = "" +
 	"\n" +
 	"\x1eprotokit/core/v1/options.proto\x12\x10protokit.core.v1\x1a google/protobuf/descriptor.proto\"2\n" +
 	"\vFileOptions\x12#\n" +
-	"\rvalue_default\x18\x01 \x01(\bR\fvalueDefault\"5\n" +
+	"\rvalue_default\x18\x01 \x01(\bR\fvalueDefault\"X\n" +
 	"\x0eMessageOptions\x12\x19\n" +
-	"\x05value\x18\x01 \x01(\bH\x00R\x05value\x88\x01\x01B\b\n" +
+	"\x05value\x18\x01 \x01(\bH\x00R\x05value\x88\x01\x01\x12!\n" +
+	"\fkeep_unknown\x18\x02 \x01(\bR\vkeepUnknownB\b\n" +
 	"\x06_value\"*\n" +
 	"\fFieldOptions\x12\x1a\n" +
 	"\bnullable\x18\x01 \x01(\bR\bnullable:Q\n" +
