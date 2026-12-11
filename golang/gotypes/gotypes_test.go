@@ -23,6 +23,12 @@ func TestScalarType(t *testing.T) {
 		{"float", "float", "float32"},
 		{"double", "double", "float64"},
 		{"bytes", "bytes", "[]byte"},
+		{"sint32", "sint32", "int32"},
+		{"sfixed32", "sfixed32", "int32"},
+		{"sint64", "sint64", "int64"},
+		{"sfixed64", "sfixed64", "int64"},
+		{"fixed32", "fixed32", "uint32"},
+		{"fixed64", "fixed64", "uint64"},
 		{"unknown", "unknown_type", "interface{}"},
 	}
 

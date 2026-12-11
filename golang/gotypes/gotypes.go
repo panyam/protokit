@@ -27,19 +27,20 @@ type Options struct {
 	WellKnown *wellknown.Registry
 }
 
-// ScalarType returns the Go type for a proto scalar kind, such as "int32" for "int32" and
-// "[]byte" for "bytes". Kinds it doesn't know, sint32 and fixed64 included, give "interface{}".
+// ScalarType returns the Go type for a proto scalar kind, as protoc-gen-go chooses it: "int32"
+// for int32, sint32 and sfixed32, "uint64" for uint64 and fixed64, "[]byte" for bytes, and so on.
+// Kinds that aren't scalars, such as "message" or "enum", give "interface{}".
 func ScalarType(kind string) string {
 	switch kind {
 	case "string":
 		return "string"
-	case "int32":
+	case "int32", "sint32", "sfixed32":
 		return "int32"
-	case "int64":
+	case "int64", "sint64", "sfixed64":
 		return "int64"
-	case "uint32":
+	case "uint32", "fixed32":
 		return "uint32"
-	case "uint64":
+	case "uint64", "fixed64":
 		return "uint64"
 	case "bool":
 		return "bool"
