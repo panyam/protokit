@@ -454,8 +454,7 @@ func TestGameMoveConversion_RepeatedAnyField(t *testing.T) {
 		SequenceNum: 42,
 		IsPermanent: true,
 		Changes:     []*wwv1.WorldChange{change1, change2},
-		// Note: We're not testing the oneof move_type field here as it requires
-		// special handling that may need decorator functions
+		// oneof_column_test.go covers move_type.
 	}
 
 	// Convert to GORM

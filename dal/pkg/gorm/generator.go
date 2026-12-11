@@ -348,6 +348,10 @@ func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *g
 	// Check if we need fmt import (for repeated/map message conversions)
 	hasFmtNeeded := false
 	for _, conv := range converters {
+		if len(conv.OneofColumns) > 0 {
+			hasFmtNeeded = true
+			break
+		}
 		for _, field := range conv.FieldMappings {
 			if (field.IsRepeated || field.IsMap) && field.ToTargetConverterFunc != "" {
 				hasFmtNeeded = true
@@ -450,13 +454,19 @@ func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistr
 		sourceFields[field.GoName] = field
 	}
 
+	var oneofColumns []convert.OneofColumn
+
 	// Iterate over merged fields (not target fields directly)
 	// This ensures skip_field annotations are respected
 	for _, mergedField := range mergedFields {
 		// Check if source has a field with the same name
 		sourceField, exists := sourceFields[mergedField.GoName]
 		if !exists {
-			// Field only exists in target (e.g., DeletedAt) - skip, decorator will handle
+			// A field named after a source oneof stores the whole oneof.
+			if o := convert.MatchOneofColumn(msg.SourceMessage, mergedField); o != nil {
+				oneofColumns = append(oneofColumns, convert.OneofColumn{TargetField: mergedField.GoName, OneofField: o.GoName})
+			}
+			// Other target-only fields (e.g., DeletedAt) are left to the decorator
 			continue
 		}
 
@@ -494,6 +504,8 @@ func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistr
 		FromTargetInlineFields: fromInline,
 		FromTargetSetterFields: fromSetter,
 		FromTargetLoopFields:   fromLoop,
+
+		OneofColumns: oneofColumns,
 	}, nil
 }
 

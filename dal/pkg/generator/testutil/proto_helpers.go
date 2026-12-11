@@ -190,6 +190,8 @@ func BuildMessageDescriptorWithPackage(t *testing.T, msg TestMessage, pkg string
 				fieldDesc.Type = descriptorpb.FieldDescriptorProto_TYPE_UINT64.Enum()
 			case "bool":
 				fieldDesc.Type = descriptorpb.FieldDescriptorProto_TYPE_BOOL.Enum()
+			case "bytes":
+				fieldDesc.Type = descriptorpb.FieldDescriptorProto_TYPE_BYTES.Enum()
 			default:
 				// If not a scalar type, assume it's a message type
 				fieldDesc.Type = descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum()
@@ -242,6 +244,8 @@ func GetFieldType(typeName string) *descriptorpb.FieldDescriptorProto_Type {
 		return descriptorpb.FieldDescriptorProto_TYPE_UINT64.Enum()
 	case "bool":
 		return descriptorpb.FieldDescriptorProto_TYPE_BOOL.Enum()
+	case "bytes":
+		return descriptorpb.FieldDescriptorProto_TYPE_BYTES.Enum()
 	default:
 		return descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum()
 	}
@@ -250,9 +254,38 @@ func GetFieldType(typeName string) *descriptorpb.FieldDescriptorProto_Type {
 // GetTypeName returns the full type name for message types, nil for scalars.
 func GetTypeName(typeName string) *string {
 	switch typeName {
-	case "string", "int32", "int64", "uint32", "uint64", "bool":
+	case "string", "int32", "int64", "uint32", "uint64", "bool", "bytes":
 		return nil
 	default:
 		return proto.String("." + typeName)
 	}
+}
+
+// AddOneof puts the named fields of message msg (its short name) into a new oneof, so a test
+// can build a message with a oneof. TestMessage has no oneof support of its own.
+func AddOneof(t *testing.T, req *pluginpb.CodeGeneratorRequest, msg, oneof string, members ...string) {
+	t.Helper()
+	for _, f := range req.ProtoFile {
+		for _, m := range f.MessageType {
+			if m.GetName() != msg {
+				continue
+			}
+			idx := int32(len(m.OneofDecl))
+			m.OneofDecl = append(m.OneofDecl, &descriptorpb.OneofDescriptorProto{Name: proto.String(oneof)})
+			for _, name := range members {
+				found := false
+				for _, fd := range m.Field {
+					if fd.GetName() == name {
+						fd.OneofIndex = proto.Int32(idx)
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("AddOneof: %s has no field %s", msg, name)
+				}
+			}
+			return
+		}
+	}
+	t.Fatalf("AddOneof: no message %s", msg)
 }

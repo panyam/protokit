@@ -429,6 +429,10 @@ func generateConverterFileCode(messages []*collector.MessageInfo, msgRegistry *g
 	// Check if we need fmt import (for repeated/map message conversions)
 	hasFmtNeeded := false
 	for _, conv := range converters {
+		if len(conv.OneofColumns) > 0 {
+			hasFmtNeeded = true
+			break
+		}
 		for _, field := range conv.FieldMappings {
 			if (field.IsRepeated || field.IsMap) && field.ToTargetConverterFunc != "" {
 				hasFmtNeeded = true
@@ -478,6 +482,7 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 
 	// Build field mappings
 	var fieldMappings []*convert.FieldMapping
+	var oneofColumns []convert.OneofColumn
 	for _, mergedField := range mergedFields {
 		// Find corresponding source field by name
 		var sourceField *protogen.Field
@@ -489,7 +494,11 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 		}
 
 		if sourceField == nil {
-			// Skip fields that don't exist in source (like Key field added by Datastore)
+			// A field named after a source oneof stores the whole oneof.
+			if o := convert.MatchOneofColumn(sourceMsg, mergedField); o != nil {
+				oneofColumns = append(oneofColumns, convert.OneofColumn{TargetField: mergedField.GoName, OneofField: o.GoName})
+			}
+			// Skip other fields that don't exist in source (like Key field added by Datastore)
 			continue
 		}
 
@@ -526,6 +535,8 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 		FromTargetInlineFields: fromInline,
 		FromTargetSetterFields: fromSetter,
 		FromTargetLoopFields:   fromLoop,
+
+		OneofColumns: oneofColumns,
 	}, nil
 }
 
