@@ -130,6 +130,7 @@ func (g *fileGen) generate() {
 	for _, m := range allMessages(g.file.Messages) {
 		g.message(m)
 		g.codec(m)
+		g.unmarshal(m)
 	}
 }
 
