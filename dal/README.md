@@ -318,6 +318,24 @@ map<string, Author> authors_by_id = 1;  // API
 map<string, AuthorGORM> authors_by_id = 1;  // GORM
 ```
 
+### Oneofs
+
+Name a target field after a source oneof to store the whole oneof in one column. Its type is
+`bytes` or `google.protobuf.Any`, and dal skips the oneof's members:
+
+```protobuf
+oneof move_type { MoveUnitAction move_unit = 4; EndTurnAction end_turn = 6; }  // API
+google.protobuf.Any move_type = 5 [(protokit.dal.v1.column) = {
+  gorm_tags: ["serializer:json"]
+}];  // GORM
+```
+
+The converters fill the column both ways. ToGORM writes the protojson of a message holding only
+the oneof, such as `{"moveUnit":{"fromQ":1}}`, so the set member's name is stored with it.
+FromGORM reads it back into the oneof. An unset oneof leaves the column empty. Fields the
+source doesn't know are skipped on read, so a column holding a whole message's protojson also
+decodes. Datastore converters do the same.
+
 ### Custom Transformations
 
 Use decorator functions for custom field transformations:

@@ -464,7 +464,8 @@ From `tests/protos/datastore/user.proto`:
        option (protokit.dal.v1.gorm) = { source: "api.MoveUnitAction" };
      }
      ```
-  2. **Skip individual oneof fields** and use google.protobuf.Any instead
+  2. **Name a target field after the oneof** (bytes or google.protobuf.Any): dal skips the
+     members and fills the field both ways (panyam/protokit#27)
      ```protobuf
      message GameMoveGORM {
        google.protobuf.Any move_type = 1;
