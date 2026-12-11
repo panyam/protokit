@@ -61,8 +61,8 @@ func (g *fileGen) cloneEqual(m *protogen.Message) {
 	g.out.P()
 
 	g.out.P("// Equal reports whether m and o hold the same values, kept unknown fields included. Two")
-	g.out.P("// nils are equal, and nil differs from an empty message, as unset differs from set. Floats")
-	g.out.P("// compare with ==, so NaN equals nothing.")
+	g.out.P("// nils are equal, and nil differs from an empty message, as unset differs from set. As in")
+	g.out.P("// proto.Equal, a NaN equals another NaN.")
 	g.out.P("func (m *", name, ") Equal(o *", name, ") bool {")
 	g.out.P("if m == nil || o == nil {")
 	g.out.P("return m == o")
@@ -147,6 +147,8 @@ func (g *fileGen) equalField(f *protogen.Field) {
 			return a + ".Equal(" + b + ")"
 		case kind == protoreflect.BytesKind:
 			return beq() + "(" + a + ", " + b + ")"
+		case kind == protoreflect.FloatKind || kind == protoreflect.DoubleKind:
+			return "(" + a + " == " + b + " || (" + a + " != " + a + " && " + b + " != " + b + "))"
 		default:
 			return a + " == " + b
 		}
@@ -182,10 +184,8 @@ func (g *fileGen) equalField(f *protogen.Field) {
 	case f.Message != nil:
 		fail("!" + fv + ".Equal(" + ov + ")")
 	case f.Desc.HasOptionalKeyword():
-		fail("(" + fv + " == nil) != (" + ov + " == nil) || (" + fv + " != nil && *" + fv + " != *" + ov + ")")
-	case f.Desc.Kind() == protoreflect.BytesKind:
-		fail("!" + beq() + "(" + fv + ", " + ov + ")")
+		fail("(" + fv + " == nil) != (" + ov + " == nil) || (" + fv + " != nil && !(" + elemEq("*"+fv, "*"+ov, f.Desc.Kind(), nil) + "))")
 	default:
-		fail(fv + " != " + ov)
+		fail("!(" + elemEq(fv, ov, f.Desc.Kind(), nil) + ")")
 	}
 }
