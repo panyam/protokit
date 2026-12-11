@@ -984,3 +984,961 @@ func (m *TwoOneofs) Equal(o *TwoOneofs) bool {
 	}
 	return true
 }
+
+// The same shapes with flat oneofs: a kind field and one struct field per member.
+type FlatLit struct {
+	// Value names the member of value that is set. Only that member's field
+	// counts: the others may hold values left from an earlier member.
+	Value FlatLit_Value_case
+	S     string
+	I     int64
+	B     bool
+	D     float64
+	Raw   []byte
+	Kind  Shape_Kind
+}
+
+// FlatLit_Value_case names the member set in FlatLit.Value. Each constant is the
+// member's field number.
+type FlatLit_Value_case int32
+
+const (
+	FlatLit_Value_not_set_case FlatLit_Value_case = 0
+	FlatLit_S_case             FlatLit_Value_case = 1
+	FlatLit_I_case             FlatLit_Value_case = 2
+	FlatLit_B_case             FlatLit_Value_case = 3
+	FlatLit_D_case             FlatLit_Value_case = 4
+	FlatLit_Raw_case           FlatLit_Value_case = 5
+	FlatLit_Kind_case          FlatLit_Value_case = 6
+)
+
+// clearValue zeroes every member of Value, so none holds on to memory.
+func (m *FlatLit) clearValue() {
+	m.S = ""
+	m.I = 0
+	m.B = false
+	m.D = 0
+	m.Raw = nil
+	m.Kind = 0
+}
+
+// Size returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatLit) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	if m.Value == FlatLit_S_case {
+		n += 1 + rt.SizeBytes(len(m.S))
+	}
+	if m.Value == FlatLit_I_case {
+		n += 1 + rt.SizeVarint(uint64(m.I))
+	}
+	if m.Value == FlatLit_B_case {
+		n += 1 + rt.SizeVarint(rt.EncodeBool(m.B))
+	}
+	if m.Value == FlatLit_D_case {
+		n += 1 + 8
+	}
+	if m.Value == FlatLit_Raw_case {
+		n += 1 + rt.SizeBytes(len(m.Raw))
+	}
+	if m.Value == FlatLit_Kind_case {
+		n += 1 + rt.SizeVarint(uint64(int64(m.Kind)))
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *FlatLit) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	if m.Value == FlatLit_S_case {
+		b = append(b, 0x0a)
+		b = rt.AppendString(b, m.S)
+	}
+	if m.Value == FlatLit_I_case {
+		b = append(b, 0x10)
+		b = rt.AppendVarint(b, uint64(m.I))
+	}
+	if m.Value == FlatLit_B_case {
+		b = append(b, 0x18)
+		b = rt.AppendVarint(b, rt.EncodeBool(m.B))
+	}
+	if m.Value == FlatLit_D_case {
+		b = append(b, 0x21)
+		b = rt.AppendFixed64(b, math.Float64bits(m.D))
+	}
+	if m.Value == FlatLit_Raw_case {
+		b = append(b, 0x2a)
+		b = rt.AppendBytes(b, m.Raw)
+	}
+	if m.Value == FlatLit_Kind_case {
+		b = append(b, 0x30)
+		b = rt.AppendVarint(b, uint64(int64(m.Kind)))
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *FlatLit) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *FlatLit) Unmarshal(b []byte) error {
+	*m = FlatLit{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *FlatLit) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 1:
+			if typ == rt.BytesType {
+				var e string
+				x, l := rt.ConsumeString(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = x
+				b = b[l:]
+				if m.Value != FlatLit_S_case {
+					m.clearValue()
+					m.Value = FlatLit_S_case
+				}
+				m.S = e
+				continue
+			}
+		case 2:
+			if typ == rt.VarintType {
+				var e int64
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = int64(x)
+				b = b[l:]
+				if m.Value != FlatLit_I_case {
+					m.clearValue()
+					m.Value = FlatLit_I_case
+				}
+				m.I = e
+				continue
+			}
+		case 3:
+			if typ == rt.VarintType {
+				var e bool
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = rt.DecodeBool(x)
+				b = b[l:]
+				if m.Value != FlatLit_B_case {
+					m.clearValue()
+					m.Value = FlatLit_B_case
+				}
+				m.B = e
+				continue
+			}
+		case 4:
+			if typ == rt.Fixed64Type {
+				var e float64
+				x, l := rt.ConsumeFixed64(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = math.Float64frombits(x)
+				b = b[l:]
+				if m.Value != FlatLit_D_case {
+					m.clearValue()
+					m.Value = FlatLit_D_case
+				}
+				m.D = e
+				continue
+			}
+		case 5:
+			if typ == rt.BytesType {
+				var e []byte
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = append([]byte(nil), x...)
+				b = b[l:]
+				if m.Value != FlatLit_Raw_case {
+					m.clearValue()
+					m.Value = FlatLit_Raw_case
+				}
+				m.Raw = e
+				continue
+			}
+		case 6:
+			if typ == rt.VarintType {
+				var e Shape_Kind
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = Shape_Kind(int32(x))
+				b = b[l:]
+				if m.Value != FlatLit_Kind_case {
+					m.clearValue()
+					m.Value = FlatLit_Kind_case
+				}
+				m.Kind = e
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *FlatLit) Clone() *FlatLit {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	c.clearValue()
+	switch m.Value {
+	case FlatLit_S_case:
+		c.S = m.S
+	case FlatLit_I_case:
+		c.I = m.I
+	case FlatLit_B_case:
+		c.B = m.B
+	case FlatLit_D_case:
+		c.D = m.D
+	case FlatLit_Raw_case:
+		c.Raw = append([]byte(nil), m.Raw...)
+	case FlatLit_Kind_case:
+		c.Kind = m.Kind
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *FlatLit) Equal(o *FlatLit) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if m.Value != o.Value {
+		return false
+	}
+	switch m.Value {
+	case FlatLit_S_case:
+		if !(m.S == o.S) {
+			return false
+		}
+	case FlatLit_I_case:
+		if !(m.I == o.I) {
+			return false
+		}
+	case FlatLit_B_case:
+		if !(m.B == o.B) {
+			return false
+		}
+	case FlatLit_D_case:
+		if !(m.D == o.D || (m.D != m.D && o.D != o.D)) {
+			return false
+		}
+	case FlatLit_Raw_case:
+		if !(bytes.Equal(m.Raw, o.Raw)) {
+			return false
+		}
+	case FlatLit_Kind_case:
+		if !(m.Kind == o.Kind) {
+			return false
+		}
+	}
+	return true
+}
+
+type FlatExprList struct {
+	Items []*FlatExpr
+}
+
+// Size returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatExprList) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	for i := range m.Items {
+		n += 1 + rt.SizeBytes(m.Items[i].Size())
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *FlatExprList) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	for i := range m.Items {
+		b = append(b, 0x0a)
+		b = rt.AppendVarint(b, uint64(m.Items[i].Size()))
+		b = m.Items[i].MarshalAppend(b)
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *FlatExprList) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *FlatExprList) Unmarshal(b []byte) error {
+	*m = FlatExprList{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *FlatExprList) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 1:
+			if typ == rt.BytesType {
+				e := &FlatExpr{}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := e.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				m.Items = append(m.Items, e)
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *FlatExprList) Clone() *FlatExprList {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	if m.Items != nil {
+		c.Items = make([]*FlatExpr, len(m.Items))
+		for i, v := range m.Items {
+			c.Items[i] = v.Clone()
+		}
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *FlatExprList) Equal(o *FlatExprList) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if len(m.Items) != len(o.Items) {
+		return false
+	}
+	for i := range m.Items {
+		if !(m.Items[i].Equal(o.Items[i])) {
+			return false
+		}
+	}
+	return true
+}
+
+type FlatExpr struct {
+	// Expr names the member of expr that is set. Only that member's field
+	// counts: the others may hold values left from an earlier member.
+	Expr  FlatExpr_Expr_case
+	And   *FlatExprList
+	Or    *FlatExprList
+	Not   *FlatExpr
+	Lit   *FlatLit
+	At    Point
+	Tag   *lean.Tag
+	Label string
+}
+
+// FlatExpr_Expr_case names the member set in FlatExpr.Expr. Each constant is the
+// member's field number.
+type FlatExpr_Expr_case int32
+
+const (
+	FlatExpr_Expr_not_set_case FlatExpr_Expr_case = 0
+	FlatExpr_And_case          FlatExpr_Expr_case = 1
+	FlatExpr_Or_case           FlatExpr_Expr_case = 2
+	FlatExpr_Not_case          FlatExpr_Expr_case = 3
+	FlatExpr_Lit_case          FlatExpr_Expr_case = 4
+	FlatExpr_At_case           FlatExpr_Expr_case = 5
+	FlatExpr_Tag_case          FlatExpr_Expr_case = 6
+)
+
+// clearExpr zeroes every member of Expr, so none holds on to memory.
+func (m *FlatExpr) clearExpr() {
+	m.And = nil
+	m.Or = nil
+	m.Not = nil
+	m.Lit = nil
+	m.At = Point{}
+	m.Tag = nil
+}
+
+// Size returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatExpr) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	if !(len(m.Label) == 0) {
+		n += 1 + rt.SizeBytes(len(m.Label))
+	}
+	if m.Expr == FlatExpr_And_case {
+		n += 1 + rt.SizeBytes(m.And.Size())
+	}
+	if m.Expr == FlatExpr_Or_case {
+		n += 1 + rt.SizeBytes(m.Or.Size())
+	}
+	if m.Expr == FlatExpr_Not_case {
+		n += 1 + rt.SizeBytes(m.Not.Size())
+	}
+	if m.Expr == FlatExpr_Lit_case {
+		n += 1 + rt.SizeBytes(m.Lit.Size())
+	}
+	if m.Expr == FlatExpr_At_case {
+		n += 1 + rt.SizeBytes((&m.At).Size())
+	}
+	if m.Expr == FlatExpr_Tag_case {
+		n += 1 + rt.SizeBytes(m.Tag.Size())
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *FlatExpr) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	if !(len(m.Label) == 0) {
+		b = append(b, 0x3a)
+		b = rt.AppendString(b, m.Label)
+	}
+	if m.Expr == FlatExpr_And_case {
+		b = append(b, 0x0a)
+		b = rt.AppendVarint(b, uint64(m.And.Size()))
+		b = m.And.MarshalAppend(b)
+	}
+	if m.Expr == FlatExpr_Or_case {
+		b = append(b, 0x12)
+		b = rt.AppendVarint(b, uint64(m.Or.Size()))
+		b = m.Or.MarshalAppend(b)
+	}
+	if m.Expr == FlatExpr_Not_case {
+		b = append(b, 0x1a)
+		b = rt.AppendVarint(b, uint64(m.Not.Size()))
+		b = m.Not.MarshalAppend(b)
+	}
+	if m.Expr == FlatExpr_Lit_case {
+		b = append(b, 0x22)
+		b = rt.AppendVarint(b, uint64(m.Lit.Size()))
+		b = m.Lit.MarshalAppend(b)
+	}
+	if m.Expr == FlatExpr_At_case {
+		b = append(b, 0x2a)
+		b = rt.AppendVarint(b, uint64((&m.At).Size()))
+		b = (&m.At).MarshalAppend(b)
+	}
+	if m.Expr == FlatExpr_Tag_case {
+		b = append(b, 0x32)
+		b = rt.AppendVarint(b, uint64(m.Tag.Size()))
+		b = m.Tag.MarshalAppend(b)
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *FlatExpr) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *FlatExpr) Unmarshal(b []byte) error {
+	*m = FlatExpr{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *FlatExpr) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 7:
+			if typ == rt.BytesType {
+				x, l := rt.ConsumeString(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				m.Label = x
+				b = b[l:]
+				continue
+			}
+		case 1:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_And_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_And_case
+				}
+				if m.And == nil {
+					m.And = &FlatExprList{}
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := m.And.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 2:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_Or_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_Or_case
+				}
+				if m.Or == nil {
+					m.Or = &FlatExprList{}
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := m.Or.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 3:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_Not_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_Not_case
+				}
+				if m.Not == nil {
+					m.Not = &FlatExpr{}
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := m.Not.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 4:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_Lit_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_Lit_case
+				}
+				if m.Lit == nil {
+					m.Lit = &FlatLit{}
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := m.Lit.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 5:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_At_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_At_case
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&m.At).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 6:
+			if typ == rt.BytesType {
+				if m.Expr != FlatExpr_Tag_case {
+					m.clearExpr()
+					m.Expr = FlatExpr_Tag_case
+				}
+				if m.Tag == nil {
+					m.Tag = &lean.Tag{}
+				}
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := m.Tag.UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *FlatExpr) Clone() *FlatExpr {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	c.clearExpr()
+	switch m.Expr {
+	case FlatExpr_And_case:
+		c.And = m.And.Clone()
+	case FlatExpr_Or_case:
+		c.Or = m.Or.Clone()
+	case FlatExpr_Not_case:
+		c.Not = m.Not.Clone()
+	case FlatExpr_Lit_case:
+		c.Lit = m.Lit.Clone()
+	case FlatExpr_At_case:
+		c.At = m.At
+	case FlatExpr_Tag_case:
+		c.Tag = m.Tag.Clone()
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *FlatExpr) Equal(o *FlatExpr) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(m.Label == o.Label) {
+		return false
+	}
+	if m.Expr != o.Expr {
+		return false
+	}
+	switch m.Expr {
+	case FlatExpr_And_case:
+		if !(m.And.Equal(o.And)) {
+			return false
+		}
+	case FlatExpr_Or_case:
+		if !(m.Or.Equal(o.Or)) {
+			return false
+		}
+	case FlatExpr_Not_case:
+		if !(m.Not.Equal(o.Not)) {
+			return false
+		}
+	case FlatExpr_Lit_case:
+		if !(m.Lit.Equal(o.Lit)) {
+			return false
+		}
+	case FlatExpr_At_case:
+		if !((&m.At).Equal(&o.At)) {
+			return false
+		}
+	case FlatExpr_Tag_case:
+		if !(m.Tag.Equal(o.Tag)) {
+			return false
+		}
+	}
+	return true
+}
+
+// A flat oneof and an interface oneof in one message, interleaved as in TwoOneofs.
+type FlatTwoOneofs struct {
+	// First names the member of first that is set. Only that member's field
+	// counts: the others may hold values left from an earlier member.
+	First  FlatTwoOneofs_First_case
+	AHigh  int32
+	ALow   int32
+	Plain  int32
+	Second isFlatTwoOneofs_Second
+}
+
+// FlatTwoOneofs_First_case names the member set in FlatTwoOneofs.First. Each constant is the
+// member's field number.
+type FlatTwoOneofs_First_case int32
+
+const (
+	FlatTwoOneofs_First_not_set_case FlatTwoOneofs_First_case = 0
+	FlatTwoOneofs_AHigh_case         FlatTwoOneofs_First_case = 5
+	FlatTwoOneofs_ALow_case          FlatTwoOneofs_First_case = 1
+)
+
+// clearFirst zeroes every member of First, so none holds on to memory.
+func (m *FlatTwoOneofs) clearFirst() {
+	m.AHigh = 0
+	m.ALow = 0
+}
+
+// isFlatTwoOneofs_Second is any one member of FlatTwoOneofs.Second.
+type isFlatTwoOneofs_Second interface {
+	isFlatTwoOneofs_Second()
+}
+
+// FlatTwoOneofs_B sets FlatTwoOneofs.Second to its b member.
+type FlatTwoOneofs_B struct {
+	B string
+}
+
+func (*FlatTwoOneofs_B) isFlatTwoOneofs_Second() {}
+
+// Size returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatTwoOneofs) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	if !(m.Plain == 0) {
+		n += 1 + rt.SizeVarint(uint64(int64(m.Plain)))
+	}
+	if m.First == FlatTwoOneofs_ALow_case {
+		n += 1 + rt.SizeVarint(uint64(int64(m.ALow)))
+	}
+	if m.First == FlatTwoOneofs_AHigh_case {
+		n += 1 + rt.SizeVarint(uint64(int64(m.AHigh)))
+	}
+	if x, ok := m.Second.(*FlatTwoOneofs_B); ok {
+		n += 1 + rt.SizeBytes(len(x.B))
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *FlatTwoOneofs) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	if !(m.Plain == 0) {
+		b = append(b, 0x18)
+		b = rt.AppendVarint(b, uint64(int64(m.Plain)))
+	}
+	if m.First == FlatTwoOneofs_ALow_case {
+		b = append(b, 0x08)
+		b = rt.AppendVarint(b, uint64(int64(m.ALow)))
+	}
+	if m.First == FlatTwoOneofs_AHigh_case {
+		b = append(b, 0x28)
+		b = rt.AppendVarint(b, uint64(int64(m.AHigh)))
+	}
+	if x, ok := m.Second.(*FlatTwoOneofs_B); ok {
+		b = append(b, 0x12)
+		b = rt.AppendString(b, x.B)
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *FlatTwoOneofs) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *FlatTwoOneofs) Unmarshal(b []byte) error {
+	*m = FlatTwoOneofs{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *FlatTwoOneofs) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 3:
+			if typ == rt.VarintType {
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				m.Plain = int32(x)
+				b = b[l:]
+				continue
+			}
+		case 1:
+			if typ == rt.VarintType {
+				var e int32
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = int32(x)
+				b = b[l:]
+				if m.First != FlatTwoOneofs_ALow_case {
+					m.clearFirst()
+					m.First = FlatTwoOneofs_ALow_case
+				}
+				m.ALow = e
+				continue
+			}
+		case 5:
+			if typ == rt.VarintType {
+				var e int32
+				x, l := rt.ConsumeVarint(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = int32(x)
+				b = b[l:]
+				if m.First != FlatTwoOneofs_AHigh_case {
+					m.clearFirst()
+					m.First = FlatTwoOneofs_AHigh_case
+				}
+				m.AHigh = e
+				continue
+			}
+		case 2:
+			if typ == rt.BytesType {
+				var e string
+				x, l := rt.ConsumeString(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				e = x
+				b = b[l:]
+				m.Second = &FlatTwoOneofs_B{B: e}
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *FlatTwoOneofs) Clone() *FlatTwoOneofs {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	c.clearFirst()
+	switch m.First {
+	case FlatTwoOneofs_AHigh_case:
+		c.AHigh = m.AHigh
+	case FlatTwoOneofs_ALow_case:
+		c.ALow = m.ALow
+	}
+	switch x := m.Second.(type) {
+	case *FlatTwoOneofs_B:
+		c.Second = &FlatTwoOneofs_B{B: x.B}
+	}
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *FlatTwoOneofs) Equal(o *FlatTwoOneofs) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(m.Plain == o.Plain) {
+		return false
+	}
+	if m.First != o.First {
+		return false
+	}
+	switch m.First {
+	case FlatTwoOneofs_AHigh_case:
+		if !(m.AHigh == o.AHigh) {
+			return false
+		}
+	case FlatTwoOneofs_ALow_case:
+		if !(m.ALow == o.ALow) {
+			return false
+		}
+	}
+	switch x := m.Second.(type) {
+	case nil:
+		if o.Second != nil {
+			return false
+		}
+	case *FlatTwoOneofs_B:
+		y, ok := o.Second.(*FlatTwoOneofs_B)
+		if !ok || !(x.B == y.B) {
+			return false
+		}
+	}
+	return true
+}

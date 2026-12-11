@@ -81,8 +81,10 @@ func Generate(plugin *protogen.Plugin, opts Options) error {
 func Validate(files []*protogen.File) error {
 	var errs []error
 	// A oneof member sits behind the oneof's interface, a pointer, so it can't make a struct
-	// hold itself.
-	embeds := func(f *protogen.Field) bool { return core.EmbedsValue(f) && !isMember(f) }
+	// hold itself. A flat oneof's members sit in the struct, so they can.
+	embeds := func(f *protogen.Field) bool {
+		return core.EmbedsValue(f) && (!isMember(f) || core.IsFlat(f.Oneof))
+	}
 	for _, c := range check.ValueCycles(files, embeds) {
 		errs = append(errs, fmt.Errorf("value fields loop, so the struct would hold itself: %s (mark a field nullable to break it)", c))
 	}
@@ -207,7 +209,11 @@ func (g *fileGen) message(m *protogen.Message) {
 				if c := comment(f.Oneof.Comments.Leading); c != "" {
 					g.out.P(c)
 				}
-				g.out.P(f.Oneof.GoName, " ", ifaceName(f.Oneof))
+				if core.IsFlat(f.Oneof) {
+					g.flatFields(f.Oneof)
+				} else {
+					g.out.P(f.Oneof.GoName, " ", ifaceName(f.Oneof))
+				}
 			}
 			continue
 		}

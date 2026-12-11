@@ -87,8 +87,46 @@ lit.Value = &rules.Lit_S{S: "on"} // allocates the wrapper
 ```
 
 A set member is written even at its zero value, as in protobuf. A member can hold the message
-it belongs to, since it sits behind the interface. panyam/protokit#26 tracks a flat oneof that
-trades the allocation for a struct holding every member.
+it belongs to, since it sits behind the interface.
+
+### Flat oneofs
+
+Mark a oneof `flat` to skip the wrapper. The struct then gets a kind field and one field per
+member, named as protoc-gen-go's opaque API names them:
+
+```proto
+oneof value {
+  option (protokit.core.v1.oneof) = {flat: true};
+  string s = 1;
+  int64 i = 2;
+}
+```
+
+```go
+switch lit.Value {
+case rules.Lit_I_case: // the constant is the field number, 2
+	use(lit.I)
+}
+lit.Value, lit.I = rules.Lit_I_case, 5 // no allocation
+```
+
+- The struct holds every member at once, so it is as big as all of them together.
+- Only the member the kind names counts. Encoding, `Clone` and `Equal` ignore the others.
+- The decoder zeroes every member when the kind changes, so an old member's memory is freed.
+  Code that changes the kind by hand should zero the old member's field itself, or that field
+  keeps its memory alive until the struct is freed.
+- A value message member sits in the struct, so a loop through it fails generation, as a plain
+  value field does.
+
+Decoding 1000 `lit{i}` expressions through `Expr` and `Lit`, an Apple M5 Pro gave:
+
+| Shape | Allocations | Bytes | Time |
+|---|---|---|---|
+| interface | 4011 | 81.5 KB | 62 µs |
+| flat | 2011 | 177.5 KB | 60 µs |
+
+So flat halves the allocations but uses more memory when the members are big or many. It suits
+a oneof whose members are small scalars.
 
 ## Unknown fields
 
@@ -99,6 +137,5 @@ a rollout, set `keep_unknown` and ship it everywhere first, then add the field.
 ## Not yet
 
 - Well-known types such as `Timestamp`. Generation fails with a message naming them.
-- Flat oneofs (panyam/protokit#26).
 - JSON.
 - Lean doesn't check that strings are valid UTF-8, where protoc-gen-go does for proto3.

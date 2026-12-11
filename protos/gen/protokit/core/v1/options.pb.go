@@ -205,6 +205,62 @@ func (x *FieldOptions) GetNullable() bool {
 	return false
 }
 
+// OneofOptions describes one oneof.
+//
+//	oneof value {
+//	  option (protokit.core.v1.oneof) = { flat: true };
+//	  string s = 1;
+//	  int64 i = 2;
+//	}
+type OneofOptions struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Hold every member in its own struct field, with a kind field naming the set member, instead
+	// of an interface holding one wrapper per member. Setting a member then allocates nothing, but
+	// the struct holds space for every member at once. A member that isn't set keeps whatever it
+	// last held, and encoding, cloning and comparing read only the set member. The wire format
+	// doesn't change.
+	Flat          bool `protobuf:"varint,1,opt,name=flat,proto3" json:"flat,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OneofOptions) Reset() {
+	*x = OneofOptions{}
+	mi := &file_protokit_core_v1_options_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OneofOptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OneofOptions) ProtoMessage() {}
+
+func (x *OneofOptions) ProtoReflect() protoreflect.Message {
+	mi := &file_protokit_core_v1_options_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OneofOptions.ProtoReflect.Descriptor instead.
+func (*OneofOptions) Descriptor() ([]byte, []int) {
+	return file_protokit_core_v1_options_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *OneofOptions) GetFlat() bool {
+	if x != nil {
+		return x.Flat
+	}
+	return false
+}
+
 var file_protokit_core_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.FileOptions)(nil),
@@ -230,6 +286,14 @@ var file_protokit_core_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 		Tag:           "bytes,70003,opt,name=field",
 		Filename:      "protokit/core/v1/options.proto",
 	},
+	{
+		ExtendedType:  (*descriptorpb.OneofOptions)(nil),
+		ExtensionType: (*OneofOptions)(nil),
+		Field:         70004,
+		Name:          "protokit.core.v1.oneof",
+		Tag:           "bytes,70004,opt,name=oneof",
+		Filename:      "protokit/core/v1/options.proto",
+	},
 }
 
 // Extension fields to descriptorpb.FileOptions.
@@ -250,6 +314,12 @@ var (
 	E_Field = &file_protokit_core_v1_options_proto_extTypes[2]
 )
 
+// Extension fields to descriptorpb.OneofOptions.
+var (
+	// optional protokit.core.v1.OneofOptions oneof = 70004;
+	E_Oneof = &file_protokit_core_v1_options_proto_extTypes[3]
+)
+
 var File_protokit_core_v1_options_proto protoreflect.FileDescriptor
 
 const file_protokit_core_v1_options_proto_rawDesc = "" +
@@ -262,10 +332,13 @@ const file_protokit_core_v1_options_proto_rawDesc = "" +
 	"\fkeep_unknown\x18\x02 \x01(\bR\vkeepUnknownB\b\n" +
 	"\x06_value\"*\n" +
 	"\fFieldOptions\x12\x1a\n" +
-	"\bnullable\x18\x01 \x01(\bR\bnullable:Q\n" +
+	"\bnullable\x18\x01 \x01(\bR\bnullable\"\"\n" +
+	"\fOneofOptions\x12\x12\n" +
+	"\x04flat\x18\x01 \x01(\bR\x04flat:Q\n" +
 	"\x04file\x12\x1c.google.protobuf.FileOptions\x18\xf1\xa2\x04 \x01(\v2\x1d.protokit.core.v1.FileOptionsR\x04file:]\n" +
 	"\amessage\x12\x1f.google.protobuf.MessageOptions\x18\xf2\xa2\x04 \x01(\v2 .protokit.core.v1.MessageOptionsR\amessage:U\n" +
-	"\x05field\x12\x1d.google.protobuf.FieldOptions\x18\xf3\xa2\x04 \x01(\v2\x1e.protokit.core.v1.FieldOptionsR\x05fieldB?Z=github.com/panyam/protokit/protos/gen/protokit/core/v1;corev1b\x06proto3"
+	"\x05field\x12\x1d.google.protobuf.FieldOptions\x18\xf3\xa2\x04 \x01(\v2\x1e.protokit.core.v1.FieldOptionsR\x05field:U\n" +
+	"\x05oneof\x12\x1d.google.protobuf.OneofOptions\x18\xf4\xa2\x04 \x01(\v2\x1e.protokit.core.v1.OneofOptionsR\x05oneofB?Z=github.com/panyam/protokit/protos/gen/protokit/core/v1;corev1b\x06proto3"
 
 var (
 	file_protokit_core_v1_options_proto_rawDescOnce sync.Once
@@ -279,26 +352,30 @@ func file_protokit_core_v1_options_proto_rawDescGZIP() []byte {
 	return file_protokit_core_v1_options_proto_rawDescData
 }
 
-var file_protokit_core_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_protokit_core_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_protokit_core_v1_options_proto_goTypes = []any{
 	(*FileOptions)(nil),                 // 0: protokit.core.v1.FileOptions
 	(*MessageOptions)(nil),              // 1: protokit.core.v1.MessageOptions
 	(*FieldOptions)(nil),                // 2: protokit.core.v1.FieldOptions
-	(*descriptorpb.FileOptions)(nil),    // 3: google.protobuf.FileOptions
-	(*descriptorpb.MessageOptions)(nil), // 4: google.protobuf.MessageOptions
-	(*descriptorpb.FieldOptions)(nil),   // 5: google.protobuf.FieldOptions
+	(*OneofOptions)(nil),                // 3: protokit.core.v1.OneofOptions
+	(*descriptorpb.FileOptions)(nil),    // 4: google.protobuf.FileOptions
+	(*descriptorpb.MessageOptions)(nil), // 5: google.protobuf.MessageOptions
+	(*descriptorpb.FieldOptions)(nil),   // 6: google.protobuf.FieldOptions
+	(*descriptorpb.OneofOptions)(nil),   // 7: google.protobuf.OneofOptions
 }
 var file_protokit_core_v1_options_proto_depIdxs = []int32{
-	3, // 0: protokit.core.v1.file:extendee -> google.protobuf.FileOptions
-	4, // 1: protokit.core.v1.message:extendee -> google.protobuf.MessageOptions
-	5, // 2: protokit.core.v1.field:extendee -> google.protobuf.FieldOptions
-	0, // 3: protokit.core.v1.file:type_name -> protokit.core.v1.FileOptions
-	1, // 4: protokit.core.v1.message:type_name -> protokit.core.v1.MessageOptions
-	2, // 5: protokit.core.v1.field:type_name -> protokit.core.v1.FieldOptions
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	3, // [3:6] is the sub-list for extension type_name
-	0, // [0:3] is the sub-list for extension extendee
+	4, // 0: protokit.core.v1.file:extendee -> google.protobuf.FileOptions
+	5, // 1: protokit.core.v1.message:extendee -> google.protobuf.MessageOptions
+	6, // 2: protokit.core.v1.field:extendee -> google.protobuf.FieldOptions
+	7, // 3: protokit.core.v1.oneof:extendee -> google.protobuf.OneofOptions
+	0, // 4: protokit.core.v1.file:type_name -> protokit.core.v1.FileOptions
+	1, // 5: protokit.core.v1.message:type_name -> protokit.core.v1.MessageOptions
+	2, // 6: protokit.core.v1.field:type_name -> protokit.core.v1.FieldOptions
+	3, // 7: protokit.core.v1.oneof:type_name -> protokit.core.v1.OneofOptions
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	4, // [4:8] is the sub-list for extension type_name
+	0, // [0:4] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
@@ -314,8 +391,8 @@ func file_protokit_core_v1_options_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protokit_core_v1_options_proto_rawDesc), len(file_protokit_core_v1_options_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
-			NumExtensions: 3,
+			NumMessages:   4,
+			NumExtensions: 4,
 			NumServices:   0,
 		},
 		GoTypes:           file_protokit_core_v1_options_proto_goTypes,

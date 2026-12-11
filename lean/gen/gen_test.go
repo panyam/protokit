@@ -10,6 +10,16 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
+func flat(names ...string) map[string]*descriptorpb.OneofOptions {
+	o := &descriptorpb.OneofOptions{}
+	proto.SetExtension(o, corev1.E_Oneof, &corev1.OneofOptions{Flat: true})
+	out := map[string]*descriptorpb.OneofOptions{}
+	for _, n := range names {
+		out[n] = o
+	}
+	return out
+}
+
 func value() *descriptorpb.MessageOptions {
 	o := &descriptorpb.MessageOptions{}
 	proto.SetExtension(o, corev1.E_Message, &corev1.MessageOptions{Value: proto.Bool(true)})
@@ -148,6 +158,16 @@ func TestValidateRejects(t *testing.T) {
 			want: "value fields loop, so the struct would hold itself: a.Node.left -> a.Node",
 		},
 		{
+			name: "a value loop through a flat oneof",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Node", Options: value(), Oneofs: []string{"kind"}, OneofOptions: flat("kind"), Fields: []testutil.TestField{
+					{Name: "leaf", Number: 1, TypeName: "int64", OneofIndex: 0},
+					{Name: "child", Number: 2, TypeName: "a.Node", OneofIndex: 0},
+				}},
+			}},
+			want: "value fields loop, so the struct would hold itself: a.Node.child -> a.Node",
+		},
+		{
 			name: "a well-known type",
 			file: testutil.TestFile{Name: "google/protobuf/x.proto", Pkg: "google.protobuf", Messages: []testutil.TestMessage{
 				{Name: "Timestamp", Fields: []testutil.TestField{{Name: "seconds", Number: 1, TypeName: "int64"}}},
@@ -199,6 +219,39 @@ func TestGenerateOneof(t *testing.T) {
 	} {
 		if !strings.Contains(code, want) {
 			t.Errorf("generated code lacks %q", want)
+		}
+	}
+}
+
+func TestGenerateFlatOneof(t *testing.T) {
+	out := generate(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name: "a.proto", Pkg: "a",
+		Messages: []testutil.TestMessage{
+			{Name: "Point", Options: value(), Fields: []testutil.TestField{{Name: "x", Number: 1, TypeName: "int64"}}},
+			{Name: "Lit", Oneofs: []string{"value"}, OneofOptions: flat("value"), Fields: []testutil.TestField{
+				{Name: "s", Number: 1, TypeName: "string", OneofIndex: 0},
+				{Name: "i", Number: 7, TypeName: "int64", OneofIndex: 0},
+				{Name: "at", Number: 3, TypeName: "a.Point", OneofIndex: 0},
+				{Name: "next", Number: 4, TypeName: "a.Lit", OneofIndex: 0},
+			}},
+		},
+	}}})
+	code := normalize(out["github.com/test/gen/go/a/lean/a.lean.go"])
+	for _, want := range []string{
+		"S string I int64 At Point Next *Lit }", // every member is a field, value messages by value
+		"Value Lit_Value_case",
+		"type Lit_Value_case int32",
+		"Lit_Value_not_set_case Lit_Value_case = 0",
+		"Lit_I_case Lit_Value_case = 7", // the constant is the field number
+		"func (m *Lit) clearValue() { m.S = \"\" m.I = 0 m.At = Point{} m.Next = nil }",
+	} {
+		if !strings.Contains(code, want) {
+			t.Errorf("generated code lacks %q", want)
+		}
+	}
+	for _, unwanted := range []string{"isLit_Value", "type Lit_S struct"} {
+		if strings.Contains(code, unwanted) {
+			t.Errorf("a flat oneof shouldn't generate %q", unwanted)
 		}
 	}
 }

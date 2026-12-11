@@ -183,3 +183,189 @@ func TwoOneofsFromLean(src *lean.TwoOneofs) *v1.TwoOneofs {
 	}
 	return dst
 }
+
+// FlatLitToLean converts a protoc-gen-go FlatLit to lean. nil gives nil.
+func FlatLitToLean(src *v1.FlatLit) *lean.FlatLit {
+	if src == nil {
+		return nil
+	}
+	dst := &lean.FlatLit{}
+	switch x := src.Value.(type) {
+	case *v1.FlatLit_S:
+		dst.Value = lean.FlatLit_S_case
+		dst.S = x.S
+	case *v1.FlatLit_I:
+		dst.Value = lean.FlatLit_I_case
+		dst.I = x.I
+	case *v1.FlatLit_B:
+		dst.Value = lean.FlatLit_B_case
+		dst.B = x.B
+	case *v1.FlatLit_D:
+		dst.Value = lean.FlatLit_D_case
+		dst.D = x.D
+	case *v1.FlatLit_Raw:
+		dst.Value = lean.FlatLit_Raw_case
+		dst.Raw = append([]byte(nil), x.Raw...)
+	case *v1.FlatLit_Kind:
+		dst.Value = lean.FlatLit_Kind_case
+		dst.Kind = lean.Shape_Kind(x.Kind)
+	}
+	return dst
+}
+
+// FlatLitFromLean converts a lean FlatLit to protoc-gen-go. nil gives nil. A value field
+// holding an empty message stays unset, as it does on the wire.
+func FlatLitFromLean(src *lean.FlatLit) *v1.FlatLit {
+	if src == nil {
+		return nil
+	}
+	dst := &v1.FlatLit{}
+	switch src.Value {
+	case lean.FlatLit_S_case:
+		dst.Value = &v1.FlatLit_S{S: src.S}
+	case lean.FlatLit_I_case:
+		dst.Value = &v1.FlatLit_I{I: src.I}
+	case lean.FlatLit_B_case:
+		dst.Value = &v1.FlatLit_B{B: src.B}
+	case lean.FlatLit_D_case:
+		dst.Value = &v1.FlatLit_D{D: src.D}
+	case lean.FlatLit_Raw_case:
+		dst.Value = &v1.FlatLit_Raw{Raw: append([]byte(nil), src.Raw...)}
+	case lean.FlatLit_Kind_case:
+		dst.Value = &v1.FlatLit_Kind{Kind: v1.Shape_Kind(src.Kind)}
+	}
+	return dst
+}
+
+// FlatExprListToLean converts a protoc-gen-go FlatExprList to lean. nil gives nil.
+func FlatExprListToLean(src *v1.FlatExprList) *lean.FlatExprList {
+	if src == nil {
+		return nil
+	}
+	dst := &lean.FlatExprList{}
+	if len(src.Items) > 0 {
+		dst.Items = make([]*lean.FlatExpr, len(src.Items))
+		for i := range src.Items {
+			dst.Items[i] = FlatExprToLean(src.Items[i])
+		}
+	}
+	return dst
+}
+
+// FlatExprListFromLean converts a lean FlatExprList to protoc-gen-go. nil gives nil. A value field
+// holding an empty message stays unset, as it does on the wire.
+func FlatExprListFromLean(src *lean.FlatExprList) *v1.FlatExprList {
+	if src == nil {
+		return nil
+	}
+	dst := &v1.FlatExprList{}
+	if len(src.Items) > 0 {
+		dst.Items = make([]*v1.FlatExpr, len(src.Items))
+		for i := range src.Items {
+			dst.Items[i] = FlatExprFromLean(src.Items[i])
+		}
+	}
+	return dst
+}
+
+// FlatExprToLean converts a protoc-gen-go FlatExpr to lean. nil gives nil.
+func FlatExprToLean(src *v1.FlatExpr) *lean.FlatExpr {
+	if src == nil {
+		return nil
+	}
+	dst := &lean.FlatExpr{}
+	dst.Label = src.Label
+	switch x := src.Expr.(type) {
+	case *v1.FlatExpr_And:
+		dst.Expr = lean.FlatExpr_And_case
+		dst.And = FlatExprListToLean(x.And)
+	case *v1.FlatExpr_Or:
+		dst.Expr = lean.FlatExpr_Or_case
+		dst.Or = FlatExprListToLean(x.Or)
+	case *v1.FlatExpr_Not:
+		dst.Expr = lean.FlatExpr_Not_case
+		dst.Not = FlatExprToLean(x.Not)
+	case *v1.FlatExpr_Lit:
+		dst.Expr = lean.FlatExpr_Lit_case
+		dst.Lit = FlatLitToLean(x.Lit)
+	case *v1.FlatExpr_At:
+		dst.Expr = lean.FlatExpr_At_case
+		var v lean.Point
+		if x.At != nil {
+			v = *PointToLean(x.At)
+		}
+		dst.At = v
+	case *v1.FlatExpr_Tag:
+		dst.Expr = lean.FlatExpr_Tag_case
+		dst.Tag = leanpb.TagToLean(x.Tag)
+	}
+	return dst
+}
+
+// FlatExprFromLean converts a lean FlatExpr to protoc-gen-go. nil gives nil. A value field
+// holding an empty message stays unset, as it does on the wire.
+func FlatExprFromLean(src *lean.FlatExpr) *v1.FlatExpr {
+	if src == nil {
+		return nil
+	}
+	dst := &v1.FlatExpr{}
+	dst.Label = src.Label
+	switch src.Expr {
+	case lean.FlatExpr_And_case:
+		dst.Expr = &v1.FlatExpr_And{And: FlatExprListFromLean(src.And)}
+	case lean.FlatExpr_Or_case:
+		dst.Expr = &v1.FlatExpr_Or{Or: FlatExprListFromLean(src.Or)}
+	case lean.FlatExpr_Not_case:
+		dst.Expr = &v1.FlatExpr_Not{Not: FlatExprFromLean(src.Not)}
+	case lean.FlatExpr_Lit_case:
+		dst.Expr = &v1.FlatExpr_Lit{Lit: FlatLitFromLean(src.Lit)}
+	case lean.FlatExpr_At_case:
+		dst.Expr = &v1.FlatExpr_At{At: PointFromLean(&src.At)}
+	case lean.FlatExpr_Tag_case:
+		dst.Expr = &v1.FlatExpr_Tag{Tag: leanpb.TagFromLean(src.Tag)}
+	}
+	return dst
+}
+
+// FlatTwoOneofsToLean converts a protoc-gen-go FlatTwoOneofs to lean. nil gives nil.
+func FlatTwoOneofsToLean(src *v1.FlatTwoOneofs) *lean.FlatTwoOneofs {
+	if src == nil {
+		return nil
+	}
+	dst := &lean.FlatTwoOneofs{}
+	dst.Plain = src.Plain
+	switch x := src.First.(type) {
+	case *v1.FlatTwoOneofs_AHigh:
+		dst.First = lean.FlatTwoOneofs_AHigh_case
+		dst.AHigh = x.AHigh
+	case *v1.FlatTwoOneofs_ALow:
+		dst.First = lean.FlatTwoOneofs_ALow_case
+		dst.ALow = x.ALow
+	}
+	switch x := src.Second.(type) {
+	case *v1.FlatTwoOneofs_B:
+		dst.Second = &lean.FlatTwoOneofs_B{B: x.B}
+	}
+	return dst
+}
+
+// FlatTwoOneofsFromLean converts a lean FlatTwoOneofs to protoc-gen-go. nil gives nil. A value field
+// holding an empty message stays unset, as it does on the wire.
+func FlatTwoOneofsFromLean(src *lean.FlatTwoOneofs) *v1.FlatTwoOneofs {
+	if src == nil {
+		return nil
+	}
+	dst := &v1.FlatTwoOneofs{}
+	dst.Plain = src.Plain
+	switch src.First {
+	case lean.FlatTwoOneofs_AHigh_case:
+		dst.First = &v1.FlatTwoOneofs_AHigh{AHigh: src.AHigh}
+	case lean.FlatTwoOneofs_ALow_case:
+		dst.First = &v1.FlatTwoOneofs_ALow{ALow: src.ALow}
+	}
+	switch x := src.Second.(type) {
+	case *lean.FlatTwoOneofs_B:
+		dst.Second = &v1.FlatTwoOneofs_B{B: x.B}
+	}
+	return dst
+}

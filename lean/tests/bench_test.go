@@ -84,3 +84,35 @@ func BenchmarkMarshal(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkOneofShapes decodes 1000 expressions, each a literal integer, once through interface
+// oneofs (Expr, Lit) and once through flat ones (FlatExpr, FlatLit). Each interface oneof
+// allocates a wrapper per item, and a flat one doesn't.
+func BenchmarkOneofShapes(b *testing.B) {
+	iface := &pb.ExprList{}
+	flat := &pb.FlatExprList{}
+	for i := 0; i < 1000; i++ {
+		iface.Items = append(iface.Items, &pb.Expr{Expr: &pb.Expr_Lit{Lit: &pb.Lit{Value: &pb.Lit_I{I: int64(i)}}}})
+		flat.Items = append(flat.Items, &pb.FlatExpr{Expr: &pb.FlatExpr_Lit{Lit: &pb.FlatLit{Value: &pb.FlatLit_I{I: int64(i)}}}})
+	}
+	ib, _ := deterministic.Marshal(iface)
+	fb, _ := deterministic.Marshal(flat)
+	b.Run("interface", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			var l lean.ExprList
+			if err := l.Unmarshal(ib); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("flat", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			var l lean.FlatExprList
+			if err := l.Unmarshal(fb); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}
