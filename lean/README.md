@@ -1,7 +1,8 @@
 # protoc-gen-lean
 
 `protoc-gen-lean` writes plain Go structs for proto messages, with `Size`, `Marshal`,
-`MarshalAppend`, `Unmarshal` and `UnmarshalMerge` on the protobuf wire format. The generated code
+`MarshalAppend`, `Unmarshal` and `UnmarshalMerge` on the protobuf wire format, and `Clone` and
+`Equal`. The generated code
 imports only `github.com/panyam/protokit/rt`, which uses the standard library, so a binary that
 uses the lean structs links no `google.golang.org/protobuf`. Lean's bytes match protoc-gen-go's
 deterministic encoding, and either side reads the other's.
@@ -21,6 +22,26 @@ import geom "github.com/panyam/agni/gen/go/agni/v1/geom/lean" // was .../geom
 
 Generate every file a lean file imports, since a message from another package refers to that
 package's lean package.
+
+Lean writes no getters. Read fields directly: a value field is never nil, so `pin.Loc.X` is
+safe, but a pointer field can be, so check it before reading through it.
+
+## Converters
+
+With `leanpb=true`, lean also writes `P/leanpb`, with `XToLean` and `XFromLean` for each message
+`X`, converting between protoc-gen-go's types and lean's. Use them at the edges, where Connect
+or a client hands you protobuf messages. They copy, nil converts to nil, and unknown fields
+aren't carried. `leanpb` imports protobuf, so keep it out of code that should link none.
+
+## Speed
+
+From `lean/tests`' benchmarks, on an Apple M5 Pro:
+
+| | protoc-gen-go | lean |
+|---|---|---|
+| Unmarshal a polygon of 10,000 points | 1.51 ms, 1.90 MB, 20,038 allocs | 0.53 ms, 0.69 MB, 20 allocs |
+| Unmarshal 100 shapes of 100 points | 1.51 ms, 1.74 MB, 21,819 allocs | 0.49 ms, 0.42 MB, 910 allocs |
+| Marshal the 10,000-point polygon | 0.52 ms | 0.23 ms |
 
 ## Values and pointers
 
@@ -60,5 +81,5 @@ a rollout, set `keep_unknown` and ship it everywhere first, then add the field.
 ## Not yet
 
 - Oneofs and well-known types such as `Timestamp`. Generation fails with a message naming them.
-- `Clone`, `Equal`, the converters to and from protoc-gen-go types, and JSON.
+- JSON.
 - Lean doesn't check that strings are valid UTF-8, where protoc-gen-go does for proto3.
