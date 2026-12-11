@@ -19,6 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -45,7 +46,7 @@ func TestBrowserServicePanic(t *testing.T) {
 		dataBuilder := createMockTSDataBuilder()
 		
 		// Create filter criteria
-		criteria := &filters.FilterCriteria{}
+		criteria := &filter.Criteria{}
 		
 		// Create generation config
 		config := &GenerationConfig{
@@ -91,7 +92,7 @@ func TestBrowserServicePanicFixed(t *testing.T) {
 		}
 		
 		dataBuilder := createMockTSDataBuilder()
-		criteria := &filters.FilterCriteria{}
+		criteria := &filter.Criteria{}
 		config := &GenerationConfig{
 			JSStructure: "namespaced",
 			JSNamespace: "testApp", 

@@ -291,7 +291,7 @@ The plugin is organized into focused packages:
   - pkg/generators: Core generation logic (BaseGenerator, TSGenerator, GoGenerator)
   - pkg/builders: Template data building and file planning
   - pkg/renderers: Template rendering with proper imports
-  - pkg/filters: Service/method filtering and artifact collection
+  - pkg/filters: wasmjs's annotation rules on top of protokit/filter and protokit/catalog
   - pkg/core: Pure utility functions (name conversion, path calculation, proto analysis)
   - pkg/wasm: WASM runtime utilities (browser channel, helpers)
   - protos/protokit/wasmjs/v1: WASM annotation definitions

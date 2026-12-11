@@ -12,14 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package filters
+package catalog
 
 import (
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
-
-	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // MessageInfo represents metadata about a protobuf message for generation.
@@ -34,24 +32,10 @@ type MessageInfo struct {
 	Comment            string // Leading comment from proto
 }
 
-// MessageCollector provides logic for collecting and filtering protobuf messages.
-// This handles the complex logic of finding all messages across packages while
-// applying appropriate filtering criteria.
-type MessageCollector struct {
-	analyzer *core.ProtoAnalyzer
-}
-
-// NewMessageCollector creates a new message collector with the given analyzer.
-func NewMessageCollector(analyzer *core.ProtoAnalyzer) *MessageCollector {
-	return &MessageCollector{
-		analyzer: analyzer,
-	}
-}
-
-// CollectMessages collects all messages from the given files that meet the criteria.
+// Messages collects all messages from the given files that meet the opts.
 // This handles recursive collection of nested messages and applies filtering rules.
 // Returns CollectionResult with detailed statistics about what was found and collected.
-func (mc *MessageCollector) CollectMessages(files []*protogen.File, criteria *FilterCriteria) CollectionResult[MessageInfo] {
+func Messages(files []*protogen.File, opts Options) CollectionResult[MessageInfo] {
 	var messages []MessageInfo
 	totalFound := 0
 
@@ -61,16 +45,16 @@ func (mc *MessageCollector) CollectMessages(files []*protogen.File, criteria *Fi
 			totalFound++
 
 			// Apply map entry filtering
-			if criteria.ExcludeMapEntries && message.Desc.IsMapEntry() {
+			if opts.ExcludeMapEntries && message.Desc.IsMapEntry() {
 				continue // Skip synthetic map entry messages
 			}
 
-			messageInfo := mc.buildMessageInfo(message, file, false)
+			messageInfo := buildMessageInfo(message, file, false)
 			messages = append(messages, messageInfo)
 
 			// Collect nested messages if not excluded
-			if !criteria.ExcludeNestedMessages {
-				nestedMessages, nestedCount := mc.collectNestedMessages(message, file, criteria)
+			if !opts.ExcludeNestedMessages {
+				nestedMessages, nestedCount := collectNestedMessages(message, file, opts)
 				messages = append(messages, nestedMessages...)
 				totalFound += nestedCount
 			}
@@ -82,7 +66,7 @@ func (mc *MessageCollector) CollectMessages(files []*protogen.File, criteria *Fi
 
 // collectNestedMessages recursively collects nested message definitions.
 // Returns the collected messages and the total count (including filtered ones).
-func (mc *MessageCollector) collectNestedMessages(message *protogen.Message, file *protogen.File, criteria *FilterCriteria) ([]MessageInfo, int) {
+func collectNestedMessages(message *protogen.Message, file *protogen.File, opts Options) ([]MessageInfo, int) {
 	var nestedMessages []MessageInfo
 	totalCount := 0
 
@@ -90,16 +74,16 @@ func (mc *MessageCollector) collectNestedMessages(message *protogen.Message, fil
 		totalCount++
 
 		// Apply map entry filtering
-		if criteria.ExcludeMapEntries && nested.Desc.IsMapEntry() {
+		if opts.ExcludeMapEntries && nested.Desc.IsMapEntry() {
 			continue // Skip synthetic map entry messages
 		}
 
-		nestedInfo := mc.buildMessageInfo(nested, file, true)
+		nestedInfo := buildMessageInfo(nested, file, true)
 		nestedMessages = append(nestedMessages, nestedInfo)
 
 		// Recursively collect deeply nested messages
-		if !criteria.ExcludeNestedMessages {
-			deeplyNested, deepCount := mc.collectNestedMessages(nested, file, criteria)
+		if !opts.ExcludeNestedMessages {
+			deeplyNested, deepCount := collectNestedMessages(nested, file, opts)
 			nestedMessages = append(nestedMessages, deeplyNested...)
 			totalCount += deepCount
 		}
@@ -110,7 +94,7 @@ func (mc *MessageCollector) collectNestedMessages(message *protogen.Message, fil
 
 // buildMessageInfo constructs MessageInfo from a protogen.Message.
 // This extracts the essential metadata needed for filtering and generation decisions.
-func (mc *MessageCollector) buildMessageInfo(message *protogen.Message, file *protogen.File, isNested bool) MessageInfo {
+func buildMessageInfo(message *protogen.Message, file *protogen.File, isNested bool) MessageInfo {
 	messageName := string(message.Desc.Name())
 	packageName := string(file.Desc.Package())
 
@@ -129,13 +113,13 @@ func (mc *MessageCollector) buildMessageInfo(message *protogen.Message, file *pr
 	}
 }
 
-// HasAnyMessages checks if any messages would be collected with the given criteria.
+// HasMessages checks if any messages would be collected with the given opts.
 // This is useful for early termination when no messages would be generated.
-func (mc *MessageCollector) HasAnyMessages(files []*protogen.File, criteria *FilterCriteria) bool {
+func HasMessages(files []*protogen.File, opts Options) bool {
 	for _, file := range files {
 		for _, message := range file.Messages {
 			// Apply map entry filtering
-			if criteria.ExcludeMapEntries && message.Desc.IsMapEntry() {
+			if opts.ExcludeMapEntries && message.Desc.IsMapEntry() {
 				continue
 			}
 
@@ -146,9 +130,9 @@ func (mc *MessageCollector) HasAnyMessages(files []*protogen.File, criteria *Fil
 	return false
 }
 
-// CollectTopLevelMessages collects only top-level messages (no nesting).
+// TopLevelMessages collects only top-level messages (no nesting).
 // This is a specialized method for cases where nested messages should be ignored.
-func (mc *MessageCollector) CollectTopLevelMessages(files []*protogen.File, criteria *FilterCriteria) CollectionResult[MessageInfo] {
+func TopLevelMessages(files []*protogen.File, opts Options) CollectionResult[MessageInfo] {
 	var messages []MessageInfo
 	totalFound := 0
 
@@ -157,11 +141,11 @@ func (mc *MessageCollector) CollectTopLevelMessages(files []*protogen.File, crit
 			totalFound++
 
 			// Apply map entry filtering
-			if criteria.ExcludeMapEntries && message.Desc.IsMapEntry() {
+			if opts.ExcludeMapEntries && message.Desc.IsMapEntry() {
 				continue
 			}
 
-			messageInfo := mc.buildMessageInfo(message, file, false)
+			messageInfo := buildMessageInfo(message, file, false)
 			messages = append(messages, messageInfo)
 		}
 	}
@@ -169,9 +153,9 @@ func (mc *MessageCollector) CollectTopLevelMessages(files []*protogen.File, crit
 	return NewCollectionResult(messages, totalFound, len(files))
 }
 
-// CollectMessagesByPackage collects messages grouped by package name.
+// MessagesByPackage collects messages grouped by package name.
 // This is useful for generating package-specific TypeScript files.
-func (mc *MessageCollector) CollectMessagesByPackage(files []*protogen.File, criteria *FilterCriteria) map[string]CollectionResult[MessageInfo] {
+func MessagesByPackage(files []*protogen.File, opts Options) map[string]CollectionResult[MessageInfo] {
 	packageMessages := make(map[string]CollectionResult[MessageInfo])
 
 	// Group files by package
@@ -183,16 +167,16 @@ func (mc *MessageCollector) CollectMessagesByPackage(files []*protogen.File, cri
 
 	// Collect messages for each package
 	for packageName, pkgFiles := range packageFiles {
-		result := mc.CollectMessages(pkgFiles, criteria)
+		result := Messages(pkgFiles, opts)
 		packageMessages[packageName] = result
 	}
 
 	return packageMessages
 }
 
-// GetMessageNames extracts just the message names from a collection result.
+// MessageNames extracts just the message names from a collection result.
 // This is useful for template generation where only names are needed.
-func (mc *MessageCollector) GetMessageNames(result CollectionResult[MessageInfo]) []string {
+func MessageNames(result CollectionResult[MessageInfo]) []string {
 	var names []string
 	for _, msg := range result.Items {
 		names = append(names, msg.Name)
@@ -200,9 +184,9 @@ func (mc *MessageCollector) GetMessageNames(result CollectionResult[MessageInfo]
 	return names
 }
 
-// GetMessagesByFile groups messages by their source proto file.
+// MessagesByFile groups messages by their source proto file.
 // This is useful for generating file-specific imports and references.
-func (mc *MessageCollector) GetMessagesByFile(result CollectionResult[MessageInfo]) map[string][]MessageInfo {
+func MessagesByFile(result CollectionResult[MessageInfo]) map[string][]MessageInfo {
 	messagesByFile := make(map[string][]MessageInfo)
 
 	for _, msg := range result.Items {

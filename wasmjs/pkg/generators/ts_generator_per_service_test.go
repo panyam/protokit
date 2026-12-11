@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
-	"github.com/panyam/protokit/wasmjs/pkg/filters"
+	"github.com/panyam/protokit/filter"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -193,7 +193,7 @@ func TestTSDataBuilder_BuildServiceClientData_InterfaceTest(t *testing.T) {
 
 	dataBuilder := &builders.TSDataBuilder{}
 	config := &builders.GenerationConfig{}
-	criteria := &filters.FilterCriteria{}
+	criteria := &filter.Criteria{}
 
 	// Test that the method signature compiles (it will likely fail due to nil dependencies, but that's OK)
 	_, err := dataBuilder.BuildServiceClientData(packageInfo, testService, criteria, config)

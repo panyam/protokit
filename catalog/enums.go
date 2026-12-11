@@ -12,14 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package filters
+package catalog
 
 import (
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
-
-	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
 // EnumValueInfo represents metadata about a protobuf enum value.
@@ -40,24 +38,10 @@ type EnumInfo struct {
 	Comment            string          // Leading comment from proto
 }
 
-// EnumCollector provides logic for collecting and filtering protobuf enums.
-// This handles the complex logic of finding all enums across packages while
-// applying appropriate filtering criteria.
-type EnumCollector struct {
-	analyzer *core.ProtoAnalyzer
-}
-
-// NewEnumCollector creates a new enum collector with the given analyzer.
-func NewEnumCollector(analyzer *core.ProtoAnalyzer) *EnumCollector {
-	return &EnumCollector{
-		analyzer: analyzer,
-	}
-}
-
-// CollectEnums collects all enums from the given files that meet the criteria.
+// Enums collects all enums from the given files that meet the opts.
 // This handles recursive collection of nested enums and applies filtering rules.
 // Returns CollectionResult with detailed statistics about what was found and collected.
-func (ec *EnumCollector) CollectEnums(files []*protogen.File, criteria *FilterCriteria) CollectionResult[EnumInfo] {
+func Enums(files []*protogen.File, opts Options) CollectionResult[EnumInfo] {
 	var enums []EnumInfo
 	totalFound := 0
 
@@ -65,14 +49,14 @@ func (ec *EnumCollector) CollectEnums(files []*protogen.File, criteria *FilterCr
 		// Collect top-level enums
 		for _, enum := range file.Enums {
 			totalFound++
-			enumInfo := ec.buildEnumInfo(enum, file, false)
+			enumInfo := buildEnumInfo(enum, file, false)
 			enums = append(enums, enumInfo)
 		}
 
 		// Collect nested enums from messages if not excluded
-		if !criteria.ExcludeNestedEnums {
+		if !opts.ExcludeNestedEnums {
 			for _, message := range file.Messages {
-				nestedEnums, nestedCount := ec.collectNestedEnums(message, file, criteria)
+				nestedEnums, nestedCount := collectNestedEnums(message, file, opts)
 				enums = append(enums, nestedEnums...)
 				totalFound += nestedCount
 			}
@@ -84,26 +68,26 @@ func (ec *EnumCollector) CollectEnums(files []*protogen.File, criteria *FilterCr
 
 // collectNestedEnums recursively collects nested enum definitions from messages.
 // Returns the collected enums and the total count (including any that were filtered).
-func (ec *EnumCollector) collectNestedEnums(message *protogen.Message, file *protogen.File, criteria *FilterCriteria) ([]EnumInfo, int) {
+func collectNestedEnums(message *protogen.Message, file *protogen.File, opts Options) ([]EnumInfo, int) {
 	var nestedEnums []EnumInfo
 	totalCount := 0
 
 	// Collect enums directly nested in this message
 	for _, enum := range message.Enums {
 		totalCount++
-		enumInfo := ec.buildEnumInfo(enum, file, true)
+		enumInfo := buildEnumInfo(enum, file, true)
 		nestedEnums = append(nestedEnums, enumInfo)
 	}
 
 	// Recursively collect enums from nested messages
-	if !criteria.ExcludeNestedEnums {
+	if !opts.ExcludeNestedEnums {
 		for _, nested := range message.Messages {
 			// Skip map entry messages
-			if criteria.ExcludeMapEntries && nested.Desc.IsMapEntry() {
+			if opts.ExcludeMapEntries && nested.Desc.IsMapEntry() {
 				continue
 			}
 
-			deeplyNestedEnums, deepCount := ec.collectNestedEnums(nested, file, criteria)
+			deeplyNestedEnums, deepCount := collectNestedEnums(nested, file, opts)
 			nestedEnums = append(nestedEnums, deeplyNestedEnums...)
 			totalCount += deepCount
 		}
@@ -114,7 +98,7 @@ func (ec *EnumCollector) collectNestedEnums(message *protogen.Message, file *pro
 
 // buildEnumInfo constructs EnumInfo from a protogen.Enum.
 // This extracts essential metadata needed for filtering and generation decisions.
-func (ec *EnumCollector) buildEnumInfo(enum *protogen.Enum, file *protogen.File, isNested bool) EnumInfo {
+func buildEnumInfo(enum *protogen.Enum, file *protogen.File, isNested bool) EnumInfo {
 	enumName := string(enum.Desc.Name())
 	packageName := string(file.Desc.Package())
 
@@ -143,9 +127,9 @@ func (ec *EnumCollector) buildEnumInfo(enum *protogen.Enum, file *protogen.File,
 	}
 }
 
-// HasAnyEnums checks if any enums would be collected with the given criteria.
+// HasEnums checks if any enums would be collected with the given opts.
 // This is useful for early termination when no enums would be generated.
-func (ec *EnumCollector) HasAnyEnums(files []*protogen.File, criteria *FilterCriteria) bool {
+func HasEnums(files []*protogen.File, opts Options) bool {
 	for _, file := range files {
 		// Check top-level enums
 		if len(file.Enums) > 0 {
@@ -153,9 +137,9 @@ func (ec *EnumCollector) HasAnyEnums(files []*protogen.File, criteria *FilterCri
 		}
 
 		// Check nested enums if not excluded
-		if !criteria.ExcludeNestedEnums {
+		if !opts.ExcludeNestedEnums {
 			for _, message := range file.Messages {
-				if ec.hasNestedEnums(message) {
+				if hasNestedEnums(message) {
 					return true
 				}
 			}
@@ -165,7 +149,7 @@ func (ec *EnumCollector) HasAnyEnums(files []*protogen.File, criteria *FilterCri
 }
 
 // hasNestedEnums recursively checks if a message contains any nested enums.
-func (ec *EnumCollector) hasNestedEnums(message *protogen.Message) bool {
+func hasNestedEnums(message *protogen.Message) bool {
 	// Check direct nested enums
 	if len(message.Enums) > 0 {
 		return true
@@ -173,7 +157,7 @@ func (ec *EnumCollector) hasNestedEnums(message *protogen.Message) bool {
 
 	// Check nested messages recursively
 	for _, nested := range message.Messages {
-		if ec.hasNestedEnums(nested) {
+		if hasNestedEnums(nested) {
 			return true
 		}
 	}
@@ -181,16 +165,16 @@ func (ec *EnumCollector) hasNestedEnums(message *protogen.Message) bool {
 	return false
 }
 
-// CollectTopLevelEnums collects only top-level enums (no nesting).
+// TopLevelEnums collects only top-level enums (no nesting).
 // This is a specialized method for cases where nested enums should be ignored.
-func (ec *EnumCollector) CollectTopLevelEnums(files []*protogen.File, criteria *FilterCriteria) CollectionResult[EnumInfo] {
+func TopLevelEnums(files []*protogen.File, opts Options) CollectionResult[EnumInfo] {
 	var enums []EnumInfo
 	totalFound := 0
 
 	for _, file := range files {
 		for _, enum := range file.Enums {
 			totalFound++
-			enumInfo := ec.buildEnumInfo(enum, file, false)
+			enumInfo := buildEnumInfo(enum, file, false)
 			enums = append(enums, enumInfo)
 		}
 	}
@@ -198,9 +182,9 @@ func (ec *EnumCollector) CollectTopLevelEnums(files []*protogen.File, criteria *
 	return NewCollectionResult(enums, totalFound, len(files))
 }
 
-// CollectEnumsByPackage collects enums grouped by package name.
+// EnumsByPackage collects enums grouped by package name.
 // This is useful for generating package-specific TypeScript files.
-func (ec *EnumCollector) CollectEnumsByPackage(files []*protogen.File, criteria *FilterCriteria) map[string]CollectionResult[EnumInfo] {
+func EnumsByPackage(files []*protogen.File, opts Options) map[string]CollectionResult[EnumInfo] {
 	packageEnums := make(map[string]CollectionResult[EnumInfo])
 
 	// Group files by package
@@ -212,16 +196,16 @@ func (ec *EnumCollector) CollectEnumsByPackage(files []*protogen.File, criteria 
 
 	// Collect enums for each package
 	for packageName, pkgFiles := range packageFiles {
-		result := ec.CollectEnums(pkgFiles, criteria)
+		result := Enums(pkgFiles, opts)
 		packageEnums[packageName] = result
 	}
 
 	return packageEnums
 }
 
-// GetEnumNames extracts just the enum names from a collection result.
+// EnumNames extracts just the enum names from a collection result.
 // This is useful for template generation where only names are needed.
-func (ec *EnumCollector) GetEnumNames(result CollectionResult[EnumInfo]) []string {
+func EnumNames(result CollectionResult[EnumInfo]) []string {
 	var names []string
 	for _, enum := range result.Items {
 		names = append(names, enum.Name)
@@ -229,9 +213,9 @@ func (ec *EnumCollector) GetEnumNames(result CollectionResult[EnumInfo]) []strin
 	return names
 }
 
-// GetEnumsByFile groups enums by their source proto file.
+// EnumsByFile groups enums by their source proto file.
 // This is useful for generating file-specific imports and references.
-func (ec *EnumCollector) GetEnumsByFile(result CollectionResult[EnumInfo]) map[string][]EnumInfo {
+func EnumsByFile(result CollectionResult[EnumInfo]) map[string][]EnumInfo {
 	enumsByFile := make(map[string][]EnumInfo)
 
 	for _, enum := range result.Items {
@@ -241,9 +225,9 @@ func (ec *EnumCollector) GetEnumsByFile(result CollectionResult[EnumInfo]) map[s
 	return enumsByFile
 }
 
-// GetEnumValues extracts all enum values from a collection result.
+// EnumValues extracts all enum values from a collection result.
 // This is useful for validation and code generation that needs all possible values.
-func (ec *EnumCollector) GetEnumValues(result CollectionResult[EnumInfo]) map[string][]EnumValueInfo {
+func EnumValues(result CollectionResult[EnumInfo]) map[string][]EnumValueInfo {
 	enumValues := make(map[string][]EnumValueInfo)
 
 	for _, enum := range result.Items {

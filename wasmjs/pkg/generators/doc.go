@@ -44,7 +44,7 @@ BaseGenerator
 
 The foundation component providing artifact collection for all generators.
 It embeds core utilities (ProtoAnalyzer, PathCalculator, NameConverter) and
-filter layers (PackageFilter, ServiceFilter, MethodFilter, collectors).
+filter layers (protokit/filter, ServiceFilter, MethodFilter, protokit/catalog).
 
 Both TSGenerator and GoGenerator embed BaseGenerator to access the complete
 artifact catalog.
@@ -104,7 +104,7 @@ Creating a generator:
 	        }
 
 	        // Create filter criteria
-	        filterCriteria := &filters.FilterCriteria{
+	        filterCriteria := &filter.Criteria{
 	            // Configure service/method filtering
 	        }
 
@@ -184,7 +184,7 @@ Generators accept GenerationConfig with these key options:
 
 # Filtering
 
-Generators use FilterCriteria to control what gets generated:
+Generators use filter.Criteria to control what gets generated:
 
   - Services: Specific services to include/exclude
   - Methods: Glob patterns for method inclusion/exclusion

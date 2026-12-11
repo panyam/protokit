@@ -28,8 +28,6 @@ func TestExtractPackageFromTypeName(t *testing.T) {
 	nameConv := core.NewNameConverter()
 	serviceFilter := filters.NewServiceFilter(analyzer)
 	methodFilter := filters.NewMethodFilter(analyzer)
-	msgCollector := filters.NewMessageCollector(analyzer)
-	enumCollector := filters.NewEnumCollector(analyzer)
 
 	builder := NewTSDataBuilder(
 		analyzer,
@@ -37,8 +35,6 @@ func TestExtractPackageFromTypeName(t *testing.T) {
 		nameConv,
 		serviceFilter,
 		methodFilter,
-		msgCollector,
-		enumCollector,
 	)
 
 	tests := []struct {
@@ -91,8 +87,6 @@ func TestExtractTypeNameFromFullyQualified(t *testing.T) {
 	nameConv := core.NewNameConverter()
 	serviceFilter := filters.NewServiceFilter(analyzer)
 	methodFilter := filters.NewMethodFilter(analyzer)
-	msgCollector := filters.NewMessageCollector(analyzer)
-	enumCollector := filters.NewEnumCollector(analyzer)
 
 	builder := NewTSDataBuilder(
 		analyzer,
@@ -100,8 +94,6 @@ func TestExtractTypeNameFromFullyQualified(t *testing.T) {
 		nameConv,
 		serviceFilter,
 		methodFilter,
-		msgCollector,
-		enumCollector,
 	)
 
 	tests := []struct {
@@ -149,8 +141,6 @@ func TestCalculateCrossPackageImportPath(t *testing.T) {
 	nameConv := core.NewNameConverter()
 	serviceFilter := filters.NewServiceFilter(analyzer)
 	methodFilter := filters.NewMethodFilter(analyzer)
-	msgCollector := filters.NewMessageCollector(analyzer)
-	enumCollector := filters.NewEnumCollector(analyzer)
 
 	builder := NewTSDataBuilder(
 		analyzer,
@@ -158,8 +148,6 @@ func TestCalculateCrossPackageImportPath(t *testing.T) {
 		nameConv,
 		serviceFilter,
 		methodFilter,
-		msgCollector,
-		enumCollector,
 	)
 
 	tests := []struct {

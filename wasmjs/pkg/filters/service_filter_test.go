@@ -17,6 +17,8 @@ package filters
 import (
 	"testing"
 
+	"github.com/panyam/protokit/filter"
+
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -39,20 +41,20 @@ func TestNewServiceFilter(t *testing.T) {
 // These helpers ensure consistent result formatting across filtering operations.
 func TestServiceFilterResult_Creation(t *testing.T) {
 	tests := []struct {
-		name        string              // Test case description
-		factoryFunc func() FilterResult // Factory function to test
-		expectIncl  bool                // Expected Include value
-		reason      string              // Why this test is important
+		name        string               // Test case description
+		factoryFunc func() filter.Result // Factory function to test
+		expectIncl  bool                 // Expected Include value
+		reason      string               // Why this test is important
 	}{
 		{
 			name:        "included result",
-			factoryFunc: func() FilterResult { return Included("test reason") },
+			factoryFunc: func() filter.Result { return filter.Included("test reason") },
 			expectIncl:  true,
 			reason:      "Included() should create result with Include=true",
 		},
 		{
 			name:        "excluded result",
-			factoryFunc: func() FilterResult { return Excluded("test reason") },
+			factoryFunc: func() filter.Result { return filter.Excluded("test reason") },
 			expectIncl:  false,
 			reason:      "Excluded() should create result with Include=false",
 		},

@@ -22,8 +22,8 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
-	"github.com/panyam/protokit/wasmjs/pkg/filters"
 	"github.com/panyam/protokit/wasmjs/pkg/renderers"
 )
 
@@ -51,8 +51,6 @@ func NewGoGenerator(plugin *protogen.Plugin) *GoGenerator {
 		baseGenerator.nameConv,
 		baseGenerator.serviceFilter,
 		baseGenerator.methodFilter,
-		baseGenerator.msgCollector,
-		baseGenerator.enumCollector,
 	)
 	renderer := renderers.NewGoRenderer()
 
@@ -65,14 +63,14 @@ func NewGoGenerator(plugin *protogen.Plugin) *GoGenerator {
 
 // Generate performs the complete Go WASM generation process.
 // This is the main entry point that coordinates all layers to produce Go artifacts.
-func (gg *GoGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filters.FilterCriteria) error {
+func (gg *GoGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filter.Criteria) error {
 	// Phase 1: Filter packages
 	log.Printf("Starting package filtering from %d input files", len(gg.plugin.Files))
 	for i, file := range gg.plugin.Files {
 		log.Printf("File %d: %s, Generate=%v, Package=%s, Services=%d",
 			i, file.Desc.Path(), file.Generate, file.Desc.Package(), len(file.Services))
 	}
-	packageFiles, stats := gg.packageFilter.FilterPackages(gg.plugin.Files, filterCriteria)
+	packageFiles, stats := filter.Packages(gg.plugin.Files, filterCriteria)
 
 	log.Printf("Package filtering result: %d packages, stats: %s", len(packageFiles), stats.Summary())
 	if len(packageFiles) == 0 {

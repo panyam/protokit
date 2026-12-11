@@ -23,7 +23,8 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
-	"github.com/panyam/protokit/wasmjs/pkg/filters"
+	"github.com/panyam/protokit/catalog"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/renderers"
 )
 
@@ -50,7 +51,7 @@ type FactoryArtifact struct {
 
 	// ImportedMessages contains all messages imported from files in the same package.
 	// These are the messages that will be included in the generated factory.
-	ImportedMessages []filters.MessageInfo
+	ImportedMessages []catalog.MessageInfo
 }
 
 // NewTSGenerator creates a new TypeScript generator with all necessary dependencies.
@@ -66,8 +67,6 @@ func NewTSGenerator(plugin *protogen.Plugin) *TSGenerator {
 		baseGenerator.nameConv, 
 		baseGenerator.serviceFilter, 
 		baseGenerator.methodFilter, 
-		baseGenerator.msgCollector, 
-		baseGenerator.enumCollector,
 	)
 	renderer := renderers.NewTSRenderer()
 
@@ -80,7 +79,7 @@ func NewTSGenerator(plugin *protogen.Plugin) *TSGenerator {
 
 // Generate performs the complete TypeScript generation process.
 // This uses BaseGenerator to collect all artifacts first, then maps them to files.
-func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filters.FilterCriteria) error {
+func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteria *filter.Criteria) error {
 	// Phase 1: Collect all artifacts from all packages
 	catalog, err := tg.CollectAllArtifacts(config, filterCriteria)
 	if err != nil {
@@ -166,8 +165,8 @@ func (tg *TSGenerator) collectFactoryArtifacts(catalog *ArtifactCatalog) ([]Fact
 
 // collectImportedMessages collects all messages from imported files that belong to the same package.
 // Only messages from the factory file's package are included.
-func (tg *TSGenerator) collectImportedMessages(factoryFile *protogen.File, targetPackage string) []filters.MessageInfo {
-	var messages []filters.MessageInfo
+func (tg *TSGenerator) collectImportedMessages(factoryFile *protogen.File, targetPackage string) []catalog.MessageInfo {
+	var messages []catalog.MessageInfo
 
 	// Get the factory file's package name
 	factoryPackage := string(factoryFile.Desc.Package())
@@ -211,7 +210,7 @@ func (tg *TSGenerator) collectImportedMessages(factoryFile *protogen.File, targe
 		for _, message := range importedProtoFile.Messages {
 			// Use buildMessageInfo to convert protogen.Message to MessageInfo
 			// This is a private method, so we need to rebuild the MessageInfo ourselves
-			msgInfo := filters.MessageInfo{
+			msgInfo := catalog.MessageInfo{
 				Name:               string(message.Desc.Name()),
 				PackageName:        string(message.Desc.ParentFile().Package()),
 				FullyQualifiedName: string(message.Desc.FullName()),
@@ -399,7 +398,7 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	fileSet *builders.GeneratedFileSet,
 	catalog *ArtifactCatalog,
 	config *builders.GenerationConfig,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 ) error {
 	// Render service client files
 	serviceClientFiles := fileSet.GetFilesByType("service_client")
@@ -666,7 +665,7 @@ func (tg *TSGenerator) buildBundleDataFromCatalog(catalog *ArtifactCatalog, conf
 // This is the new approach where the generator controls all file creation and naming.
 func (tg *TSGenerator) generatePackageFiles(
 	packageInfo *builders.PackageInfo,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *builders.GenerationConfig,
 ) error {
 
@@ -702,7 +701,7 @@ func (tg *TSGenerator) generatePackageFiles(
 // This method decides what TypeScript files to generate and where to put them.
 func (tg *TSGenerator) planTSFiles(
 	packageInfo *builders.PackageInfo,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *builders.GenerationConfig,
 ) *builders.FilePlan {
 
@@ -842,7 +841,7 @@ func (tg *TSGenerator) planTSFiles(
 func (tg *TSGenerator) renderFilesFromPlan(
 	fileSet *builders.GeneratedFileSet,
 	packageInfo *builders.PackageInfo,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *builders.GenerationConfig,
 ) error {
 
@@ -973,8 +972,8 @@ func (tg *TSGenerator) renderFilesFromPlan(
 }
 
 // hasTypesToGenerate checks if a package has messages or enums that need TypeScript types.
-func (tg *TSGenerator) hasTypesToGenerate(files []*protogen.File, criteria *filters.FilterCriteria) bool {
-	return tg.msgCollector.HasAnyMessages(files, criteria) || tg.enumCollector.HasAnyEnums(files, criteria)
+func (tg *TSGenerator) hasTypesToGenerate(files []*protogen.File, criteria *filter.Criteria) bool {
+	return catalog.HasMessages(files, criteria.Options) || catalog.HasEnums(files, criteria.Options)
 }
 
 // File naming calculation methods - Generator controls all file naming decisions

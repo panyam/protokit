@@ -21,6 +21,7 @@ import (
 
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -66,8 +67,6 @@ type GoDataBuilder struct {
 	nameConv      *core.NameConverter
 	serviceFilter *filters.ServiceFilter
 	methodFilter  *filters.MethodFilter
-	msgCollector  *filters.MessageCollector
-	enumCollector *filters.EnumCollector
 }
 
 // NewGoDataBuilder creates a new Go data builder with all necessary dependencies.
@@ -77,8 +76,6 @@ func NewGoDataBuilder(
 	nameConv *core.NameConverter,
 	serviceFilter *filters.ServiceFilter,
 	methodFilter *filters.MethodFilter,
-	msgCollector *filters.MessageCollector,
-	enumCollector *filters.EnumCollector,
 ) *GoDataBuilder {
 	return &GoDataBuilder{
 		analyzer:      analyzer,
@@ -86,8 +83,6 @@ func NewGoDataBuilder(
 		nameConv:      nameConv,
 		serviceFilter: serviceFilter,
 		methodFilter:  methodFilter,
-		msgCollector:  msgCollector,
-		enumCollector: enumCollector,
 	}
 }
 
@@ -96,7 +91,7 @@ func NewGoDataBuilder(
 func (gb *GoDataBuilder) BuildTemplateData(
 	packageInfo *PackageInfo,
 	allBrowserServices []*protogen.Service,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*GoTemplateData, error) {
 
@@ -160,7 +155,7 @@ func (gb *GoDataBuilder) BuildTemplateData(
 // Messages are always generated regardless of service presence.
 func (gb *GoDataBuilder) collectMessages(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) []MessageInfo {
 	var messages []MessageInfo
@@ -194,7 +189,7 @@ func (gb *GoDataBuilder) collectMessages(
 // Enums are always generated regardless of service presence.
 func (gb *GoDataBuilder) collectEnums(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) []EnumInfo {
 	var enums []EnumInfo
@@ -228,7 +223,7 @@ func (gb *GoDataBuilder) collectEnums(
 // These services are implemented in Go and exposed to JavaScript via WASM.
 func (gb *GoDataBuilder) buildServiceImplementations(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) ([]ServiceData, error) {
 
@@ -261,7 +256,7 @@ func (gb *GoDataBuilder) buildServiceImplementations(
 // These services are implemented in JavaScript and called from WASM via clients.
 func (gb *GoDataBuilder) buildBrowserClients(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) ([]ServiceData, error) {
 
@@ -297,7 +292,7 @@ func (gb *GoDataBuilder) buildServiceData(
 	service *protogen.Service,
 	file *protogen.File,
 	serviceResult filters.ServiceFilterResult,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) (*ServiceData, error) {
 

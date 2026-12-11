@@ -12,16 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package filters
+package filter
 
 import (
 	"testing"
 )
 
-// TestNewFilterCriteria tests the creation of filter criteria with default values.
+// TestNewCriteria tests the creation of filter criteria with default values.
 // This ensures sensible defaults that maintain backward compatibility with existing generator behavior.
-func TestNewFilterCriteria(t *testing.T) {
-	criteria := NewFilterCriteria()
+func TestNewCriteria(t *testing.T) {
+	criteria := NewCriteria()
 
 	// Test default values match current generator behavior
 	if criteria.ServicesSet == nil {
@@ -45,8 +45,8 @@ func TestNewFilterCriteria(t *testing.T) {
 	}
 
 	// Test defaults that ensure proper filtering behavior
-	if !criteria.ExcludeAnnotationPackages {
-		t.Error("ExcludeAnnotationPackages should be true by default (skip wasmjs.v1)")
+	if len(criteria.ExcludePackages) != 1 || criteria.ExcludePackages[0] != "google.protobuf" {
+		t.Errorf("ExcludePackages should default to google.protobuf, got %v", criteria.ExcludePackages)
 	}
 
 	if !criteria.ExcludeEmptyPackages {
@@ -66,9 +66,9 @@ func TestNewFilterCriteria(t *testing.T) {
 	}
 }
 
-// TestFilterCriteria_HasServiceFilter tests detection of service filtering configuration.
+// TestCriteria_HasServiceFilter tests detection of service filtering configuration.
 // This is important for determining whether to apply service-specific filtering logic.
-func TestFilterCriteria_HasServiceFilter(t *testing.T) {
+func TestCriteria_HasServiceFilter(t *testing.T) {
 	tests := []struct {
 		name        string          // Test case description
 		servicesSet map[string]bool // Services configuration
@@ -97,7 +97,7 @@ func TestFilterCriteria_HasServiceFilter(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			criteria := NewFilterCriteria()
+			criteria := NewCriteria()
 			criteria.ServicesSet = tt.servicesSet
 
 			result := criteria.HasServiceFilter()
@@ -109,9 +109,9 @@ func TestFilterCriteria_HasServiceFilter(t *testing.T) {
 	}
 }
 
-// TestFilterCriteria_GetMethodRename tests method rename functionality.
+// TestCriteria_GetMethodRename tests method rename functionality.
 // This ensures custom method names are applied correctly during generation.
-func TestFilterCriteria_GetMethodRename(t *testing.T) {
+func TestCriteria_GetMethodRename(t *testing.T) {
 	tests := []struct {
 		name         string            // Test case description
 		renames      map[string]string // Method renames configuration
@@ -151,21 +151,21 @@ func TestFilterCriteria_GetMethodRename(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			criteria := NewFilterCriteria()
+			criteria := NewCriteria()
 			criteria.MethodRenames = tt.renames
 
-			result := criteria.GetMethodRename(tt.methodName)
+			result := criteria.MethodRename(tt.methodName)
 			if result != tt.expectedName {
-				t.Errorf("GetMethodRename(%s) = %s, want %s\nReason: %s",
+				t.Errorf("MethodRename(%s) = %s, want %s\nReason: %s",
 					tt.methodName, result, tt.expectedName, tt.reason)
 			}
 		})
 	}
 }
 
-// TestParseFromConfig tests parsing filter criteria from string configuration.
+// TestParse tests parsing filter criteria from string configuration.
 // This ensures the bridge between existing config system and new filter layer works correctly.
-func TestParseFromConfig(t *testing.T) {
+func TestParse(t *testing.T) {
 	tests := []struct {
 		name             string            // Test case description
 		servicesStr      string            // Services configuration string
@@ -236,17 +236,17 @@ func TestParseFromConfig(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			criteria, err := ParseFromConfig(tt.servicesStr, tt.methodIncludeStr, tt.methodExcludeStr, tt.methodRenameStr)
+			criteria, err := Parse(Flags{Services: tt.servicesStr, MethodInclude: tt.methodIncludeStr, MethodExclude: tt.methodExcludeStr, MethodRename: tt.methodRenameStr})
 
 			if tt.expectError {
 				if err == nil {
-					t.Errorf("ParseFromConfig() expected error but got none\nReason: %s", tt.reason)
+					t.Errorf("Parse() expected error but got none\nReason: %s", tt.reason)
 				}
 				return
 			}
 
 			if err != nil {
-				t.Errorf("ParseFromConfig() unexpected error: %v\nReason: %s", err, tt.reason)
+				t.Errorf("Parse() unexpected error: %v\nReason: %s", err, tt.reason)
 				return
 			}
 
@@ -293,15 +293,15 @@ func TestParseFromConfig(t *testing.T) {
 	}
 }
 
-// TestServiceFilterCriteria tests the service-specific criteria factory.
+// TestServiceCriteria tests the service-specific criteria factory.
 // This ensures the specialized factory creates correct criteria for service filtering only.
-func TestServiceFilterCriteria(t *testing.T) {
+func TestServiceCriteria(t *testing.T) {
 	servicesSet := map[string]bool{
 		"UserService":    true,
 		"LibraryService": true,
 	}
 
-	criteria := ServiceFilterCriteria(servicesSet)
+	criteria := ServiceCriteria(servicesSet)
 
 	// Should have the provided services set
 	if len(criteria.ServicesSet) != len(servicesSet) {
@@ -324,14 +324,14 @@ func TestServiceFilterCriteria(t *testing.T) {
 	}
 }
 
-// TestMethodFilterCriteria tests the method-specific criteria factory.
+// TestMethodCriteria tests the method-specific criteria factory.
 // This ensures the specialized factory creates correct criteria for method filtering only.
-func TestMethodFilterCriteria(t *testing.T) {
+func TestMethodCriteria(t *testing.T) {
 	includes := []string{"Get*", "Find*"}
 	excludes := []string{"*Internal", "*Debug"}
 	renames := map[string]string{"FindBooks": "searchBooks"}
 
-	criteria := MethodFilterCriteria(includes, excludes, renames)
+	criteria := MethodCriteria(includes, excludes, renames)
 
 	// Should have the provided method filters
 	if len(criteria.MethodIncludes) != len(includes) {

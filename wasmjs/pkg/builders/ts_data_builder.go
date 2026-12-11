@@ -26,6 +26,8 @@ import (
 
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/catalog"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -160,8 +162,6 @@ type TSDataBuilder struct {
 	nameConv         *core.NameConverter
 	serviceFilter    *filters.ServiceFilter
 	methodFilter     *filters.MethodFilter
-	messageCollector *filters.MessageCollector
-	enumCollector    *filters.EnumCollector
 	wellKnownMapper  *core.WellKnownTypesMapper
 }
 
@@ -172,8 +172,6 @@ func NewTSDataBuilder(
 	nameConv *core.NameConverter,
 	serviceFilter *filters.ServiceFilter,
 	methodFilter *filters.MethodFilter,
-	messageCollector *filters.MessageCollector,
-	enumCollector *filters.EnumCollector,
 ) *TSDataBuilder {
 	return &TSDataBuilder{
 		analyzer:         analyzer,
@@ -181,8 +179,6 @@ func NewTSDataBuilder(
 		nameConv:         nameConv,
 		serviceFilter:    serviceFilter,
 		methodFilter:     methodFilter,
-		messageCollector: messageCollector,
-		enumCollector:    enumCollector,
 		wellKnownMapper:  core.NewWellKnownTypesMapper(),
 	}
 }
@@ -192,7 +188,7 @@ func NewTSDataBuilder(
 func (tb *TSDataBuilder) BuildServiceClientData(
 	packageInfo *PackageInfo,
 	service *protogen.Service,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 	
@@ -254,7 +250,7 @@ func (tb *TSDataBuilder) BuildServiceClientData(
 func (tb *TSDataBuilder) collectServiceTypeImportGroups(
 	service *protogen.Service,
 	serviceFile *protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 ) []TSImportGroup {
 	// Map from import path to set of types
 	importMap := make(map[string]map[string]bool)
@@ -386,7 +382,7 @@ func (tb *TSDataBuilder) collectServiceTypeImports(services []ServiceData) []str
 // This builds the data needed for generating TypeScript client classes that call WASM.
 func (tb *TSDataBuilder) BuildClientData(
     packageInfo *PackageInfo,
-    criteria *filters.FilterCriteria,
+    criteria *filter.Criteria,
     config *GenerationConfig,
 ) (*TSTemplateData, error) {
 
@@ -449,15 +445,15 @@ func (tb *TSDataBuilder) BuildClientData(
 // This builds the data needed for generating TypeScript interfaces, classes, and enums.
 func (tb *TSDataBuilder) BuildTypeData(
 	packageInfo *PackageInfo,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 
 	// Collect messages
-	messageResult := tb.messageCollector.CollectMessages(packageInfo.Files, criteria)
+	messageResult := catalog.Messages(packageInfo.Files, criteria.Options)
 
 	// Collect enums
-	enumResult := tb.enumCollector.CollectEnums(packageInfo.Files, criteria)
+	enumResult := catalog.Enums(packageInfo.Files, criteria.Options)
 
 	// Skip if no content
 	if len(messageResult.Items) == 0 && len(enumResult.Items) == 0 {
@@ -563,7 +559,7 @@ func (tb *TSDataBuilder) BuildPackageSchemaData(
 // buildClientServices filters and builds services for TypeScript client generation.
 func (tb *TSDataBuilder) buildClientServices(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) ([]ServiceData, error) {
 
@@ -597,7 +593,7 @@ func (tb *TSDataBuilder) buildServiceDataForTS(
 	service *protogen.Service,
 	file *protogen.File,
 	serviceResult filters.ServiceFilterResult,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) (*ServiceData, error) {
 
@@ -856,7 +852,7 @@ func (tb *TSDataBuilder) getPrimarySourcePath(files []*protogen.File) string {
 }
 
 // transformMessages converts basic MessageInfo to TypeScript-enriched structures.
-func (tb *TSDataBuilder) transformMessages(messages []filters.MessageInfo, protoFiles []*protogen.File) []TSMessageInfo {
+func (tb *TSDataBuilder) transformMessages(messages []catalog.MessageInfo, protoFiles []*protogen.File) []TSMessageInfo {
 	result := make([]TSMessageInfo, 0, len(messages))
 
 	// Create a map for quick lookup of protogen.Message by fully qualified name
@@ -1098,7 +1094,7 @@ func (tb *TSDataBuilder) protoKindToTSType(kind protoreflect.Kind) string {
 }
 
 // transformEnums converts basic EnumInfo to TypeScript-enriched structures.
-func (tb *TSDataBuilder) transformEnums(enums []filters.EnumInfo) []TSEnumInfo {
+func (tb *TSDataBuilder) transformEnums(enums []catalog.EnumInfo) []TSEnumInfo {
 	result := make([]TSEnumInfo, 0, len(enums))
 
 	for _, enum := range enums {
@@ -1118,7 +1114,7 @@ func (tb *TSDataBuilder) transformEnums(enums []filters.EnumInfo) []TSEnumInfo {
 }
 
 // transformEnumValues converts enum values to TypeScript format.
-func (tb *TSDataBuilder) transformEnumValues(values []filters.EnumValueInfo) []TSEnumValue {
+func (tb *TSDataBuilder) transformEnumValues(values []catalog.EnumValueInfo) []TSEnumValue {
 	result := make([]TSEnumValue, 0, len(values))
 
 	for _, val := range values {
@@ -1140,7 +1136,7 @@ func (tb *TSDataBuilder) transformEnumValues(values []filters.EnumValueInfo) []T
 func (tb *TSDataBuilder) BuildFactoryData(
 	factoryFile *protogen.File,
 	packageInfo *PackageInfo,
-	importedMessages []filters.MessageInfo,
+	importedMessages []catalog.MessageInfo,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 	// Transform imported messages to TypeScript structures

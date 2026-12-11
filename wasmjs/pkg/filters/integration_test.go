@@ -15,8 +15,10 @@
 package filters
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -26,14 +28,11 @@ import (
 func TestFilterLayer_Integration(t *testing.T) {
 	// Create filter layer components
 	analyzer := core.NewProtoAnalyzer()
-	messageCollector := NewMessageCollector(analyzer)
-	enumCollector := NewEnumCollector(analyzer)
-	packageFilter := NewPackageFilter(analyzer, messageCollector, enumCollector)
 	serviceFilter := NewServiceFilter(analyzer)
 	methodFilter := NewMethodFilter(analyzer)
 
 	// Test component initialization
-	if packageFilter == nil || serviceFilter == nil || methodFilter == nil {
+	if serviceFilter == nil || methodFilter == nil {
 		t.Error("Filter components should initialize successfully")
 		return
 	}
@@ -69,20 +68,20 @@ func TestFilterLayer_Integration(t *testing.T) {
 	}
 
 	// Test method rename lookup
-	if criteria.GetMethodRename("FindBooks") != "searchBooks" {
+	if criteria.MethodRename("FindBooks") != "searchBooks" {
 		t.Error("FindBooks should rename to searchBooks")
 	}
 
-	if criteria.GetMethodRename("GetUser") != "fetchUser" {
+	if criteria.MethodRename("GetUser") != "fetchUser" {
 		t.Error("GetUser should rename to fetchUser")
 	}
 
-	if criteria.GetMethodRename("UnknownMethod") != "UnknownMethod" {
+	if criteria.MethodRename("UnknownMethod") != "UnknownMethod" {
 		t.Error("Unknown methods should return original name")
 	}
 
 	// Test filter stats
-	stats := NewFilterStats()
+	stats := filter.NewStats()
 	stats.ServicesTotal = 5
 	stats.ServicesIncluded = 3
 	stats.ServicesExcluded = 2
@@ -96,7 +95,7 @@ func TestFilterLayer_Integration(t *testing.T) {
 	summary := stats.Summary()
 	expected := "Filtering Summary: 3/5 services, 15/20 methods, 10 messages, 3 enums from 2 packages"
 	if summary != expected {
-		t.Errorf("FilterStats.Summary() = %s, want %s", summary, expected)
+		t.Errorf("Stats.Summary() = %s, want %s", summary, expected)
 	}
 
 	// Test pattern validation
@@ -105,14 +104,14 @@ func TestFilterLayer_Integration(t *testing.T) {
 	}
 
 	// Test filter result creation
-	includedResult := Included("test inclusion")
+	includedResult := filter.Included("test inclusion")
 	if !includedResult.Include {
-		t.Error("Included() should create result with Include=true")
+		t.Error("filter.Included() should create result with Include=true")
 	}
 
-	excludedResult := Excluded("test exclusion")
+	excludedResult := filter.Excluded("test exclusion")
 	if excludedResult.Include {
-		t.Error("Excluded() should create result with Include=false")
+		t.Error("filter.Excluded() should create result with Include=false")
 	}
 }
 
@@ -120,14 +119,14 @@ func TestFilterLayer_Integration(t *testing.T) {
 // multiple criteria types. This ensures the filter system handles realistic use cases.
 func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 	tests := []struct {
-		name     string                            // Test scenario description
-		setup    func() *FilterCriteria            // Setup function
-		testFunc func(*testing.T, *FilterCriteria) // Test function
-		reason   string                            // Why this scenario is important
+		name     string                             // Test scenario description
+		setup    func() *filter.Criteria            // Setup function
+		testFunc func(*testing.T, *filter.Criteria) // Test function
+		reason   string                             // Why this scenario is important
 	}{
 		{
 			name: "strict service filtering with method patterns",
-			setup: func() *FilterCriteria {
+			setup: func() *filter.Criteria {
 				criteria, _ := ParseFromConfig(
 					"UserService",       // Only UserService
 					"Get*,Update*",      // Only Get and Update methods
@@ -136,7 +135,7 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 				)
 				return criteria
 			},
-			testFunc: func(t *testing.T, criteria *FilterCriteria) {
+			testFunc: func(t *testing.T, criteria *filter.Criteria) {
 				// Should have strict service filtering
 				if !criteria.HasServiceFilter() {
 					t.Error("Should have service filter configured")
@@ -148,7 +147,7 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 				}
 
 				// Should have method renames
-				if criteria.GetMethodRename("GetUser") != "fetchUser" {
+				if criteria.MethodRename("GetUser") != "fetchUser" {
 					t.Error("GetUser should be renamed to fetchUser")
 				}
 			},
@@ -156,7 +155,7 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 		},
 		{
 			name: "open service filtering with strict method control",
-			setup: func() *FilterCriteria {
+			setup: func() *filter.Criteria {
 				criteria, _ := ParseFromConfig(
 					"",                       // All services
 					"",                       // No specific includes
@@ -165,7 +164,7 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 				)
 				return criteria
 			},
-			testFunc: func(t *testing.T, criteria *FilterCriteria) {
+			testFunc: func(t *testing.T, criteria *filter.Criteria) {
 				// Should not have service filtering (include all services)
 				if criteria.HasServiceFilter() {
 					t.Error("Should not have service filter (include all)")
@@ -184,19 +183,19 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 		},
 		{
 			name: "development configuration",
-			setup: func() *FilterCriteria {
-				criteria := NewFilterCriteria()
+			setup: func() *filter.Criteria {
+				criteria := NewCriteria()
 				// Development: include everything, no filtering
 				return criteria
 			},
-			testFunc: func(t *testing.T, criteria *FilterCriteria) {
+			testFunc: func(t *testing.T, criteria *filter.Criteria) {
 				// Should have no filtering configured
 				if criteria.HasServiceFilter() || criteria.HasMethodIncludes() || criteria.HasMethodExcludes() {
 					t.Error("Development config should have no filtering")
 				}
 
 				// Should still exclude annotation packages and map entries
-				if !criteria.ExcludeAnnotationPackages || !criteria.ExcludeMapEntries {
+				if !slices.Contains(criteria.ExcludePackages, annotationPackage) || !criteria.ExcludeMapEntries {
 					t.Error("Should always exclude annotation packages and map entries")
 				}
 			},
@@ -216,19 +215,19 @@ func TestFilterCriteria_ComplexScenarios(t *testing.T) {
 // This ensures result types provide the right metadata for different filtering operations.
 func TestFilterResult_Types(t *testing.T) {
 	// Test basic FilterResult
-	basicIncluded := Included("basic inclusion test")
+	basicIncluded := filter.Included("basic inclusion test")
 	if !basicIncluded.Include || basicIncluded.Reason == "" {
 		t.Error("Basic included result should have Include=true and non-empty reason")
 	}
 
-	basicExcluded := Excluded("basic exclusion test")
+	basicExcluded := filter.Excluded("basic exclusion test")
 	if basicExcluded.Include || basicExcluded.Reason == "" {
 		t.Error("Basic excluded result should have Include=false and non-empty reason")
 	}
 
 	// Test ServiceFilterResult
 	serviceResult := ServiceFilterResult{
-		FilterResult:      Included("service test"),
+		Result:            filter.Included("service test"),
 		IsBrowserProvided: true,
 		CustomName:        "customService",
 	}
@@ -247,7 +246,7 @@ func TestFilterResult_Types(t *testing.T) {
 
 	// Test MethodFilterResult
 	methodResult := MethodFilterResult{
-		FilterResult:      Included("method test"),
+		Result:            filter.Included("method test"),
 		CustomJSName:      "customMethod",
 		InvocationStyle:   core.InvocationStylePromise,
 		IsServerStreaming: false,
@@ -266,11 +265,11 @@ func TestFilterResult_Types(t *testing.T) {
 	}
 
 	// Test PackageFilterResult
-	packageResult := PackageFilterResult{
-		FilterResult: Included("package test"),
-		HasServices:  true,
-		HasMessages:  true,
-		HasEnums:     false,
+	packageResult := filter.PackageResult{
+		Result:      filter.Included("package test"),
+		HasServices: true,
+		HasMessages: true,
+		HasEnums:    false,
 	}
 
 	if !packageResult.Include {
