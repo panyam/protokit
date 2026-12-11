@@ -38,7 +38,7 @@ make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures
 
 ## Buf
 
-The root `buf.yaml` is one workspace for every annotation module. `buf push` publishes `buf.build/protokit/dal` and `buf.build/protokit/wasmjs`.
+The root `buf.yaml` is one workspace for every annotation module. `buf push` publishes `buf.build/protokit/core` (from `protos/`, shared `protokit.core.v1` annotations such as `value` and `nullable`), `buf.build/protokit/dal` and `buf.build/protokit/wasmjs`.
 
 ## Package Structure
 
@@ -51,9 +51,12 @@ protokit/
 ├── wellknown/   # Language-agnostic well-known type registry
 ├── wire/        # Wire-format decoding helpers for reading option bytes
 ├── catalog/     # Lists the messages and enums files declare, nested ones included
+├── check/       # Finds schema shapes a generator can't emit, such as value fields that loop
+├── core/        # Reads the protokit.core.v1 annotations (IsValue, IsNullable, EmbedsValue)
 ├── emit/        # Plans output files, creates them on the plugin, names them from proto paths
 ├── filter/      # Include/exclude rules for packages, services, methods and messages, with hooks
 ├── graph/       # Source/target message index: lookups, converter checks, missing types
+├── rt/          # Wire runtime for generated code, standard library only
 ├── golang/      # Go-target layers: only Go generators use these
 │   ├── gotypes/ # Proto field to Go type, with hooks for message names and well-known types
 │   └── convert/ # Builds Go conversion code between two message shapes
@@ -65,7 +68,7 @@ protokit/
 - **Package-level functions where possible.** `graph.Index` is the exception: it indexes pairs once and answers lookups.
 - **Language-agnostic at the root.** Root packages hard-code no Go, TS or SQL types, and plugins register their own mappings. Go-target code lives under `golang/`.
 - **Generators don't copy root helpers.** dal and wasmjs call `names` and `wellknown` directly, and keep only target-specific naming and mappings.
-- **Sole dependency**: `google.golang.org/protobuf` — no other external deps
+- **Sole dependency**: `google.golang.org/protobuf` — no other external deps. `rt` uses the standard library only, so code that imports just `rt` links no protobuf.
 - **Generic test helpers** — `testutil.TestMessage.Options` uses `*descriptorpb.MessageOptions` so any plugin can set its own extensions
 
 ## Dependencies
