@@ -1,5 +1,7 @@
 # Filter Layer Design
 
+The generic parts of this layer now live in protokit: criteria, results, stats and the package filter in `filter`, and the message and enum collectors in `catalog`. This package keeps wasmjs's annotation rules. `ServiceFilter` and `MethodFilter` call `filter.Service` and `filter.Method` with hooks for the exclude annotations and client streaming, then add the browser-provided flag, custom names and invocation style. The rest of this document describes the original design. Read `FilterCriteria` as `filter.Criteria`.
+
 ## Purpose
 
 The filter layer implements **business logic for determining what to generate**. This is Layer 2 of the architecture - it takes protobuf definitions and configuration criteria, then decides which services, methods, messages, and enums should be included in code generation.

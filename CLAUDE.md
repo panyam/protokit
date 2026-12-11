@@ -50,6 +50,8 @@ protokit/
 ├── packages/    # Package info extraction, import deduplication, path calculation
 ├── wellknown/   # Language-agnostic well-known type registry
 ├── wire/        # Wire-format decoding helpers for reading option bytes
+├── catalog/     # Lists the messages and enums files declare, nested ones included
+├── filter/      # Include/exclude rules for packages, services, methods and messages, with hooks
 ├── graph/       # Source/target message index: lookups, converter checks, missing types
 ├── golang/      # Go-target layers: only Go generators use these
 │   ├── gotypes/ # Proto field to Go type, with hooks for message names and well-known types
