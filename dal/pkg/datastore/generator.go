@@ -22,6 +22,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/golang/convert"
 	"github.com/panyam/protokit/golang/gotypes"
 	"github.com/panyam/protokit/graph"
@@ -90,7 +91,7 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 
 		// Generate filename based on the proto file
 		// e.g., datastore/user.proto -> user_datastore.go
-		filename := common.GenerateFilenameFromProto(protoFile, ".go")
+		filename := emit.FilenameFromProto(protoFile, ".go")
 
 		files = append(files, &GeneratedFile{
 			Path:    filename,
