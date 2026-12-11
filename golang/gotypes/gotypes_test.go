@@ -120,3 +120,27 @@ func TestFieldType(t *testing.T) {
 		}
 	}
 }
+
+func TestFieldTypeEnumHook(t *testing.T) {
+	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name:  "lib.proto",
+		Pkg:   "lib",
+		Enums: []testutil.TestEnum{{Name: "Status", Values: []testutil.TestEnumValue{{Name: "UNKNOWN", Number: 0}}}},
+		Messages: []testutil.TestMessage{{Name: "Book", Fields: []testutil.TestField{
+			{Name: "status", Number: 1, EnumType: "lib.Status"},
+			{Name: "history", Number: 2, EnumType: "lib.Status", Repeated: true},
+		}}},
+	}}})
+	book := plugin.Files[0].Messages[0]
+	opts := Options{
+		EnumPackage: "ignored",
+		EnumType:    func(e *protogen.Enum) string { return "other." + string(e.GoIdent.GoName) },
+		MessageType: func(m *protogen.Message) string { return string(m.Desc.Name()) },
+	}
+	if got := FieldType(book.Fields[0], opts); got != "other.Status" {
+		t.Errorf("FieldType(status) with EnumType = %q, want other.Status", got)
+	}
+	if got := FieldType(book.Fields[1], opts); got != "[]other.Status" {
+		t.Errorf("FieldType(history) with EnumType = %q, want []other.Status", got)
+	}
+}

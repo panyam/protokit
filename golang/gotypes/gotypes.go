@@ -15,8 +15,12 @@ import (
 // Options says how FieldType names the types it doesn't decide on its own.
 type Options struct {
 	// EnumPackage qualifies enum type names: "api" turns Status into api.Status. Empty leaves
-	// them unqualified.
+	// them unqualified. EnumType replaces it when set.
 	EnumPackage string
+
+	// EnumType names the Go type of an enum field, a map value included. A generator whose
+	// enums come from more than one package sets it to qualify each one. Nil uses EnumPackage.
+	EnumType func(*protogen.Enum) string
 
 	// MessageType names the Go type of a message-typed field. FieldType calls it for a map's
 	// message value too, and for any other message field that WellKnown doesn't map.
@@ -103,6 +107,9 @@ func FieldType(field *protogen.Field, opts Options) string {
 }
 
 func enumType(e *protogen.Enum, opts Options) string {
+	if opts.EnumType != nil {
+		return opts.EnumType(e)
+	}
 	name := string(e.GoIdent.GoName)
 	if opts.EnumPackage != "" {
 		return opts.EnumPackage + "." + name
