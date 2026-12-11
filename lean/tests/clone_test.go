@@ -1,10 +1,12 @@
 package tests
 
 import (
+	"math"
 	"testing"
 
 	pb "github.com/panyam/protokit/lean/tests/gen/go/fixtures/v1"
 	lean "github.com/panyam/protokit/lean/tests/gen/go/fixtures/v1/lean"
+	"google.golang.org/protobuf/proto"
 )
 
 func decodePin(t *testing.T) *lean.Pin {
@@ -93,5 +95,22 @@ func TestCloneAndEqualKeepUnknownFields(t *testing.T) {
 	var back pb.RecordV2
 	if err := protoUnmarshal(out, &back); err != nil || back.Extra != "a" {
 		t.Errorf("clone lost its unknown fields: %v, %v", &back, err)
+	}
+}
+
+func TestEqualTreatsNaNLikeProtoEqual(t *testing.T) {
+	nan := math.NaN()
+	a := &lean.Scalars{FDouble: nan, RFloat: []float32{float32(nan)}, MUint64: map[uint64]float64{1: nan}}
+	b := &lean.Scalars{FDouble: nan, RFloat: []float32{float32(nan)}, MUint64: map[uint64]float64{1: nan}}
+	if !a.Equal(b) {
+		t.Error("a NaN should equal a NaN, as in proto.Equal")
+	}
+	pa, pb2 := &pb.Scalars{FDouble: nan}, &pb.Scalars{FDouble: nan}
+	if !proto.Equal(pa, pb2) {
+		t.Fatal("proto.Equal treats NaN as equal; the test's premise is wrong")
+	}
+	b.FDouble = 1
+	if a.Equal(b) {
+		t.Error("NaN shouldn't equal 1")
 	}
 }
