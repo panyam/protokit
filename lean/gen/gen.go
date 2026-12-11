@@ -131,6 +131,7 @@ func (g *fileGen) generate() {
 		g.message(m)
 		g.codec(m)
 		g.unmarshal(m)
+		g.cloneEqual(m)
 	}
 }
 
