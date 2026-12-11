@@ -3,7 +3,7 @@ module github.com/panyam/protokit/lean
 go 1.24.6
 
 require (
-	github.com/panyam/protokit v0.3.4
+	github.com/panyam/protokit v0.3.5
 	google.golang.org/protobuf v1.36.11
 )
 
