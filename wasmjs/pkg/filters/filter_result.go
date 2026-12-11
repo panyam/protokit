@@ -65,24 +65,6 @@ type PackageFilterResult struct {
 	HasEnums    bool // Whether package contains enums
 }
 
-// CollectionResult represents the result of collecting items (messages, enums) from proto files.
-// This provides insight into what was found and what filtering was applied.
-type CollectionResult[T any] struct {
-	Items         []T    // Collected items that passed filtering
-	TotalFound    int    // Total items found before filtering
-	FilesScanned  int    // Number of files examined
-	SkippedReason string // Reason for skipped items (if any)
-}
-
-// NewCollectionResult creates a new collection result with the given items.
-func NewCollectionResult[T any](items []T, totalFound, filesScanned int) CollectionResult[T] {
-	return CollectionResult[T]{
-		Items:        items,
-		TotalFound:   totalFound,
-		FilesScanned: filesScanned,
-	}
-}
-
 // FilterStats provides statistics about filtering operations.
 // This is useful for debugging filtering behavior and understanding generation scope.
 type FilterStats struct {

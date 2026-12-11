@@ -22,6 +22,7 @@ import (
 
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
+	"github.com/panyam/protokit/catalog"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -91,7 +92,7 @@ type ServiceArtifact struct {
 // factories, schemas, and deserializers.
 type MessageArtifact struct {
 	// Messages contains all messages discovered in this package.
-	Messages []filters.MessageInfo
+	Messages []catalog.MessageInfo
 
 	// Package provides metadata about the proto package.
 	Package *builders.PackageInfo
@@ -103,7 +104,7 @@ type MessageArtifact struct {
 // EnumArtifacts are used by TSGenerator to create TypeScript enums in interfaces.ts files.
 type EnumArtifact struct {
 	// Enums contains all enums discovered in this package.
-	Enums []filters.EnumInfo
+	Enums []catalog.EnumInfo
 
 	// Package provides metadata about the proto package.
 	Package *builders.PackageInfo
@@ -119,7 +120,6 @@ type EnumArtifact struct {
 //	BaseGenerator embeds:
 //	  - Core utilities (ProtoAnalyzer, PathCalculator, NameConverter)
 //	  - Filter layer (PackageFilter, ServiceFilter, MethodFilter)
-//	  - Collectors (MessageCollector, EnumCollector)
 //
 //	Target generators embed BaseGenerator:
 //	  - TSGenerator: Generates TypeScript clients and types
@@ -137,8 +137,6 @@ type BaseGenerator struct {
 	packageFilter *filters.PackageFilter // Package-level filtering
 	serviceFilter *filters.ServiceFilter // Service-level filtering
 	methodFilter  *filters.MethodFilter  // Method-level filtering
-	msgCollector  *filters.MessageCollector // Message collection
-	enumCollector *filters.EnumCollector    // Enum collection
 
 	// Generation context - protogen plugin instance
 	plugin *protogen.Plugin
@@ -164,9 +162,7 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 	nameConv := core.NewNameConverter()
 
 	// Create filter layer
-	msgCollector := filters.NewMessageCollector(analyzer)
-	enumCollector := filters.NewEnumCollector(analyzer)
-	packageFilter := filters.NewPackageFilter(analyzer, msgCollector, enumCollector)
+	packageFilter := filters.NewPackageFilter(analyzer)
 	serviceFilter := filters.NewServiceFilter(analyzer)
 	methodFilter := filters.NewMethodFilter(analyzer)
 
@@ -177,8 +173,6 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 		packageFilter: packageFilter,
 		serviceFilter: serviceFilter,
 		methodFilter:  methodFilter,
-		msgCollector:  msgCollector,
-		enumCollector: enumCollector,
 		plugin:        plugin,
 	}
 }
@@ -228,7 +222,7 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, criteria *filters.FilterCriteria) (*ArtifactCatalog, error) {
 	log.Printf("BaseGenerator: Collecting artifacts from %d proto files", len(bg.plugin.Files))
 
-	catalog := &ArtifactCatalog{
+	artifacts := &ArtifactCatalog{
 		Packages: make(map[string]*builders.PackageInfo),
 	}
 
@@ -242,7 +236,7 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 		allPackageFiles[packageName] = append(allPackageFiles[packageName], file)
 	}
 
-	// Convert to PackageInfo and add to catalog
+	// Convert to PackageInfo and add to artifacts
 	// Use ALL files for complete package visibility, but track which have Generate=true
 	for packageName, files := range allPackageFiles {
 		if len(files) > 0 {
@@ -251,20 +245,20 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 				Path:  bg.pathCalc.BuildPackagePath(packageName),
 				Files: files,
 			}
-			catalog.Packages[packageName] = packageInfo
+			artifacts.Packages[packageName] = packageInfo
 		}
 	}
 
 	log.Printf("Collected packages from ALL files: %v", func() []string {
 		var names []string
-		for name := range catalog.Packages {
+		for name := range artifacts.Packages {
 			names = append(names, name)
 		}
 		return names
 	}())
 
 	// Phase 2: Collect all services across all packages
-	for packageName, packageInfo := range catalog.Packages {
+	for packageName, packageInfo := range artifacts.Packages {
 		log.Printf("  Processing package: %s (%d files)", packageName, len(packageInfo.Files))
 
 		for _, file := range packageInfo.Files {
@@ -288,10 +282,10 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 				}
 
 				if serviceArtifact.IsBrowser {
-					catalog.BrowserServices = append(catalog.BrowserServices, serviceArtifact)
+					artifacts.BrowserServices = append(artifacts.BrowserServices, serviceArtifact)
 					log.Printf("    Found browser service: %s", service.GoName)
 				} else {
-					catalog.Services = append(catalog.Services, serviceArtifact)
+					artifacts.Services = append(artifacts.Services, serviceArtifact)
 					log.Printf("    Found regular service: %s", service.GoName)
 				}
 			}
@@ -315,7 +309,7 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 			// Create message/enum artifacts per directory
 			for dir, filesInDir := range filesByDir {
 				// Collect messages from files in this directory
-				messageResult := bg.msgCollector.CollectMessages(filesInDir, criteria)
+				messageResult := catalog.Messages(filesInDir, criteria.Options)
 				if len(messageResult.Items) > 0 {
 					// Create a directory-specific PackageInfo
 					dirPackageInfo := &builders.PackageInfo{
@@ -323,7 +317,7 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 						Path:  packageInfo.Path,
 						Files: filesInDir,
 					}
-					catalog.Messages = append(catalog.Messages, MessageArtifact{
+					artifacts.Messages = append(artifacts.Messages, MessageArtifact{
 						Messages: messageResult.Items,
 						Package:  dirPackageInfo,
 					})
@@ -331,7 +325,7 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 				}
 
 				// Collect enums from files in this directory
-				enumResult := bg.enumCollector.CollectEnums(filesInDir, criteria)
+				enumResult := catalog.Enums(filesInDir, criteria.Options)
 				if len(enumResult.Items) > 0 {
 					// Create a directory-specific PackageInfo
 					dirPackageInfo := &builders.PackageInfo{
@@ -339,7 +333,7 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 						Path:  packageInfo.Path,
 						Files: filesInDir,
 					}
-					catalog.Enums = append(catalog.Enums, EnumArtifact{
+					artifacts.Enums = append(artifacts.Enums, EnumArtifact{
 						Enums:   enumResult.Items,
 						Package: dirPackageInfo,
 					})
@@ -350,9 +344,9 @@ func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, 
 	}
 
 	log.Printf("Artifact collection complete: %d services, %d browser services, %d message groups, %d enum groups across %d packages",
-		len(catalog.Services), len(catalog.BrowserServices), len(catalog.Messages), len(catalog.Enums), len(catalog.Packages))
+		len(artifacts.Services), len(artifacts.BrowserServices), len(artifacts.Messages), len(artifacts.Enums), len(artifacts.Packages))
 
-	return catalog, nil
+	return artifacts, nil
 }
 
 // GetPackageInfo retrieves package information for a given package name

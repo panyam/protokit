@@ -66,8 +66,6 @@ type GoDataBuilder struct {
 	nameConv      *core.NameConverter
 	serviceFilter *filters.ServiceFilter
 	methodFilter  *filters.MethodFilter
-	msgCollector  *filters.MessageCollector
-	enumCollector *filters.EnumCollector
 }
 
 // NewGoDataBuilder creates a new Go data builder with all necessary dependencies.
@@ -77,8 +75,6 @@ func NewGoDataBuilder(
 	nameConv *core.NameConverter,
 	serviceFilter *filters.ServiceFilter,
 	methodFilter *filters.MethodFilter,
-	msgCollector *filters.MessageCollector,
-	enumCollector *filters.EnumCollector,
 ) *GoDataBuilder {
 	return &GoDataBuilder{
 		analyzer:      analyzer,
@@ -86,8 +82,6 @@ func NewGoDataBuilder(
 		nameConv:      nameConv,
 		serviceFilter: serviceFilter,
 		methodFilter:  methodFilter,
-		msgCollector:  msgCollector,
-		enumCollector: enumCollector,
 	}
 }
 

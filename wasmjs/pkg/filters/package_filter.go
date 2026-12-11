@@ -19,6 +19,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/catalog"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -26,17 +27,13 @@ import (
 // This determines which packages should be processed for code generation
 // based on their content and configuration criteria.
 type PackageFilter struct {
-	analyzer         *core.ProtoAnalyzer
-	messageCollector *MessageCollector
-	enumCollector    *EnumCollector
+	analyzer *core.ProtoAnalyzer
 }
 
 // NewPackageFilter creates a new package filter with the necessary dependencies.
-func NewPackageFilter(analyzer *core.ProtoAnalyzer, messageCollector *MessageCollector, enumCollector *EnumCollector) *PackageFilter {
+func NewPackageFilter(analyzer *core.ProtoAnalyzer) *PackageFilter {
 	return &PackageFilter{
-		analyzer:         analyzer,
-		messageCollector: messageCollector,
-		enumCollector:    enumCollector,
+		analyzer: analyzer,
 	}
 }
 
@@ -53,8 +50,8 @@ func (pf *PackageFilter) ShouldIncludePackage(packageName string, files []*proto
 
 	// Analyze package content
 	hasServices := pf.hasAnyServices(files)
-	hasMessages := pf.messageCollector.HasAnyMessages(files, criteria)
-	hasEnums := pf.enumCollector.HasAnyEnums(files, criteria)
+	hasMessages := catalog.HasMessages(files, criteria.Options)
+	hasEnums := catalog.HasEnums(files, criteria.Options)
 
 	// Check for empty package exclusion
 	if criteria.ExcludeEmptyPackages && !hasServices && !hasMessages && !hasEnums {

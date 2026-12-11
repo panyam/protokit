@@ -17,6 +17,8 @@ package filters
 import (
 	"fmt"
 	"strings"
+
+	"github.com/panyam/protokit/catalog"
 )
 
 // FilterCriteria defines the configuration and criteria used for filtering
@@ -37,12 +39,8 @@ type FilterCriteria struct {
 	ExcludeAnnotationPackages bool // Skip wasmjs.v1 and similar annotation packages
 	ExcludeEmptyPackages      bool // Skip packages with no services/messages/enums
 
-	// Message filtering
-	ExcludeMapEntries     bool // Skip synthetic map entry messages
-	ExcludeNestedMessages bool // Skip nested messages (collect only top-level)
-
-	// Enum filtering
-	ExcludeNestedEnums bool // Skip nested enums (collect only top-level)
+	// Message and enum listing: map entries and nested declarations
+	catalog.Options
 }
 
 // NewFilterCriteria creates FilterCriteria with sensible defaults for typical usage.
@@ -53,11 +51,9 @@ func NewFilterCriteria() *FilterCriteria {
 		MethodIncludes:            []string{},
 		MethodExcludes:            []string{},
 		MethodRenames:             make(map[string]string),
-		ExcludeAnnotationPackages: true,  // Always skip wasmjs.v1 packages
-		ExcludeEmptyPackages:      true,  // Skip packages with no content
-		ExcludeMapEntries:         true,  // Skip synthetic map entry messages
-		ExcludeNestedMessages:     false, // Include nested messages by default
-		ExcludeNestedEnums:        false, // Include nested enums by default
+		ExcludeAnnotationPackages: true, // Always skip wasmjs.v1 packages
+		ExcludeEmptyPackages:      true, // Skip packages with no content
+		Options:                   catalog.Options{ExcludeMapEntries: true},
 	}
 }
 

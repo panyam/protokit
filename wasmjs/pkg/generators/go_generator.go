@@ -51,8 +51,6 @@ func NewGoGenerator(plugin *protogen.Plugin) *GoGenerator {
 		baseGenerator.nameConv,
 		baseGenerator.serviceFilter,
 		baseGenerator.methodFilter,
-		baseGenerator.msgCollector,
-		baseGenerator.enumCollector,
 	)
 	renderer := renderers.NewGoRenderer()
 

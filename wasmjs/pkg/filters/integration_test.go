@@ -26,9 +26,7 @@ import (
 func TestFilterLayer_Integration(t *testing.T) {
 	// Create filter layer components
 	analyzer := core.NewProtoAnalyzer()
-	messageCollector := NewMessageCollector(analyzer)
-	enumCollector := NewEnumCollector(analyzer)
-	packageFilter := NewPackageFilter(analyzer, messageCollector, enumCollector)
+	packageFilter := NewPackageFilter(analyzer)
 	serviceFilter := NewServiceFilter(analyzer)
 	methodFilter := NewMethodFilter(analyzer)
 
