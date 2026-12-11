@@ -24,6 +24,7 @@ type TestFile struct {
 	Messages []TestMessage
 	Enums    []TestEnum
 	Services []TestService
+	Options  *descriptorpb.FileOptions // Generic — plugins set their own extensions. go_package is filled in when unset
 }
 
 // TestMessage represents a proto message with optional plugin-specific options.
@@ -122,6 +123,13 @@ func BuildFileDescriptor(t *testing.T, file TestFile) *descriptorpb.FileDescript
 		Options: &descriptorpb.FileOptions{
 			GoPackage: proto.String(goPackage),
 		},
+	}
+	if file.Options != nil {
+		opts := proto.Clone(file.Options).(*descriptorpb.FileOptions)
+		if opts.GoPackage == nil {
+			opts.GoPackage = proto.String(goPackage)
+		}
+		fileDesc.Options = opts
 	}
 
 	for _, e := range file.Enums {
