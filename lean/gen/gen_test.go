@@ -128,3 +128,63 @@ func keys(m map[string]string) []string {
 	}
 	return out
 }
+
+func generateErr(t *testing.T, set *testutil.TestProtoSet) error {
+	t.Helper()
+	return Generate(testutil.CreateTestPlugin(t, set), Options{})
+}
+
+func TestValidateRejects(t *testing.T) {
+	tests := []struct {
+		name string
+		file testutil.TestFile
+		want string
+	}{
+		{
+			name: "a value loop",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Node", Options: value(), Fields: []testutil.TestField{{Name: "left", Number: 1, TypeName: "a.Node"}}},
+			}},
+			want: "value fields loop, so the struct would hold itself: a.Node.left -> a.Node",
+		},
+		{
+			name: "a oneof",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Shape", Oneofs: []string{"kind"}, Fields: []testutil.TestField{
+					{Name: "radius", Number: 1, TypeName: "int64", OneofIndex: 0},
+					{Name: "side", Number: 2, TypeName: "int64", OneofIndex: 0},
+				}},
+			}},
+			want: "a.Shape.kind: lean doesn't support oneofs yet",
+		},
+		{
+			name: "a well-known type",
+			file: testutil.TestFile{Name: "google/protobuf/x.proto", Pkg: "google.protobuf", Messages: []testutil.TestMessage{
+				{Name: "Timestamp", Fields: []testutil.TestField{{Name: "seconds", Number: 1, TypeName: "int64"}}},
+				{Name: "Event", Fields: []testutil.TestField{{Name: "at", Number: 1, TypeName: "google.protobuf.Timestamp"}}},
+			}},
+			want: "google.protobuf.Event.at: lean doesn't map well-known type google.protobuf.Timestamp yet",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := generateErr(t, &testutil.TestProtoSet{Files: []testutil.TestFile{tt.file}})
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Generate error = %v, want it to contain %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestValidateAllowsOptionalScalarsAndNullableLoops(t *testing.T) {
+	err := generateErr(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name: "a.proto", Pkg: "a",
+		Messages: []testutil.TestMessage{{Name: "Node", Options: value(), Fields: []testutil.TestField{
+			{Name: "parent", Number: 1, TypeName: "a.Node", Options: nullable()},
+			{Name: "weight", Number: 2, TypeName: "double", Optional: true},
+		}}},
+	}}})
+	if err != nil {
+		t.Errorf("Generate = %v, want no error", err)
+	}
+}

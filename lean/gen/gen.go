@@ -23,9 +23,12 @@
 package gen
 
 import (
+	"errors"
+	"fmt"
 	"path"
 	"strings"
 
+	"github.com/panyam/protokit/check"
 	"github.com/panyam/protokit/core"
 	"github.com/panyam/protokit/golang/gotypes"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -38,20 +41,60 @@ type Options struct {
 	Suffix string
 }
 
-// Generate writes one .lean.go file for each file the request asks to generate.
+// Generate writes one .lean.go file for each file the request asks to generate. It writes
+// nothing and returns an error when Validate finds a problem.
 func Generate(plugin *protogen.Plugin, opts Options) error {
 	if opts.Suffix == "" {
 		opts.Suffix = "lean"
 	}
+	var files []*protogen.File
 	for _, f := range plugin.Files {
-		if !f.Generate {
-			continue
+		if f.Generate {
+			files = append(files, f)
 		}
+	}
+	if err := Validate(files); err != nil {
+		return err
+	}
+	for _, f := range files {
 		g := &fileGen{opts: opts, file: f}
 		g.out = plugin.NewGeneratedFile(g.filename(), g.importPath(f.GoImportPath))
 		g.generate()
 	}
 	return nil
+}
+
+// Validate reports what lean can't generate for files yet, all at once:
+//   - value fields that loop back to their own message, which would give a struct of infinite
+//     size (see check.ValueCycles)
+//   - oneofs, which lean will support in a later slice (panyam/protokit#19)
+//   - fields of a google.protobuf type such as Timestamp, which lean doesn't map yet
+//
+// proto3 optional fields are synthetic oneofs, and Validate allows them.
+func Validate(files []*protogen.File) error {
+	var errs []error
+	for _, c := range check.ValueCycles(files, core.EmbedsValue) {
+		errs = append(errs, fmt.Errorf("value fields loop, so the struct would hold itself: %s (mark a field nullable to break it)", c))
+	}
+	for _, f := range files {
+		for _, m := range allMessages(f.Messages) {
+			for _, o := range m.Oneofs {
+				if !o.Desc.IsSynthetic() {
+					errs = append(errs, fmt.Errorf("%s: lean doesn't support oneofs yet (panyam/protokit#19)", o.Desc.FullName()))
+				}
+			}
+			for _, fd := range m.Fields {
+				msg := fd.Message
+				if fd.Desc.IsMap() {
+					msg = fd.Message.Fields[1].Message
+				}
+				if msg != nil && msg.Desc.ParentFile().Package() == "google.protobuf" {
+					errs = append(errs, fmt.Errorf("%s: lean doesn't map well-known type %s yet", fd.Desc.FullName(), msg.Desc.FullName()))
+				}
+			}
+		}
+	}
+	return errors.Join(errs...)
 }
 
 type fileGen struct {
