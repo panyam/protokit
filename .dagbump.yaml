@@ -7,6 +7,8 @@
 # wasmjs/examples isn't a follower: its gen/ is gitignored, so `go mod tidy` fails on a fresh clone.
 modules: [., dal, wasmjs, lean, rt]
 follow: [dal/tests, lean/tests, rt/conformance]
+# Followers' requires on every module of the unit move at each release, not just on the root.
+pin_followers: all
 npm: [wasmjs/runtime]
 strip_replaces: true
 publish: {npm: ci}

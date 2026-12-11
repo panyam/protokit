@@ -4,7 +4,7 @@ go 1.24.6
 
 require (
 	github.com/panyam/protokit v0.3.2
-	github.com/panyam/protokit/rt v0.3.1
+	github.com/panyam/protokit/rt v0.3.2
 	google.golang.org/protobuf v1.36.11
 )
 
