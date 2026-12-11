@@ -167,16 +167,16 @@ func (m *RecordV2) Clone() *RecordV2 {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *RecordV2) Equal(o *RecordV2) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.X != o.X {
+	if !(m.X == o.X) {
 		return false
 	}
-	if m.Extra != o.Extra {
+	if !(m.Extra == o.Extra) {
 		return false
 	}
 	if len(m.More) != len(o.More) {
@@ -280,13 +280,13 @@ func (m *KeptV1) Clone() *KeptV1 {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *KeptV1) Equal(o *KeptV1) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.X != o.X {
+	if !(m.X == o.X) {
 		return false
 	}
 	if !bytes.Equal(m.unknownFields, o.unknownFields) {
@@ -378,13 +378,13 @@ func (m *DroppedV1) Clone() *DroppedV1 {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *DroppedV1) Equal(o *DroppedV1) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.X != o.X {
+	if !(m.X == o.X) {
 		return false
 	}
 	return true

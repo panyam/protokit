@@ -1674,74 +1674,74 @@ func (m *Scalars) Clone() *Scalars {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Scalars) Equal(o *Scalars) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.FDouble != o.FDouble {
+	if !(m.FDouble == o.FDouble || (m.FDouble != m.FDouble && o.FDouble != o.FDouble)) {
 		return false
 	}
-	if m.FFloat != o.FFloat {
+	if !(m.FFloat == o.FFloat || (m.FFloat != m.FFloat && o.FFloat != o.FFloat)) {
 		return false
 	}
-	if m.FInt32 != o.FInt32 {
+	if !(m.FInt32 == o.FInt32) {
 		return false
 	}
-	if m.FInt64 != o.FInt64 {
+	if !(m.FInt64 == o.FInt64) {
 		return false
 	}
-	if m.FUint32 != o.FUint32 {
+	if !(m.FUint32 == o.FUint32) {
 		return false
 	}
-	if m.FUint64 != o.FUint64 {
+	if !(m.FUint64 == o.FUint64) {
 		return false
 	}
-	if m.FSint32 != o.FSint32 {
+	if !(m.FSint32 == o.FSint32) {
 		return false
 	}
-	if m.FSint64 != o.FSint64 {
+	if !(m.FSint64 == o.FSint64) {
 		return false
 	}
-	if m.FFixed32 != o.FFixed32 {
+	if !(m.FFixed32 == o.FFixed32) {
 		return false
 	}
-	if m.FFixed64 != o.FFixed64 {
+	if !(m.FFixed64 == o.FFixed64) {
 		return false
 	}
-	if m.FSfixed32 != o.FSfixed32 {
+	if !(m.FSfixed32 == o.FSfixed32) {
 		return false
 	}
-	if m.FSfixed64 != o.FSfixed64 {
+	if !(m.FSfixed64 == o.FSfixed64) {
 		return false
 	}
-	if m.FBool != o.FBool {
+	if !(m.FBool == o.FBool) {
 		return false
 	}
-	if m.FString != o.FString {
+	if !(m.FString == o.FString) {
 		return false
 	}
-	if !bytes.Equal(m.FBytes, o.FBytes) {
+	if !(bytes.Equal(m.FBytes, o.FBytes)) {
 		return false
 	}
-	if (m.OInt32 == nil) != (o.OInt32 == nil) || (m.OInt32 != nil && *m.OInt32 != *o.OInt32) {
+	if (m.OInt32 == nil) != (o.OInt32 == nil) || (m.OInt32 != nil && !(*m.OInt32 == *o.OInt32)) {
 		return false
 	}
-	if (m.OString == nil) != (o.OString == nil) || (m.OString != nil && *m.OString != *o.OString) {
+	if (m.OString == nil) != (o.OString == nil) || (m.OString != nil && !(*m.OString == *o.OString)) {
 		return false
 	}
-	if (m.OBool == nil) != (o.OBool == nil) || (m.OBool != nil && *m.OBool != *o.OBool) {
+	if (m.OBool == nil) != (o.OBool == nil) || (m.OBool != nil && !(*m.OBool == *o.OBool)) {
 		return false
 	}
-	if (m.OFloat == nil) != (o.OFloat == nil) || (m.OFloat != nil && *m.OFloat != *o.OFloat) {
+	if (m.OFloat == nil) != (o.OFloat == nil) || (m.OFloat != nil && !(*m.OFloat == *o.OFloat || (*m.OFloat != *m.OFloat && *o.OFloat != *o.OFloat))) {
 		return false
 	}
 	if len(m.RDouble) != len(o.RDouble) {
 		return false
 	}
 	for i := range m.RDouble {
-		if !(m.RDouble[i] == o.RDouble[i]) {
+		if !(m.RDouble[i] == o.RDouble[i] || (m.RDouble[i] != m.RDouble[i] && o.RDouble[i] != o.RDouble[i])) {
 			return false
 		}
 	}
@@ -1749,7 +1749,7 @@ func (m *Scalars) Equal(o *Scalars) bool {
 		return false
 	}
 	for i := range m.RFloat {
-		if !(m.RFloat[i] == o.RFloat[i]) {
+		if !(m.RFloat[i] == o.RFloat[i] || (m.RFloat[i] != m.RFloat[i] && o.RFloat[i] != o.RFloat[i])) {
 			return false
 		}
 	}
@@ -1888,7 +1888,7 @@ func (m *Scalars) Equal(o *Scalars) bool {
 	}
 	for k, v := range m.MUint64 {
 		w, ok := o.MUint64[k]
-		if !ok || !(v == w) {
+		if !ok || !(v == w || (v != v && w != w)) {
 			return false
 		}
 	}
@@ -1913,7 +1913,7 @@ func (m *Scalars) Equal(o *Scalars) bool {
 	if !m.Child.Equal(o.Child) {
 		return false
 	}
-	if m.FHigh != o.FHigh {
+	if !(m.FHigh == o.FHigh) {
 		return false
 	}
 	return true

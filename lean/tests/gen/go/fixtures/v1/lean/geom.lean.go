@@ -143,16 +143,16 @@ func (m *Point) Clone() *Point {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Point) Equal(o *Point) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.X != o.X {
+	if !(m.X == o.X) {
 		return false
 	}
-	if m.Y != o.Y {
+	if !(m.Y == o.Y) {
 		return false
 	}
 	return true
@@ -264,8 +264,8 @@ func (m *BBox) Clone() *BBox {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *BBox) Equal(o *BBox) bool {
 	if m == nil || o == nil {
 		return m == o
@@ -371,8 +371,8 @@ func (m *Polyline) Clone() *Polyline {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Polyline) Equal(o *Polyline) bool {
 	if m == nil || o == nil {
 		return m == o
@@ -488,16 +488,16 @@ func (m *Provenance) Clone() *Provenance {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Provenance) Equal(o *Provenance) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.SourceFile != o.SourceFile {
+	if !(m.SourceFile == o.SourceFile) {
 		return false
 	}
-	if m.SourceId != o.SourceId {
+	if !(m.SourceId == o.SourceId) {
 		return false
 	}
 	return true
@@ -651,13 +651,13 @@ func (m *Shape) Clone() *Shape {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Shape) Equal(o *Shape) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.Kind != o.Kind {
+	if !(m.Kind == o.Kind) {
 		return false
 	}
 	if len(m.Points) != len(o.Points) {
@@ -668,7 +668,7 @@ func (m *Shape) Equal(o *Shape) bool {
 			return false
 		}
 	}
-	if m.Radius != o.Radius {
+	if !(m.Radius == o.Radius) {
 		return false
 	}
 	if !(&m.Bbox).Equal(&o.Bbox) {
@@ -1437,13 +1437,13 @@ func (m *Pin) Clone() *Pin {
 }
 
 // Equal reports whether m and o hold the same values, kept unknown fields included. Two
-// nils are equal, and nil differs from an empty message, as unset differs from set. Floats
-// compare with ==, so NaN equals nothing.
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
 func (m *Pin) Equal(o *Pin) bool {
 	if m == nil || o == nil {
 		return m == o
 	}
-	if m.PortRef != o.PortRef {
+	if !(m.PortRef == o.PortRef) {
 		return false
 	}
 	if !(&m.Loc).Equal(&o.Loc) {
@@ -1452,7 +1452,7 @@ func (m *Pin) Equal(o *Pin) bool {
 	if !m.LabelOrigin.Equal(o.LabelOrigin) {
 		return false
 	}
-	if (m.HeightMm == nil) != (o.HeightMm == nil) || (m.HeightMm != nil && *m.HeightMm != *o.HeightMm) {
+	if (m.HeightMm == nil) != (o.HeightMm == nil) || (m.HeightMm != nil && !(*m.HeightMm == *o.HeightMm || (*m.HeightMm != *m.HeightMm && *o.HeightMm != *o.HeightMm))) {
 		return false
 	}
 	if !m.Prov.Equal(o.Prov) {
@@ -1495,10 +1495,10 @@ func (m *Pin) Equal(o *Pin) bool {
 			return false
 		}
 	}
-	if !bytes.Equal(m.Data, o.Data) {
+	if !(bytes.Equal(m.Data, o.Data)) {
 		return false
 	}
-	if m.ShapeKind != o.ShapeKind {
+	if !(m.ShapeKind == o.ShapeKind) {
 		return false
 	}
 	if len(m.Kinds) != len(o.Kinds) {
@@ -1509,7 +1509,7 @@ func (m *Pin) Equal(o *Pin) bool {
 			return false
 		}
 	}
-	if m.Color != o.Color {
+	if !(m.Color == o.Color) {
 		return false
 	}
 	if len(m.Shapes) != len(o.Shapes) {
