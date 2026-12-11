@@ -147,24 +147,26 @@ func (g *fileGen) decodeMember(f *protogen.Field) {
 func (g *fileGen) cloneOneof(o *protogen.Oneof) {
 	g.out.P("switch x := m.", o.GoName, ".(type) {")
 	for _, f := range o.Fields {
-		v := "x." + f.GoName
 		g.out.P("case *", f.GoIdent.GoName, ":")
-		var expr string
-		switch {
-		case f.Message != nil && core.EmbedsValue(f) && deep(f.Message):
-			expr = "*" + v + ".Clone()"
-		case f.Message != nil && core.EmbedsValue(f):
-			expr = v
-		case f.Message != nil:
-			expr = v + ".Clone()"
-		case f.Desc.Kind() == protoreflect.BytesKind:
-			expr = "append([]byte(nil), " + v + "...)"
-		default:
-			expr = v
-		}
-		g.out.P("c.", o.GoName, " = &", f.GoIdent.GoName, "{", f.GoName, ": ", expr, "}")
+		g.out.P("c.", o.GoName, " = &", f.GoIdent.GoName, "{", f.GoName, ": ", memberClone(f, "x."+f.GoName), "}")
 	}
 	g.out.P("}")
+}
+
+// memberClone is a copy of member f's value v that shares no memory with it.
+func memberClone(f *protogen.Field, v string) string {
+	switch {
+	case f.Message != nil && core.EmbedsValue(f) && deep(f.Message):
+		return "*" + v + ".Clone()"
+	case f.Message != nil && core.EmbedsValue(f):
+		return v
+	case f.Message != nil:
+		return v + ".Clone()"
+	case f.Desc.Kind() == protoreflect.BytesKind:
+		return "append([]byte(nil), " + v + "...)"
+	default:
+		return v
+	}
 }
 
 // equalOneof compares the set members: the same member, holding equal values.
@@ -177,25 +179,28 @@ func (g *fileGen) equalOneof(o *protogen.Oneof) {
 	for _, f := range o.Fields {
 		g.out.P("case *", f.GoIdent.GoName, ":")
 		g.out.P("y, ok := o.", o.GoName, ".(*", f.GoIdent.GoName, ")")
-		a, b := "x."+f.GoName, "y."+f.GoName
-		var eq string
-		switch {
-		case f.Message != nil && core.EmbedsValue(f):
-			eq = "(&" + a + ").Equal(&" + b + ")"
-		case f.Message != nil:
-			eq = a + ".Equal(" + b + ")"
-		case f.Desc.Kind() == protoreflect.BytesKind:
-			eq = g.out.QualifiedGoIdent(bytesPkg.Ident("Equal")) + "(" + a + ", " + b + ")"
-		case f.Desc.Kind() == protoreflect.FloatKind || f.Desc.Kind() == protoreflect.DoubleKind:
-			eq = "(" + a + " == " + b + " || (" + a + " != " + a + " && " + b + " != " + b + "))"
-		default:
-			eq = a + " == " + b
-		}
-		g.out.P("if !ok || !(", eq, ") {")
+		g.out.P("if !ok || !(", g.memberEqual(f, "x."+f.GoName, "y."+f.GoName), ") {")
 		g.out.P("return false")
 		g.out.P("}")
 	}
 	g.out.P("}")
+}
+
+// memberEqual reports in Go whether member f's values a and b are equal. a and b must be
+// addressable, since a value message compares through its pointer method.
+func (g *fileGen) memberEqual(f *protogen.Field, a, b string) string {
+	switch {
+	case f.Message != nil && core.EmbedsValue(f):
+		return "(&" + a + ").Equal(&" + b + ")"
+	case f.Message != nil:
+		return a + ".Equal(" + b + ")"
+	case f.Desc.Kind() == protoreflect.BytesKind:
+		return g.out.QualifiedGoIdent(bytesPkg.Ident("Equal")) + "(" + a + ", " + b + ")"
+	case f.Desc.Kind() == protoreflect.FloatKind || f.Desc.Kind() == protoreflect.DoubleKind:
+		return "(" + a + " == " + b + " || (" + a + " != " + a + " && " + b + " != " + b + "))"
+	default:
+		return a + " == " + b
+	}
 }
 
 // convOneof converts the set member to the other side's wrapper.
@@ -207,27 +212,29 @@ func (c convGen) convOneof(o *protogen.Oneof, dir string) {
 	}
 	g.P("switch x := src.", o.GoName, ".(type) {")
 	for _, f := range o.Fields {
-		v := "x." + f.GoName
 		g.P("case *", src(f.GoIdent), ":")
-		var expr string
-		if f.Message != nil {
-			isValue := core.EmbedsValue(f)
-			switch {
-			case dir == "ToLean" && isValue:
-				g.P("var v ", c.leanType(f.Message.GoIdent))
-				g.P("if ", v, " != nil {")
-				g.P("v = *", c.conv(f.Message, dir), "(", v, ")")
-				g.P("}")
-				expr = "v"
-			case dir == "FromLean" && isValue:
-				expr = c.conv(f.Message, dir) + "(&" + v + ")"
-			default:
-				expr = c.conv(f.Message, dir) + "(" + v + ")"
-			}
-		} else {
-			expr = c.scalar(f, v, dir)
-		}
-		g.P("dst.", o.GoName, " = &", dst(f.GoIdent), "{", f.GoName, ": ", expr, "}")
+		g.P("dst.", o.GoName, " = &", dst(f.GoIdent), "{", f.GoName, ": ", c.member(f, "x."+f.GoName, dir), "}")
 	}
 	g.P("}")
+}
+
+// member converts member f's value v to the other side's type. It may write statements first,
+// and returns the expression that holds the result.
+func (c convGen) member(f *protogen.Field, v, dir string) string {
+	if f.Message == nil {
+		return c.scalar(f, v, dir)
+	}
+	isValue := core.EmbedsValue(f)
+	switch {
+	case dir == "ToLean" && isValue:
+		c.out.P("var v ", c.leanType(f.Message.GoIdent))
+		c.out.P("if ", v, " != nil {")
+		c.out.P("v = *", c.conv(f.Message, dir), "(", v, ")")
+		c.out.P("}")
+		return "v"
+	case dir == "FromLean" && isValue:
+		return c.conv(f.Message, dir) + "(&" + v + ")"
+	default:
+		return c.conv(f.Message, dir) + "(" + v + ")"
+	}
 }
