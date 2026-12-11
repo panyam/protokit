@@ -17,6 +17,7 @@ package generators
 import (
 	"testing"
 
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/filter"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -120,7 +121,7 @@ func TestTSGenerator_ConvertToFileName(t *testing.T) {
 
 func TestTSGenerator_FileSpecMetadata(t *testing.T) {
 	// Test that the Metadata field works correctly on FileSpec
-	spec := builders.FileSpec{
+	spec := emit.FileSpec{
 		Name:     "test",
 		Type:     "service_client",
 		Metadata: map[string]interface{}{
@@ -213,7 +214,7 @@ func TestTSGenerator_FileMetadataHandling(t *testing.T) {
 		GoName: "TestService",
 	}
 
-	spec := builders.FileSpec{
+	spec := emit.FileSpec{
 		Name: "client_TestService",
 		Metadata: map[string]interface{}{
 			"service": testService,
@@ -239,17 +240,17 @@ func TestTSGenerator_FileMetadataHandling(t *testing.T) {
 
 func TestTSGenerator_GetFileSpec(t *testing.T) {
 	// Test the new GetFileSpec method
-	specs := []builders.FileSpec{
+	specs := []emit.FileSpec{
 		{Name: "client1", Type: "service_client"},
 		{Name: "client2", Type: "service_client"},
 		{Name: "interfaces", Type: "interfaces"},
 	}
 	
-	filePlan := &builders.FilePlan{Specs: specs}
-	fileSet := &builders.GeneratedFileSet{Plan: filePlan}
+	filePlan := &emit.Plan{Specs: specs}
+	fileSet := &emit.FileSet{Plan: filePlan}
 	
 	// Test finding existing spec
-	spec := fileSet.GetFileSpec("client1")
+	spec := fileSet.Spec("client1")
 	if spec == nil {
 		t.Error("Expected to find spec 'client1'")
 	} else if spec.Name != "client1" {
@@ -257,7 +258,7 @@ func TestTSGenerator_GetFileSpec(t *testing.T) {
 	}
 	
 	// Test non-existent spec
-	spec = fileSet.GetFileSpec("nonexistent")
+	spec = fileSet.Spec("nonexistent")
 	if spec != nil {
 		t.Error("Expected nil for non-existent spec")
 	}

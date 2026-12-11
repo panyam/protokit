@@ -12,17 +12,21 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package builders
+// Package emit plans the files a generator writes and creates them on the protogen plugin.
+// A Plan lists one FileSpec per output file. A FileSet creates each planned file once, and lets
+// the generator find files by logical name or type to render into.
+package emit
 
 import (
 	"fmt"
 	"log"
+	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
-// FileSpec defines a file that should be generated, including its logical name,
-// output filename, and metadata about what type of content it will contain.
+// FileSpec describes one output file: the logical name a generator finds it by, its path, a
+// type for grouping, whether Validate requires it, and data for whoever renders it.
 type FileSpec struct {
 	// Logical name for this file (used for getting templates and data)
 	Name string // e.g., "wasm", "client", "interfaces", "factory"
@@ -36,44 +40,27 @@ type FileSpec struct {
 	// Whether this file is required or optional
 	Required bool // If true, generation fails if template/data unavailable
 
-	// Content hints for conditional rendering
-	ContentHints ContentHints // Metadata about what content this file will have
-
 	// Additional metadata for template data building
 	Metadata map[string]any // Optional metadata for complex generation scenarios
 }
 
-// ContentHints provides metadata about what a file will contain.
-// This helps generators make decisions about data building and template selection.
-type ContentHints struct {
-	HasServices        bool // File will contain service-related content
-	HasMessages        bool // File will contain message-related content
-	HasEnums           bool // File will contain enum-related content
-	HasBrowserServices bool // File will contain browser service content
-	IsExample          bool // File is an example/documentation file
-	IsBuildScript      bool // File is a build/compilation script
-}
-
-// FilePlan represents the complete plan for files to be generated for a package.
+// Plan represents the complete plan for files to be generated for a package.
 // This is created by generators during the planning phase.
-type FilePlan struct {
+type Plan struct {
 	PackageName string     // Package this plan is for
 	Specs       []FileSpec // All files to be generated
-
-	// Generation context
-	Config *GenerationConfig // Configuration used for planning
 }
 
-// GeneratedFileSet represents a collection of protogen GeneratedFile objects
-// that correspond to a FilePlan. This is created by generators and passed to renderers.
-type GeneratedFileSet struct {
+// FileSet represents a collection of protogen GeneratedFile objects
+// that correspond to a Plan. This is created by generators and passed to renderers.
+type FileSet struct {
 	Files map[string]*protogen.GeneratedFile // Maps FileSpec.Name to GeneratedFile
-	Plan  *FilePlan                          // Original plan this set was created from
+	Plan  *Plan                              // Original plan this set was created from
 }
 
-// NewGeneratedFileSet creates a new file set from a plan without creating protogen files yet.
+// NewFileSet creates a new file set from a plan without creating protogen files yet.
 // Call CreateFiles() after all artifact mapping decisions are made.
-func NewGeneratedFileSet(plan *FilePlan) *GeneratedFileSet {
+func NewFileSet(plan *Plan) *FileSet {
 	files := make(map[string]*protogen.GeneratedFile)
 
 	// Initialize map with nil values - files will be created later
@@ -81,7 +68,7 @@ func NewGeneratedFileSet(plan *FilePlan) *GeneratedFileSet {
 		files[spec.Name] = nil
 	}
 
-	return &GeneratedFileSet{
+	return &FileSet{
 		Files: files,
 		Plan:  plan,
 	}
@@ -89,7 +76,7 @@ func NewGeneratedFileSet(plan *FilePlan) *GeneratedFileSet {
 
 // CreateFiles creates the actual protogen.GeneratedFile objects using the plugin.
 // This should be called after all artifact mapping decisions are finalized.
-func (gfs *GeneratedFileSet) CreateFiles(plugin *protogen.Plugin) error {
+func (gfs *FileSet) CreateFiles(plugin *protogen.Plugin) error {
 	for _, spec := range gfs.Plan.Specs {
 		if gfs.Files[spec.Name] == nil {
 			file := plugin.NewGeneratedFile(spec.Filename, "")
@@ -100,21 +87,21 @@ func (gfs *GeneratedFileSet) CreateFiles(plugin *protogen.Plugin) error {
 	return nil
 }
 
-// GetFile returns the GeneratedFile for a given logical file name.
+// File returns the GeneratedFile for a given logical file name.
 // Returns nil if the file wasn't planned.
-func (gfs *GeneratedFileSet) GetFile(name string) *protogen.GeneratedFile {
+func (gfs *FileSet) File(name string) *protogen.GeneratedFile {
 	return gfs.Files[name]
 }
 
 // HasFile checks if a file with the given logical name exists in the set.
-func (gfs *GeneratedFileSet) HasFile(name string) bool {
+func (gfs *FileSet) HasFile(name string) bool {
 	_, exists := gfs.Files[name]
 	return exists
 }
 
-// GetFilesByType returns all files of a specific type.
+// FilesByType returns all files of a specific type.
 // This is useful for batch operations on similar files.
-func (gfs *GeneratedFileSet) GetFilesByType(fileType string) map[string]*protogen.GeneratedFile {
+func (gfs *FileSet) FilesByType(fileType string) map[string]*protogen.GeneratedFile {
 	result := make(map[string]*protogen.GeneratedFile)
 
 	for _, spec := range gfs.Plan.Specs {
@@ -127,9 +114,9 @@ func (gfs *GeneratedFileSet) GetFilesByType(fileType string) map[string]*protoge
 	return result
 }
 
-// GetFileSpec returns the FileSpec for a given file name.
+// Spec returns the FileSpec for a given file name.
 // This is useful for accessing metadata and other file specification details.
-func (gfs *GeneratedFileSet) GetFileSpec(name string) *FileSpec {
+func (gfs *FileSet) Spec(name string) *FileSpec {
 	for _, spec := range gfs.Plan.Specs {
 		if spec.Name == name {
 			return &spec
@@ -138,9 +125,9 @@ func (gfs *GeneratedFileSet) GetFileSpec(name string) *FileSpec {
 	return nil
 }
 
-// GetRequiredFiles returns only the files marked as required.
+// RequiredFiles returns only the files marked as required.
 // This helps ensure critical files are always generated.
-func (gfs *GeneratedFileSet) GetRequiredFiles() map[string]*protogen.GeneratedFile {
+func (gfs *FileSet) RequiredFiles() map[string]*protogen.GeneratedFile {
 	result := make(map[string]*protogen.GeneratedFile)
 
 	for _, spec := range gfs.Plan.Specs {
@@ -153,8 +140,8 @@ func (gfs *GeneratedFileSet) GetRequiredFiles() map[string]*protogen.GeneratedFi
 	return result
 }
 
-// ValidateFileSet ensures all required files were created and are ready for rendering.
-func (gfs *GeneratedFileSet) ValidateFileSet() error {
+// Validate ensures all required files were created and are ready for rendering.
+func (gfs *FileSet) Validate() error {
 	for _, spec := range gfs.Plan.Specs {
 		if spec.Required {
 			if file := gfs.Files[spec.Name]; file == nil {
@@ -166,12 +153,22 @@ func (gfs *GeneratedFileSet) ValidateFileSet() error {
 	return nil
 }
 
-// GetAllFilenames returns all filenames from the file set.
+// Filenames returns all filenames from the file set.
 // This is useful for logging and debugging.
-func (gfs *GeneratedFileSet) GetAllFilenames() []string {
+func (gfs *FileSet) Filenames() []string {
 	var filenames []string
 	for _, spec := range gfs.Plan.Specs {
 		filenames = append(filenames, spec.Filename)
 	}
 	return filenames
+}
+
+// FilenameFromProto replaces protoPath's .proto extension with suffix:
+// FilenameFromProto("library/v1/book.proto", "_gorm.go") is "library/v1/book_gorm.go". A path
+// without .proto keeps all of it.
+func FilenameFromProto(protoPath, suffix string) string {
+	if idx := strings.LastIndex(protoPath, ".proto"); idx != -1 {
+		protoPath = protoPath[:idx]
+	}
+	return protoPath + suffix
 }

@@ -22,6 +22,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/catalog"
 	"github.com/panyam/protokit/filter"
@@ -100,7 +101,7 @@ func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 	}
 
 	// Phase 3: Create file set structure (without protogen files yet)
-	fileSet := builders.NewGeneratedFileSet(filePlan)
+	fileSet := emit.NewFileSet(filePlan)
 
 	// Phase 4: Create actual protogen files after all mapping decisions are made
 	if err := fileSet.CreateFiles(tg.plugin); err != nil {
@@ -108,7 +109,7 @@ func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 	}
 
 	// Phase 5: Validate file set
-	if err := fileSet.ValidateFileSet(); err != nil {
+	if err := fileSet.Validate(); err != nil {
 		return fmt.Errorf("file planning validation failed: %w", err)
 	}
 
@@ -229,22 +230,19 @@ func (tg *TSGenerator) collectImportedMessages(factoryFile *protogen.File, targe
 
 // planFilesFromCatalog creates a file plan based on the complete artifact catalog.
 // This is where TypeScript-specific slice/dice/group logic happens.
-func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories []FactoryArtifact, config *builders.GenerationConfig) *builders.FilePlan {
-	var specs []builders.FileSpec
+func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories []FactoryArtifact, config *builders.GenerationConfig) *emit.Plan {
+	var specs []emit.FileSpec
 
 	// Plan factory files (TypeScript-specific, annotation-driven)
 	for _, factory := range factories {
 		// Calculate factory filename based on proto file location
 		factoryFilename := tg.calculateFactoryFilenameFromProto(factory.File)
 
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("factory_%s", factory.File.Desc.Path()),
 			Filename: factoryFilename,
 			Type:     "ts_factory",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: len(factory.ImportedMessages) > 0,
-			},
 			Metadata: map[string]interface{}{
 				"factory": factory,
 			},
@@ -258,14 +256,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 		factoryDir := filepath.Dir(protoPath)
 		schemasFilename := factoryDir + "/schemas.ts"
 
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("factory_schemas_%s", factory.File.Desc.Path()),
 			Filename: schemasFilename,
 			Type:     "factory_schemas",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: len(factory.ImportedMessages) > 0,
-			},
 			Metadata: map[string]interface{}{
 				"factory": factory,
 			},
@@ -277,14 +272,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 	// Plan service client files (one per service, organized by package)
 	for _, svcArtifact := range catalog.Services {
 		serviceClientFilename := tg.calculateServiceClientFilename(svcArtifact.Package, svcArtifact.Service, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("client_%s_%s", svcArtifact.Package.Name, svcArtifact.Service.GoName),
 			Filename: serviceClientFilename,
 			Type:     "service_client",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasServices: true,
-			},
 			Metadata: map[string]interface{}{
 				"service":     svcArtifact.Service,
 				"packageInfo": svcArtifact.Package,
@@ -295,15 +287,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 	// Plan browser service client files  
 	for _, browserSvcArtifact := range catalog.BrowserServices {
 		serviceClientFilename := tg.calculateServiceClientFilename(browserSvcArtifact.Package, browserSvcArtifact.Service, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("client_%s_%s", browserSvcArtifact.Package.Name, browserSvcArtifact.Service.GoName),
 			Filename: serviceClientFilename,
 			Type:     "service_client",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasServices:        true,
-				HasBrowserServices: true,
-			},
 			Metadata: map[string]interface{}{
 				"service":     browserSvcArtifact.Service,
 				"packageInfo": browserSvcArtifact.Package,
@@ -313,14 +301,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 
 	// Always plan module-level bundle file (simple base class with module config)
 	// Generate bundle once per module - protoc will deduplicate automatically
-	specs = append(specs, builders.FileSpec{
+	specs = append(specs, emit.FileSpec{
 		Name:     "bundle",
 		Filename: "index.ts", // Module-level bundle
 		Type:     "bundle",
 		Required: true,
-		ContentHints: builders.ContentHints{
-			HasServices: false, // Simple bundle doesn't contain services
-		},
 	})
 
 	// Plan type files per package
@@ -338,14 +323,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 
 		// Interfaces file
 		interfacesFilename := tg.calculateInterfacesFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("interfaces_%s", packageInfo.Name),
 			Filename: interfacesFilename,
 			Type:     "interfaces",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-			},
 			Metadata: map[string]interface{}{
 				"packageInfo": packageInfo,
 			},
@@ -353,14 +335,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 
 		// Models file
 		modelsFilename := tg.calculateModelsFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("models_%s", packageInfo.Name),
 			Filename: modelsFilename,
 			Type:     "models",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-			},
 			Metadata: map[string]interface{}{
 				"packageInfo": packageInfo,
 			},
@@ -368,14 +347,11 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 
 		// Schemas file (keep this - it's a basic unit)
 		schemasFilename := tg.calculateSchemasFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     fmt.Sprintf("schemas_%s", packageInfo.Name),
 			Filename: schemasFilename,
 			Type:     "schemas",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-			},
 			Metadata: map[string]interface{}{
 				"packageInfo": packageInfo,
 			},
@@ -386,24 +362,23 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 		// See factory files planned above.
 	}
 
-	return &builders.FilePlan{
+	return &emit.Plan{
 		PackageName: "module", // This is module-level, not package-level
 		Specs:       specs,
-		Config:      config,
 	}
 }
 
 // renderFilesFromCatalog renders all files using the artifact catalog.
 func (tg *TSGenerator) renderFilesFromCatalog(
-	fileSet *builders.GeneratedFileSet,
+	fileSet *emit.FileSet,
 	catalog *ArtifactCatalog,
 	config *builders.GenerationConfig,
 	criteria *filter.Criteria,
 ) error {
 	// Render service client files
-	serviceClientFiles := fileSet.GetFilesByType("service_client")
+	serviceClientFiles := fileSet.FilesByType("service_client")
 	for fileName, serviceFile := range serviceClientFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			service := spec.Metadata["service"].(*protogen.Service)
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
@@ -423,7 +398,7 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render module-level bundle file
-	if bundleFile := fileSet.GetFile("bundle"); bundleFile != nil {
+	if bundleFile := fileSet.File("bundle"); bundleFile != nil {
 		bundleData, err := tg.buildBundleDataFromCatalog(catalog, config)
 		if err != nil {
 			return fmt.Errorf("failed to build bundle data: %w", err)
@@ -440,9 +415,9 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	// Track which packages we've already rendered type files for to avoid duplicates
 	renderedPackages := make(map[string]*builders.TSTemplateData)
 
-	interfaceFiles := fileSet.GetFilesByType("interfaces")
+	interfaceFiles := fileSet.FilesByType("interfaces")
 	for fileName, interfaceFile := range interfaceFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
 
@@ -463,9 +438,9 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render models files
-	modelsFiles := fileSet.GetFilesByType("models")
+	modelsFiles := fileSet.FilesByType("models")
 	for fileName, modelsFile := range modelsFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
 
@@ -489,11 +464,11 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render factory files (annotation-based, type="ts_factory")
-	factoryFiles := fileSet.GetFilesByType("ts_factory")
+	factoryFiles := fileSet.FilesByType("ts_factory")
 	log.Printf("Found %d ts_factory files to render in catalog", len(factoryFiles))
 	for fileName, factoryFile := range factoryFiles {
 		log.Printf("Rendering ts_factory file: %s", fileName)
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			// Factory metadata contains FactoryArtifact, not packageInfo
 			factory, ok := spec.Metadata["factory"].(FactoryArtifact)
@@ -527,11 +502,11 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render aggregated schemas files for factories
-	factorySchemasFiles := fileSet.GetFilesByType("factory_schemas")
+	factorySchemasFiles := fileSet.FilesByType("factory_schemas")
 	log.Printf("Found %d factory_schemas files to render", len(factorySchemasFiles))
 	for fileName, factorySchemasFile := range factorySchemasFiles {
 		log.Printf("Rendering factory_schemas file: %s", fileName)
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			factory, ok := spec.Metadata["factory"].(FactoryArtifact)
 			if !ok {
@@ -565,9 +540,9 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render schemas files
-	schemasFiles := fileSet.GetFilesByType("schemas")
+	schemasFiles := fileSet.FilesByType("schemas")
 	for fileName, schemasFile := range schemasFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
 
@@ -591,9 +566,9 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render package-level consolidated schemas files
-	packageSchemasFiles := fileSet.GetFilesByType("package_schemas")
+	packageSchemasFiles := fileSet.FilesByType("package_schemas")
 	for fileName, packageSchemasFile := range packageSchemasFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
 
@@ -612,9 +587,9 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 	}
 
 	// Render deserializer files
-	deserializerFiles := fileSet.GetFilesByType("deserializer")
+	deserializerFiles := fileSet.FilesByType("deserializer")
 	for fileName, deserializerFile := range deserializerFiles {
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			packageInfo := spec.Metadata["packageInfo"].(*builders.PackageInfo)
 
@@ -677,7 +652,7 @@ func (tg *TSGenerator) generatePackageFiles(
 	}
 
 	// Phase 2: Create file set structure (without protogen files yet)
-	fileSet := builders.NewGeneratedFileSet(filePlan)
+	fileSet := emit.NewFileSet(filePlan)
 
 	// Phase 3: Create actual protogen files after all mapping decisions are made
 	if err := fileSet.CreateFiles(tg.plugin); err != nil {
@@ -685,7 +660,7 @@ func (tg *TSGenerator) generatePackageFiles(
 	}
 
 	// Phase 4: Validate file set
-	if err := fileSet.ValidateFileSet(); err != nil {
+	if err := fileSet.Validate(); err != nil {
 		return fmt.Errorf("file planning validation failed: %w", err)
 	}
 
@@ -703,9 +678,9 @@ func (tg *TSGenerator) planTSFiles(
 	packageInfo *builders.PackageInfo,
 	criteria *filter.Criteria,
 	config *builders.GenerationConfig,
-) *builders.FilePlan {
+) *emit.Plan {
 
-	var specs []builders.FileSpec
+	var specs []emit.FileSpec
 	hasServices := tg.serviceFilter.HasAnyServices(packageInfo.Files, criteria)
 	hasTypes := tg.hasTypesToGenerate(packageInfo.Files, criteria)
 
@@ -716,14 +691,11 @@ func (tg *TSGenerator) planTSFiles(
 		
 		for _, service := range filteredServices {
 			serviceClientFilename := tg.calculateServiceClientFilename(packageInfo, service, config)
-			specs = append(specs, builders.FileSpec{
+			specs = append(specs, emit.FileSpec{
 				Name:     fmt.Sprintf("client_%s", service.GoName),
 				Filename: serviceClientFilename,
 				Type:     "service_client",
 				Required: true,
-				ContentHints: builders.ContentHints{
-					HasServices: true,
-				},
 				// Store service info for template data building
 				Metadata: map[string]interface{}{
 					"service": service,
@@ -734,14 +706,11 @@ func (tg *TSGenerator) planTSFiles(
 		// Plan a single bundle file per module (shared by all services)
 		// This should be generated at the root level (e.g., generated/index.ts)
 		bundleFilename := tg.calculateBundleFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "bundle",
 			Filename: bundleFilename,
 			Type:     "bundle",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasServices: true,
-			},
 		})
 	}
 
@@ -752,39 +721,29 @@ func (tg *TSGenerator) planTSFiles(
 	if hasTypes {
 		// Plan interfaces file
 		interfacesFilename := tg.calculateInterfacesFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "interfaces",
 			Filename: interfacesFilename,
 			Type:     "interfaces",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-				HasEnums:    true,
-			},
 		})
 
 		// Plan models file
 		modelsFilename := tg.calculateModelsFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "models",
 			Filename: modelsFilename,
 			Type:     "models",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-			},
 		})
 
 		// Plan schemas file (keep this - it's a basic unit)
 		schemasFilename := tg.calculateSchemasFilename(packageInfo, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "schemas",
 			Filename: schemasFilename,
 			Type:     "schemas",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				HasMessages: true,
-			},
 		})
 	}
 
@@ -811,14 +770,11 @@ func (tg *TSGenerator) planTSFiles(
 
 			log.Printf("Planning factory file %s with %d messages for package %s", factoryFilename, len(importedMessages), packageInfo.Name)
 
-			specs = append(specs, builders.FileSpec{
+			specs = append(specs, emit.FileSpec{
 				Name:     fmt.Sprintf("factory_%s", file.Desc.Path()),
 				Filename: factoryFilename,
 				Type:     "ts_factory",
 				Required: false,
-				ContentHints: builders.ContentHints{
-					HasMessages: len(importedMessages) > 0,
-				},
 				Metadata: map[string]interface{}{
 					"factory": FactoryArtifact{
 						File:             file,
@@ -830,26 +786,25 @@ func (tg *TSGenerator) planTSFiles(
 		}
 	}
 
-	return &builders.FilePlan{
+	return &emit.Plan{
 		PackageName: packageInfo.Name,
 		Specs:       specs,
-		Config:      config,
 	}
 }
 
 // renderFilesFromPlan executes the file plan by rendering all planned files.
 func (tg *TSGenerator) renderFilesFromPlan(
-	fileSet *builders.GeneratedFileSet,
+	fileSet *emit.FileSet,
 	packageInfo *builders.PackageInfo,
 	criteria *filter.Criteria,
 	config *builders.GenerationConfig,
 ) error {
 
 	// Render service client files (one per service)
-	serviceClientFiles := fileSet.GetFilesByType("service_client")
+	serviceClientFiles := fileSet.FilesByType("service_client")
 	for fileName, serviceFile := range serviceClientFiles {
 		// Get the service info from metadata
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			if service, ok := spec.Metadata["service"].(*protogen.Service); ok {
 				// Build client data for this specific service
@@ -868,7 +823,7 @@ func (tg *TSGenerator) renderFilesFromPlan(
 	}
 
 	// Render bundle file if planned
-	if bundleFile := fileSet.GetFile("bundle"); bundleFile != nil {
+	if bundleFile := fileSet.File("bundle"); bundleFile != nil {
 		// Build bundle data (includes all services in this package)
 		bundleData, err := tg.dataBuilder.BuildClientData(packageInfo, criteria, config)
 		if err != nil {
@@ -886,7 +841,7 @@ func (tg *TSGenerator) renderFilesFromPlan(
 	// No longer rendering BrowserServiceManager - it's imported from runtime package
 
 	// Render type files if planned
-	typeFiles := fileSet.GetFilesByType("interfaces")
+	typeFiles := fileSet.FilesByType("interfaces")
 	if len(typeFiles) > 0 || fileSet.HasFile("models") || fileSet.HasFile("factory") {
 		typeData, err := tg.dataBuilder.BuildTypeData(packageInfo, criteria, config)
 		if err != nil {
@@ -895,35 +850,35 @@ func (tg *TSGenerator) renderFilesFromPlan(
 
 		if typeData != nil {
 			// Render interfaces
-			if interfacesFile := fileSet.GetFile("interfaces"); interfacesFile != nil {
+			if interfacesFile := fileSet.File("interfaces"); interfacesFile != nil {
 				if err := tg.renderer.RenderInterfaces(interfacesFile, typeData); err != nil {
 					return fmt.Errorf("failed to render interfaces: %w", err)
 				}
 			}
 
 			// Render models
-			if modelsFile := fileSet.GetFile("models"); modelsFile != nil {
+			if modelsFile := fileSet.File("models"); modelsFile != nil {
 				if err := tg.renderer.RenderModels(modelsFile, typeData); err != nil {
 					return fmt.Errorf("failed to render models: %w", err)
 				}
 			}
 
 			// Render factory
-			if factoryFile := fileSet.GetFile("factory"); factoryFile != nil {
+			if factoryFile := fileSet.File("factory"); factoryFile != nil {
 				if err := tg.renderer.RenderFactory(factoryFile, typeData); err != nil {
 					return fmt.Errorf("failed to render factory: %w", err)
 				}
 			}
 
 			// Render schemas
-			if schemasFile := fileSet.GetFile("schemas"); schemasFile != nil {
+			if schemasFile := fileSet.File("schemas"); schemasFile != nil {
 				if err := tg.renderer.RenderSchemas(schemasFile, typeData); err != nil {
 					return fmt.Errorf("failed to render schemas: %w", err)
 				}
 			}
 
 			// Render deserializer
-			if deserializerFile := fileSet.GetFile("deserializer"); deserializerFile != nil {
+			if deserializerFile := fileSet.File("deserializer"); deserializerFile != nil {
 				if err := tg.renderer.RenderDeserializer(deserializerFile, typeData); err != nil {
 					return fmt.Errorf("failed to render deserializer: %w", err)
 				}
@@ -932,11 +887,11 @@ func (tg *TSGenerator) renderFilesFromPlan(
 	}
 
 	// Render factory files (annotation-based, TypeScript-specific)
-	factoryFiles := fileSet.GetFilesByType("ts_factory")
+	factoryFiles := fileSet.FilesByType("ts_factory")
 	log.Printf("Found %d factory files to render", len(factoryFiles))
 	for fileName, factoryFile := range factoryFiles {
 		log.Printf("Processing factory file: %s", fileName)
-		spec := fileSet.GetFileSpec(fileName)
+		spec := fileSet.Spec(fileName)
 		if spec != nil && spec.Metadata != nil {
 			if factory, ok := spec.Metadata["factory"].(FactoryArtifact); ok {
 				log.Printf("Building factory data for %s with %d messages", factory.File.Desc.Path(), len(factory.ImportedMessages))
