@@ -4,8 +4,9 @@
 # dal and wasmjs require the root at vX. strip_replaces tags them without in-repo replaces, so
 # `go install github.com/panyam/protokit/dal/cmd/...@vX` works.
 # The root tag vX starts .github/workflows/publish-npm.yml, which publishes the runtime.
+# wasmjs/examples isn't a follower: its gen/ is gitignored, so `go mod tidy` fails on a fresh clone.
 modules: [., dal, wasmjs]
-follow: [dal/tests, wasmjs/examples]
+follow: [dal/tests]
 npm: [wasmjs/runtime]
 strip_replaces: true
 publish: {npm: ci}
