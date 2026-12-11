@@ -4,6 +4,7 @@ use (
 	.
 	./dal
 	./dal/tests
+	./lean
 	./wasmjs
 	./wasmjs/examples
 )
