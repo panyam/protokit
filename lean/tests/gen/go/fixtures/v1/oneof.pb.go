@@ -10,6 +10,7 @@ package fixturesv1
 
 import (
 	v1 "github.com/panyam/protokit/lean/tests/gen/go/fixtures/other/v1"
+	_ "github.com/panyam/protokit/protos/gen/protokit/core/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -490,11 +491,477 @@ type TwoOneofs_B struct {
 
 func (*TwoOneofs_B) isTwoOneofs_Second() {}
 
+// The same shapes with flat oneofs: a kind field and one struct field per member.
+type FlatLit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Value:
+	//
+	//	*FlatLit_S
+	//	*FlatLit_I
+	//	*FlatLit_B
+	//	*FlatLit_D
+	//	*FlatLit_Raw
+	//	*FlatLit_Kind
+	Value         isFlatLit_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlatLit) Reset() {
+	*x = FlatLit{}
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlatLit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlatLit) ProtoMessage() {}
+
+func (x *FlatLit) ProtoReflect() protoreflect.Message {
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlatLit.ProtoReflect.Descriptor instead.
+func (*FlatLit) Descriptor() ([]byte, []int) {
+	return file_fixtures_v1_oneof_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *FlatLit) GetValue() isFlatLit_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *FlatLit) GetS() string {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_S); ok {
+			return x.S
+		}
+	}
+	return ""
+}
+
+func (x *FlatLit) GetI() int64 {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_I); ok {
+			return x.I
+		}
+	}
+	return 0
+}
+
+func (x *FlatLit) GetB() bool {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_B); ok {
+			return x.B
+		}
+	}
+	return false
+}
+
+func (x *FlatLit) GetD() float64 {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_D); ok {
+			return x.D
+		}
+	}
+	return 0
+}
+
+func (x *FlatLit) GetRaw() []byte {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_Raw); ok {
+			return x.Raw
+		}
+	}
+	return nil
+}
+
+func (x *FlatLit) GetKind() Shape_Kind {
+	if x != nil {
+		if x, ok := x.Value.(*FlatLit_Kind); ok {
+			return x.Kind
+		}
+	}
+	return Shape_KIND_UNSPECIFIED
+}
+
+type isFlatLit_Value interface {
+	isFlatLit_Value()
+}
+
+type FlatLit_S struct {
+	S string `protobuf:"bytes,1,opt,name=s,proto3,oneof"`
+}
+
+type FlatLit_I struct {
+	I int64 `protobuf:"varint,2,opt,name=i,proto3,oneof"`
+}
+
+type FlatLit_B struct {
+	B bool `protobuf:"varint,3,opt,name=b,proto3,oneof"`
+}
+
+type FlatLit_D struct {
+	D float64 `protobuf:"fixed64,4,opt,name=d,proto3,oneof"`
+}
+
+type FlatLit_Raw struct {
+	Raw []byte `protobuf:"bytes,5,opt,name=raw,proto3,oneof"`
+}
+
+type FlatLit_Kind struct {
+	Kind Shape_Kind `protobuf:"varint,6,opt,name=kind,proto3,enum=fixtures.v1.Shape_Kind,oneof"`
+}
+
+func (*FlatLit_S) isFlatLit_Value() {}
+
+func (*FlatLit_I) isFlatLit_Value() {}
+
+func (*FlatLit_B) isFlatLit_Value() {}
+
+func (*FlatLit_D) isFlatLit_Value() {}
+
+func (*FlatLit_Raw) isFlatLit_Value() {}
+
+func (*FlatLit_Kind) isFlatLit_Value() {}
+
+type FlatExprList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*FlatExpr            `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlatExprList) Reset() {
+	*x = FlatExprList{}
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlatExprList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlatExprList) ProtoMessage() {}
+
+func (x *FlatExprList) ProtoReflect() protoreflect.Message {
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlatExprList.ProtoReflect.Descriptor instead.
+func (*FlatExprList) Descriptor() ([]byte, []int) {
+	return file_fixtures_v1_oneof_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *FlatExprList) GetItems() []*FlatExpr {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type FlatExpr struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Expr:
+	//
+	//	*FlatExpr_And
+	//	*FlatExpr_Or
+	//	*FlatExpr_Not
+	//	*FlatExpr_Lit
+	//	*FlatExpr_At
+	//	*FlatExpr_Tag
+	Expr          isFlatExpr_Expr `protobuf_oneof:"expr"`
+	Label         string          `protobuf:"bytes,7,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlatExpr) Reset() {
+	*x = FlatExpr{}
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlatExpr) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlatExpr) ProtoMessage() {}
+
+func (x *FlatExpr) ProtoReflect() protoreflect.Message {
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlatExpr.ProtoReflect.Descriptor instead.
+func (*FlatExpr) Descriptor() ([]byte, []int) {
+	return file_fixtures_v1_oneof_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *FlatExpr) GetExpr() isFlatExpr_Expr {
+	if x != nil {
+		return x.Expr
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetAnd() *FlatExprList {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_And); ok {
+			return x.And
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetOr() *FlatExprList {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_Or); ok {
+			return x.Or
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetNot() *FlatExpr {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_Not); ok {
+			return x.Not
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetLit() *FlatLit {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_Lit); ok {
+			return x.Lit
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetAt() *Point {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_At); ok {
+			return x.At
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetTag() *v1.Tag {
+	if x != nil {
+		if x, ok := x.Expr.(*FlatExpr_Tag); ok {
+			return x.Tag
+		}
+	}
+	return nil
+}
+
+func (x *FlatExpr) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type isFlatExpr_Expr interface {
+	isFlatExpr_Expr()
+}
+
+type FlatExpr_And struct {
+	And *FlatExprList `protobuf:"bytes,1,opt,name=and,proto3,oneof"`
+}
+
+type FlatExpr_Or struct {
+	Or *FlatExprList `protobuf:"bytes,2,opt,name=or,proto3,oneof"`
+}
+
+type FlatExpr_Not struct {
+	Not *FlatExpr `protobuf:"bytes,3,opt,name=not,proto3,oneof"`
+}
+
+type FlatExpr_Lit struct {
+	Lit *FlatLit `protobuf:"bytes,4,opt,name=lit,proto3,oneof"`
+}
+
+type FlatExpr_At struct {
+	At *Point `protobuf:"bytes,5,opt,name=at,proto3,oneof"` // a value message member, held by value in the struct
+}
+
+type FlatExpr_Tag struct {
+	Tag *v1.Tag `protobuf:"bytes,6,opt,name=tag,proto3,oneof"`
+}
+
+func (*FlatExpr_And) isFlatExpr_Expr() {}
+
+func (*FlatExpr_Or) isFlatExpr_Expr() {}
+
+func (*FlatExpr_Not) isFlatExpr_Expr() {}
+
+func (*FlatExpr_Lit) isFlatExpr_Expr() {}
+
+func (*FlatExpr_At) isFlatExpr_Expr() {}
+
+func (*FlatExpr_Tag) isFlatExpr_Expr() {}
+
+// A flat oneof and an interface oneof in one message, interleaved as in TwoOneofs.
+type FlatTwoOneofs struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to First:
+	//
+	//	*FlatTwoOneofs_AHigh
+	//	*FlatTwoOneofs_ALow
+	First isFlatTwoOneofs_First `protobuf_oneof:"first"`
+	Plain int32                 `protobuf:"varint,3,opt,name=plain,proto3" json:"plain,omitempty"`
+	// Types that are valid to be assigned to Second:
+	//
+	//	*FlatTwoOneofs_B
+	Second        isFlatTwoOneofs_Second `protobuf_oneof:"second"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlatTwoOneofs) Reset() {
+	*x = FlatTwoOneofs{}
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlatTwoOneofs) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlatTwoOneofs) ProtoMessage() {}
+
+func (x *FlatTwoOneofs) ProtoReflect() protoreflect.Message {
+	mi := &file_fixtures_v1_oneof_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlatTwoOneofs.ProtoReflect.Descriptor instead.
+func (*FlatTwoOneofs) Descriptor() ([]byte, []int) {
+	return file_fixtures_v1_oneof_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *FlatTwoOneofs) GetFirst() isFlatTwoOneofs_First {
+	if x != nil {
+		return x.First
+	}
+	return nil
+}
+
+func (x *FlatTwoOneofs) GetAHigh() int32 {
+	if x != nil {
+		if x, ok := x.First.(*FlatTwoOneofs_AHigh); ok {
+			return x.AHigh
+		}
+	}
+	return 0
+}
+
+func (x *FlatTwoOneofs) GetALow() int32 {
+	if x != nil {
+		if x, ok := x.First.(*FlatTwoOneofs_ALow); ok {
+			return x.ALow
+		}
+	}
+	return 0
+}
+
+func (x *FlatTwoOneofs) GetPlain() int32 {
+	if x != nil {
+		return x.Plain
+	}
+	return 0
+}
+
+func (x *FlatTwoOneofs) GetSecond() isFlatTwoOneofs_Second {
+	if x != nil {
+		return x.Second
+	}
+	return nil
+}
+
+func (x *FlatTwoOneofs) GetB() string {
+	if x != nil {
+		if x, ok := x.Second.(*FlatTwoOneofs_B); ok {
+			return x.B
+		}
+	}
+	return ""
+}
+
+type isFlatTwoOneofs_First interface {
+	isFlatTwoOneofs_First()
+}
+
+type FlatTwoOneofs_AHigh struct {
+	AHigh int32 `protobuf:"varint,5,opt,name=a_high,json=aHigh,proto3,oneof"`
+}
+
+type FlatTwoOneofs_ALow struct {
+	ALow int32 `protobuf:"varint,1,opt,name=a_low,json=aLow,proto3,oneof"`
+}
+
+func (*FlatTwoOneofs_AHigh) isFlatTwoOneofs_First() {}
+
+func (*FlatTwoOneofs_ALow) isFlatTwoOneofs_First() {}
+
+type isFlatTwoOneofs_Second interface {
+	isFlatTwoOneofs_Second()
+}
+
+type FlatTwoOneofs_B struct {
+	B string `protobuf:"bytes,2,opt,name=b,proto3,oneof"`
+}
+
+func (*FlatTwoOneofs_B) isFlatTwoOneofs_Second() {}
+
 var File_fixtures_v1_oneof_proto protoreflect.FileDescriptor
 
 const file_fixtures_v1_oneof_proto_rawDesc = "" +
 	"\n" +
-	"\x17fixtures/v1/oneof.proto\x12\vfixtures.v1\x1a\x1bfixtures/other/v1/tag.proto\x1a\x16fixtures/v1/geom.proto\"\x91\x01\n" +
+	"\x17fixtures/v1/oneof.proto\x12\vfixtures.v1\x1a\x1bfixtures/other/v1/tag.proto\x1a\x16fixtures/v1/geom.proto\x1a\x1eprotokit/core/v1/options.proto\"\x91\x01\n" +
 	"\x03Lit\x12\x0e\n" +
 	"\x01s\x18\x01 \x01(\tH\x00R\x01s\x12\x0e\n" +
 	"\x01i\x18\x02 \x01(\x03H\x00R\x01i\x12\x0e\n" +
@@ -520,6 +987,32 @@ const file_fixtures_v1_oneof_proto_rawDesc = "" +
 	"\x05plain\x18\x03 \x01(\x05R\x05plain\x12\x0e\n" +
 	"\x01b\x18\x02 \x01(\tH\x01R\x01bB\a\n" +
 	"\x05firstB\b\n" +
+	"\x06second\"\x9d\x01\n" +
+	"\aFlatLit\x12\x0e\n" +
+	"\x01s\x18\x01 \x01(\tH\x00R\x01s\x12\x0e\n" +
+	"\x01i\x18\x02 \x01(\x03H\x00R\x01i\x12\x0e\n" +
+	"\x01b\x18\x03 \x01(\bH\x00R\x01b\x12\x0e\n" +
+	"\x01d\x18\x04 \x01(\x01H\x00R\x01d\x12\x12\n" +
+	"\x03raw\x18\x05 \x01(\fH\x00R\x03raw\x12-\n" +
+	"\x04kind\x18\x06 \x01(\x0e2\x17.fixtures.v1.Shape.KindH\x00R\x04kindB\x0f\n" +
+	"\x05value\x12\x06\xa2\x97\"\x02\b\x01\";\n" +
+	"\fFlatExprList\x12+\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.fixtures.v1.FlatExprR\x05items\"\xb3\x02\n" +
+	"\bFlatExpr\x12-\n" +
+	"\x03and\x18\x01 \x01(\v2\x19.fixtures.v1.FlatExprListH\x00R\x03and\x12+\n" +
+	"\x02or\x18\x02 \x01(\v2\x19.fixtures.v1.FlatExprListH\x00R\x02or\x12)\n" +
+	"\x03not\x18\x03 \x01(\v2\x15.fixtures.v1.FlatExprH\x00R\x03not\x12(\n" +
+	"\x03lit\x18\x04 \x01(\v2\x14.fixtures.v1.FlatLitH\x00R\x03lit\x12$\n" +
+	"\x02at\x18\x05 \x01(\v2\x12.fixtures.v1.PointH\x00R\x02at\x12*\n" +
+	"\x03tag\x18\x06 \x01(\v2\x16.fixtures.other.v1.TagH\x00R\x03tag\x12\x14\n" +
+	"\x05label\x18\a \x01(\tR\x05labelB\x0e\n" +
+	"\x04expr\x12\x06\xa2\x97\"\x02\b\x01\"\x80\x01\n" +
+	"\rFlatTwoOneofs\x12\x17\n" +
+	"\x06a_high\x18\x05 \x01(\x05H\x00R\x05aHigh\x12\x15\n" +
+	"\x05a_low\x18\x01 \x01(\x05H\x00R\x04aLow\x12\x14\n" +
+	"\x05plain\x18\x03 \x01(\x05R\x05plain\x12\x0e\n" +
+	"\x01b\x18\x02 \x01(\tH\x01R\x01bB\x0f\n" +
+	"\x05first\x12\x06\xa2\x97\"\x02\b\x01B\b\n" +
 	"\x06secondB\xaf\x01\n" +
 	"\x0fcom.fixtures.v1B\n" +
 	"OneofProtoP\x01ZCgithub.com/panyam/protokit/lean/tests/gen/go/fixtures/v1;fixturesv1\xa2\x02\x03FXX\xaa\x02\vFixtures.V1\xca\x02\vFixtures\\V1\xe2\x02\x17Fixtures\\V1\\GPBMetadata\xea\x02\fFixtures::V1b\x06proto3"
@@ -536,30 +1029,42 @@ func file_fixtures_v1_oneof_proto_rawDescGZIP() []byte {
 	return file_fixtures_v1_oneof_proto_rawDescData
 }
 
-var file_fixtures_v1_oneof_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_fixtures_v1_oneof_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_fixtures_v1_oneof_proto_goTypes = []any{
-	(*Lit)(nil),       // 0: fixtures.v1.Lit
-	(*ExprList)(nil),  // 1: fixtures.v1.ExprList
-	(*Expr)(nil),      // 2: fixtures.v1.Expr
-	(*TwoOneofs)(nil), // 3: fixtures.v1.TwoOneofs
-	(Shape_Kind)(0),   // 4: fixtures.v1.Shape.Kind
-	(*Point)(nil),     // 5: fixtures.v1.Point
-	(*v1.Tag)(nil),    // 6: fixtures.other.v1.Tag
+	(*Lit)(nil),           // 0: fixtures.v1.Lit
+	(*ExprList)(nil),      // 1: fixtures.v1.ExprList
+	(*Expr)(nil),          // 2: fixtures.v1.Expr
+	(*TwoOneofs)(nil),     // 3: fixtures.v1.TwoOneofs
+	(*FlatLit)(nil),       // 4: fixtures.v1.FlatLit
+	(*FlatExprList)(nil),  // 5: fixtures.v1.FlatExprList
+	(*FlatExpr)(nil),      // 6: fixtures.v1.FlatExpr
+	(*FlatTwoOneofs)(nil), // 7: fixtures.v1.FlatTwoOneofs
+	(Shape_Kind)(0),       // 8: fixtures.v1.Shape.Kind
+	(*Point)(nil),         // 9: fixtures.v1.Point
+	(*v1.Tag)(nil),        // 10: fixtures.other.v1.Tag
 }
 var file_fixtures_v1_oneof_proto_depIdxs = []int32{
-	4, // 0: fixtures.v1.Lit.kind:type_name -> fixtures.v1.Shape.Kind
-	2, // 1: fixtures.v1.ExprList.items:type_name -> fixtures.v1.Expr
-	1, // 2: fixtures.v1.Expr.and:type_name -> fixtures.v1.ExprList
-	1, // 3: fixtures.v1.Expr.or:type_name -> fixtures.v1.ExprList
-	2, // 4: fixtures.v1.Expr.not:type_name -> fixtures.v1.Expr
-	0, // 5: fixtures.v1.Expr.lit:type_name -> fixtures.v1.Lit
-	5, // 6: fixtures.v1.Expr.at:type_name -> fixtures.v1.Point
-	6, // 7: fixtures.v1.Expr.tag:type_name -> fixtures.other.v1.Tag
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	8,  // 0: fixtures.v1.Lit.kind:type_name -> fixtures.v1.Shape.Kind
+	2,  // 1: fixtures.v1.ExprList.items:type_name -> fixtures.v1.Expr
+	1,  // 2: fixtures.v1.Expr.and:type_name -> fixtures.v1.ExprList
+	1,  // 3: fixtures.v1.Expr.or:type_name -> fixtures.v1.ExprList
+	2,  // 4: fixtures.v1.Expr.not:type_name -> fixtures.v1.Expr
+	0,  // 5: fixtures.v1.Expr.lit:type_name -> fixtures.v1.Lit
+	9,  // 6: fixtures.v1.Expr.at:type_name -> fixtures.v1.Point
+	10, // 7: fixtures.v1.Expr.tag:type_name -> fixtures.other.v1.Tag
+	8,  // 8: fixtures.v1.FlatLit.kind:type_name -> fixtures.v1.Shape.Kind
+	6,  // 9: fixtures.v1.FlatExprList.items:type_name -> fixtures.v1.FlatExpr
+	5,  // 10: fixtures.v1.FlatExpr.and:type_name -> fixtures.v1.FlatExprList
+	5,  // 11: fixtures.v1.FlatExpr.or:type_name -> fixtures.v1.FlatExprList
+	6,  // 12: fixtures.v1.FlatExpr.not:type_name -> fixtures.v1.FlatExpr
+	4,  // 13: fixtures.v1.FlatExpr.lit:type_name -> fixtures.v1.FlatLit
+	9,  // 14: fixtures.v1.FlatExpr.at:type_name -> fixtures.v1.Point
+	10, // 15: fixtures.v1.FlatExpr.tag:type_name -> fixtures.other.v1.Tag
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_fixtures_v1_oneof_proto_init() }
@@ -589,13 +1094,34 @@ func file_fixtures_v1_oneof_proto_init() {
 		(*TwoOneofs_ALow)(nil),
 		(*TwoOneofs_B)(nil),
 	}
+	file_fixtures_v1_oneof_proto_msgTypes[4].OneofWrappers = []any{
+		(*FlatLit_S)(nil),
+		(*FlatLit_I)(nil),
+		(*FlatLit_B)(nil),
+		(*FlatLit_D)(nil),
+		(*FlatLit_Raw)(nil),
+		(*FlatLit_Kind)(nil),
+	}
+	file_fixtures_v1_oneof_proto_msgTypes[6].OneofWrappers = []any{
+		(*FlatExpr_And)(nil),
+		(*FlatExpr_Or)(nil),
+		(*FlatExpr_Not)(nil),
+		(*FlatExpr_Lit)(nil),
+		(*FlatExpr_At)(nil),
+		(*FlatExpr_Tag)(nil),
+	}
+	file_fixtures_v1_oneof_proto_msgTypes[7].OneofWrappers = []any{
+		(*FlatTwoOneofs_AHigh)(nil),
+		(*FlatTwoOneofs_ALow)(nil),
+		(*FlatTwoOneofs_B)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fixtures_v1_oneof_proto_rawDesc), len(file_fixtures_v1_oneof_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
