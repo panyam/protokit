@@ -1,0 +1,18 @@
+# Run `make buf` here. It rebuilds protoc-gen-lean first, and leaves out protos/protokit, the
+# linked annotations, whose Go lives in the root module.
+version: v2
+clean: true
+managed:
+  enabled: true
+  disable:
+    - path: protokit
+  override:
+    - file_option: go_package_prefix
+      value: github.com/panyam/protokit/lean/tests/gen/go
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - local: ../bin/protoc-gen-lean
+    out: gen/go
+    opt: paths=source_relative

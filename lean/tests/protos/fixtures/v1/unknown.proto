@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+// Two versions of one message, to test fields an older build doesn't know.
+package fixtures.v1;
+
+import "protokit/core/v1/options.proto";
+
+// The newer version, with fields the older ones don't know.
+message RecordV2 {
+  int64 x = 1;
+  string extra = 2;
+  repeated int32 more = 3;
+}
+
+// The older version, keeping what it doesn't know.
+message KeptV1 {
+  option (protokit.core.v1.message) = {keep_unknown: true};
+  int64 x = 1;
+}
+
+// The older version, dropping what it doesn't know.
+message DroppedV1 {
+  int64 x = 1;
+}

@@ -5,6 +5,7 @@ use (
 	./dal
 	./dal/tests
 	./lean
+	./lean/tests
 	./wasmjs
 	./wasmjs/examples
 )
