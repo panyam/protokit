@@ -269,6 +269,7 @@ func (g *fileGen) appendField(f *protogen.Field) {
 	case f.Desc.IsMap():
 		key, val := f.Message.Fields[0], f.Message.Fields[1]
 		kw := g.wireFor(key.Desc.Kind())
+		g.out.P("if len(", fv, ") > 0 {")
 		g.out.P("for _, k := range ", g.mapKeys(f, fv), " {")
 		if isBoolKeyed(f) {
 			g.out.P("v, ok := ", fv, "[k]")
@@ -292,6 +293,7 @@ func (g *fileGen) appendField(f *protogen.Field) {
 			g.out.P("b = append(b, ", tagBytes(2, vw.typ), ")")
 			g.out.P("b = ", vw.app("v"))
 		}
+		g.out.P("}")
 		g.out.P("}")
 	case f.Message != nil && f.Desc.IsList():
 		isValue := core.IsValue(f.Message)
