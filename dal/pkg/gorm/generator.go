@@ -23,6 +23,7 @@ import (
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/golang/convert"
 	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -110,7 +111,7 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 
 		// Generate filename based on the proto file
 		// e.g., gorm/user.proto -> user_gorm.go
-		filename := common.GenerateFilenameFromProto(protoFile, "_gorm.go")
+		filename := emit.FilenameFromProto(protoFile, "_gorm.go")
 
 		files = append(files, &GeneratedFile{
 			Path:    filename,

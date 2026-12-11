@@ -21,6 +21,7 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/emit"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -126,7 +127,7 @@ func GenerateDALHelpers(messages []*collector.MessageInfo, options *DALOptions) 
 // generateDALFilename generates the filename for DAL helpers based on options
 func generateDALFilename(protoFile string, options *DALOptions) string {
 	// Get full path from proto file (e.g., "gorm/user.proto" -> "gorm/user_gorm.go")
-	fullPath := common.GenerateFilenameFromProto(protoFile, "_gorm.go")
+	fullPath := emit.FilenameFromProto(protoFile, "_gorm.go")
 	fullPath = strings.TrimSuffix(fullPath, ".go")
 
 	// Separate directory and base name

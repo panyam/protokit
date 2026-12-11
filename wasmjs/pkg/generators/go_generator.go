@@ -22,6 +22,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/wasmjs/pkg/renderers"
@@ -141,7 +142,7 @@ func (gg *GoGenerator) generatePackageFiles(data *builders.GoTemplateData, confi
 
 // renderFilesDirectly renders files using the old generator pattern - create on demand.
 // This matches exactly how the old generator works to avoid wire protocol issues.
-func (gg *GoGenerator) renderFilesDirectly(filePlan *builders.FilePlan, data *builders.GoTemplateData, config *builders.GenerationConfig) error {
+func (gg *GoGenerator) renderFilesDirectly(filePlan *emit.Plan, data *builders.GoTemplateData, config *builders.GenerationConfig) error {
 	for _, spec := range filePlan.Specs {
 		log.Printf("Creating and rendering file on-demand: %s", spec.Filename)
 
@@ -209,8 +210,8 @@ func (gg *GoGenerator) renderFilesDirectly(filePlan *builders.FilePlan, data *bu
 
 // planGoFiles creates a file plan for Go WASM generation based on data and configuration.
 // This method decides what files to generate and where to put them.
-func (gg *GoGenerator) planGoFiles(data *builders.GoTemplateData, config *builders.GenerationConfig) *builders.FilePlan {
-	var specs []builders.FileSpec
+func (gg *GoGenerator) planGoFiles(data *builders.GoTemplateData, config *builders.GenerationConfig) *emit.Plan {
+	var specs []emit.FileSpec
 
 	// Split WASM generation into 4 files for better modularity:
 	// 1. Service Interfaces - Clean interfaces without gRPC dependencies
@@ -228,14 +229,11 @@ func (gg *GoGenerator) planGoFiles(data *builders.GoTemplateData, config *builde
 	if len(data.Services) > 0 {
 		interfacesFilename := filepath.Join(packagePath, baseName+"_service_interfaces.go")
 		log.Printf("Planning service interfaces file: %s", interfacesFilename)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "service_interfaces",
 			Filename: interfacesFilename,
 			Type:     "service_interfaces",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasServices: true,
-			},
 		})
 	}
 
@@ -244,78 +242,61 @@ func (gg *GoGenerator) planGoFiles(data *builders.GoTemplateData, config *builde
 	if len(data.Services) > 0 {
 		convertersFilename := filepath.Join(packagePath, baseName+"_converters.wasm.go")
 		log.Printf("Planning converters file: %s", convertersFilename)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "converters",
 			Filename: convertersFilename,
 			Type:     "converters",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasServices: true,
-			},
 		})
 	}
 
 	// Generate exports file (main WASM wrapper)
 	exportsFilename := filepath.Join(packagePath, baseName+"_exports.wasm.go")
 	log.Printf("Planning exports file: %s", exportsFilename)
-	specs = append(specs, builders.FileSpec{
+	specs = append(specs, emit.FileSpec{
 		Name:     "exports",
 		Filename: exportsFilename,
 		Type:     "exports",
 		Required: true,
-		ContentHints: builders.ContentHints{
-			HasServices:        len(data.Services) > 0,
-			HasBrowserServices: data.HasBrowserClients,
-		},
 	})
 
 	// Generate browser clients file (only if we have browser clients)
 	if data.HasBrowserClients {
 		browserClientsFilename := filepath.Join(packagePath, baseName+"_browser_clients.wasm.go")
 		log.Printf("Planning browser clients file: %s", browserClientsFilename)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "browser_clients",
 			Filename: browserClientsFilename,
 			Type:     "browser_clients",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				HasBrowserServices: true,
-			},
 		})
 	}
 
 	// Always generate main example (helps users understand integration)
 	if false {
 		mainFilename := gg.calculateMainFilename(data.PackageName, config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "main",
 			Filename: mainFilename,
 			Type:     "example",
 			Required: true,
-			ContentHints: builders.ContentHints{
-				IsExample: true,
-			},
 		})
 	}
 
 	// Generate build script if enabled
 	if false && config.GenerateBuildScript {
 		buildFilename := gg.calculateBuildScriptFilename(config)
-		specs = append(specs, builders.FileSpec{
+		specs = append(specs, emit.FileSpec{
 			Name:     "build",
 			Filename: buildFilename,
 			Type:     "script",
 			Required: false,
-			ContentHints: builders.ContentHints{
-				IsBuildScript: true,
-			},
 		})
 	}
 
-	return &builders.FilePlan{
+	return &emit.Plan{
 		PackageName: data.PackageName,
 		Specs:       specs,
-		Config:      config,
 	}
 }
 
