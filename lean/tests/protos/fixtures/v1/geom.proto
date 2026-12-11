@@ -19,6 +19,12 @@ message BBox {
   Point max = 2;
 }
 
+// A value message that holds a slice, so copying it with = would share the slice.
+message Polyline {
+  option (protokit.core.v1.message) = {value: true};
+  repeated Point points = 1;
+}
+
 message Provenance {
   string source_file = 1;
   string source_id = 2;
@@ -54,4 +60,7 @@ message Pin {
   fixtures.other.v1.Color color = 14;
   repeated Shape shapes = 15;
   map<int32, Provenance> by_id = 16;
+  Polyline route = 17;
+  repeated Polyline wires = 18;
+  map<string, Polyline> named_wires = 19;
 }
