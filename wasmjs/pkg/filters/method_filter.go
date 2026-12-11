@@ -15,11 +15,9 @@
 package filters
 
 import (
-	"fmt"
-	"path/filepath"
-
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
@@ -47,76 +45,43 @@ func NewMethodFilter(analyzer *core.ProtoAnalyzer) *MethodFilter {
 // 5. Default inclusion
 //
 // Returns MethodFilterResult with detailed reasoning and method metadata.
-func (mf *MethodFilter) ShouldIncludeMethod(method *protogen.Method, criteria *FilterCriteria) MethodFilterResult {
-	methodName := string(method.Desc.Name())
-
-	// Check annotation-based exclusion first (highest priority)
-	if mf.analyzer.IsMethodExcluded(method) {
-		return MethodFilterResult{
-			FilterResult: Excluded("method marked with wasm_method_exclude annotation"),
-		}
+func (mf *MethodFilter) ShouldIncludeMethod(method *protogen.Method, criteria *filter.Criteria) MethodFilterResult {
+	result := filter.Method(method, criteria, mf.hooks())
+	if !result.Include {
+		return MethodFilterResult{Result: result}
 	}
-
-	// Check streaming limitations - client streaming not supported
-	if method.Desc.IsStreamingClient() {
-		return MethodFilterResult{
-			FilterResult: Excluded("client streaming methods not supported"),
-		}
-	}
-
-	// Get method metadata from annotations
-	customJSName := mf.analyzer.GetCustomMethodName(method)
-	invocationStyle := mf.analyzer.GetInvocationStyle(method)
-	isServerStreaming := method.Desc.IsStreamingServer()
-
-	// Apply exclude patterns
-	if criteria.HasMethodExcludes() {
-		for _, pattern := range criteria.MethodExcludes {
-			if matched, _ := filepath.Match(pattern, methodName); matched {
-				return MethodFilterResult{
-					FilterResult: Excluded("method matches exclude pattern: " + pattern),
-				}
-			}
-		}
-	}
-
-	// Apply include patterns (if configured)
-	if criteria.HasMethodIncludes() {
-		for _, pattern := range criteria.MethodIncludes {
-			if matched, _ := filepath.Match(pattern, methodName); matched {
-				return MethodFilterResult{
-					FilterResult:      Included("method matches include pattern: " + pattern),
-					CustomJSName:      customJSName,
-					InvocationStyle:   invocationStyle,
-					IsServerStreaming: isServerStreaming,
-				}
-			}
-		}
-		// If includes are specified but no patterns matched, exclude
-		return MethodFilterResult{
-			FilterResult: Excluded("method doesn't match any include patterns"),
-		}
-	}
-
-	// Default: include methods that aren't explicitly excluded
 	return MethodFilterResult{
-		FilterResult:      Included("method included by default (no exclusion rules matched)"),
-		CustomJSName:      customJSName,
-		InvocationStyle:   invocationStyle,
-		IsServerStreaming: isServerStreaming,
+		Result:            result,
+		CustomJSName:      mf.analyzer.GetCustomMethodName(method),
+		InvocationStyle:   mf.analyzer.GetInvocationStyle(method),
+		IsServerStreaming: method.Desc.IsStreamingServer(),
 	}
+}
+
+// hooks excludes methods marked with the wasm_method_exclude annotation, and client-streaming
+// methods, which wasmjs can't serve.
+func (mf *MethodFilter) hooks() filter.Hooks {
+	return filter.Hooks{ExcludeMethod: func(method *protogen.Method) string {
+		if mf.analyzer.IsMethodExcluded(method) {
+			return "method marked with wasm_method_exclude annotation"
+		}
+		if method.Desc.IsStreamingClient() {
+			return "client streaming methods not supported"
+		}
+		return ""
+	}}
 }
 
 // FilterMethods filters all methods from a service based on criteria.
 // This is a convenience method for filtering all methods in a service at once.
 // Returns methods that should be included along with their metadata.
-func (mf *MethodFilter) FilterMethods(service *protogen.Service, criteria *FilterCriteria) ([]MethodFilterResult, *FilterStats) {
+func (mf *MethodFilter) FilterMethods(service *protogen.Service, criteria *filter.Criteria) ([]MethodFilterResult, *filter.Stats) {
 	var results []MethodFilterResult
-	stats := NewFilterStats()
+	stats := filter.NewStats()
 
 	for _, method := range service.Methods {
 		result := mf.ShouldIncludeMethod(method, criteria)
-		stats.AddMethodResult(result)
+		stats.AddMethod(result.Result)
 
 		if result.Include {
 			results = append(results, result)
@@ -128,7 +93,7 @@ func (mf *MethodFilter) FilterMethods(service *protogen.Service, criteria *Filte
 
 // GetIncludedMethods returns only the methods that passed filtering.
 // This extracts the actual protogen.Method objects from filter results.
-func (mf *MethodFilter) GetIncludedMethods(service *protogen.Service, criteria *FilterCriteria) []*protogen.Method {
+func (mf *MethodFilter) GetIncludedMethods(service *protogen.Service, criteria *filter.Criteria) []*protogen.Method {
 	var methods []*protogen.Method
 
 	for _, method := range service.Methods {
@@ -143,7 +108,7 @@ func (mf *MethodFilter) GetIncludedMethods(service *protogen.Service, criteria *
 
 // HasAnyMethods checks if any methods in a service would be included with the given criteria.
 // This is useful for determining if a service is worth generating at all.
-func (mf *MethodFilter) HasAnyMethods(service *protogen.Service, criteria *FilterCriteria) bool {
+func (mf *MethodFilter) HasAnyMethods(service *protogen.Service, criteria *filter.Criteria) bool {
 	for _, method := range service.Methods {
 		result := mf.ShouldIncludeMethod(method, criteria)
 		if result.Include {
@@ -156,7 +121,7 @@ func (mf *MethodFilter) HasAnyMethods(service *protogen.Service, criteria *Filte
 // GetMethodJSName returns the JavaScript name for a method, applying renames and annotations.
 // This combines configuration-based renames with annotation-based custom names.
 // Annotation names take precedence over configuration renames.
-func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *FilterCriteria) string {
+func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *filter.Criteria) string {
 	methodName := string(method.Desc.Name())
 
 	// Check for annotation-based custom name first (highest priority)
@@ -166,7 +131,7 @@ func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *Filte
 
 	// Check for configuration-based rename
 	if criteria.HasMethodRenames() {
-		if renamed := criteria.GetMethodRename(methodName); renamed != methodName {
+		if renamed := criteria.MethodRename(methodName); renamed != methodName {
 			return renamed
 		}
 	}
@@ -177,20 +142,6 @@ func (mf *MethodFilter) GetMethodJSName(method *protogen.Method, criteria *Filte
 
 // ValidateMethodPatterns validates that all glob patterns in the criteria are valid.
 // This should be called during configuration validation to catch invalid patterns early.
-func (mf *MethodFilter) ValidateMethodPatterns(criteria *FilterCriteria) error {
-	// Validate include patterns
-	for _, pattern := range criteria.MethodIncludes {
-		if _, err := filepath.Match(pattern, "test"); err != nil {
-			return fmt.Errorf("invalid method include pattern '%s': %w", pattern, err)
-		}
-	}
-
-	// Validate exclude patterns
-	for _, pattern := range criteria.MethodExcludes {
-		if _, err := filepath.Match(pattern, "test"); err != nil {
-			return fmt.Errorf("invalid method exclude pattern '%s': %w", pattern, err)
-		}
-	}
-
-	return nil
+func (mf *MethodFilter) ValidateMethodPatterns(criteria *filter.Criteria) error {
+	return criteria.ValidatePatterns()
 }

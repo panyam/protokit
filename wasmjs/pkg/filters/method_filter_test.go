@@ -103,7 +103,7 @@ func TestMethodFilter_ValidateMethodPatterns(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			criteria := NewFilterCriteria()
+			criteria := NewCriteria()
 			criteria.MethodIncludes = tt.includes
 			criteria.MethodExcludes = tt.excludes
 
@@ -166,7 +166,7 @@ func TestMethodFilter_GetMethodJSName(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			criteria := NewFilterCriteria()
+			criteria := NewCriteria()
 			criteria.MethodRenames = tt.renames
 
 			// Note: This test simulates the GetMethodJSName behavior without annotations
@@ -174,11 +174,11 @@ func TestMethodFilter_GetMethodJSName(t *testing.T) {
 			// is tested through integration tests with real proto files.
 
 			// Test the rename logic directly
-			result := criteria.GetMethodRename(tt.methodName)
+			result := criteria.MethodRename(tt.methodName)
 			if result != tt.methodName && tt.renames[tt.methodName] != "" {
 				// If there was a rename, use it
 				if result != tt.expectedName {
-					t.Errorf("Method rename: GetMethodRename(%s) = %s, want %s\nReason: %s",
+					t.Errorf("Method rename: MethodRename(%s) = %s, want %s\nReason: %s",
 						tt.methodName, result, tt.expectedName, tt.reason)
 				}
 			} else {

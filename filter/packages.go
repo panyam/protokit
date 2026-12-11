@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package filters
+package filter
 
 import (
 	"strings"
@@ -20,46 +20,31 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 
 	"github.com/panyam/protokit/catalog"
-	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
-// PackageFilter provides filtering logic for protobuf packages.
-// This determines which packages should be processed for code generation
-// based on their content and configuration criteria.
-type PackageFilter struct {
-	analyzer *core.ProtoAnalyzer
-}
-
-// NewPackageFilter creates a new package filter with the necessary dependencies.
-func NewPackageFilter(analyzer *core.ProtoAnalyzer) *PackageFilter {
-	return &PackageFilter{
-		analyzer: analyzer,
-	}
-}
-
-// ShouldIncludePackage determines if a package should be processed for generation.
+// Package determines if a package should be processed for generation.
 // This applies filtering logic to determine if a package is worth generating code for.
-// Returns PackageFilterResult with detailed reasoning about the decision.
-func (pf *PackageFilter) ShouldIncludePackage(packageName string, files []*protogen.File, criteria *FilterCriteria) PackageFilterResult {
+// Returns PackageResult with detailed reasoning about the decision.
+func Package(packageName string, files []*protogen.File, criteria *Criteria) PackageResult {
 	// Check for annotation package exclusion (wasmjs.v1, etc.)
-	if criteria.ExcludeAnnotationPackages && pf.isAnnotationPackage(packageName) {
-		return PackageFilterResult{
-			FilterResult: Excluded("package is an annotation package (wasmjs.v1, etc.)"),
+	if isExcludedPackage(packageName, criteria.ExcludePackages) {
+		return PackageResult{
+			Result: Excluded("package is in the excluded packages list"),
 		}
 	}
 
 	// Analyze package content
-	hasServices := pf.hasAnyServices(files)
+	hasServices := hasAnyServices(files)
 	hasMessages := catalog.HasMessages(files, criteria.Options)
 	hasEnums := catalog.HasEnums(files, criteria.Options)
 
 	// Check for empty package exclusion
 	if criteria.ExcludeEmptyPackages && !hasServices && !hasMessages && !hasEnums {
-		return PackageFilterResult{
-			FilterResult: Excluded("package has no services, messages, or enums"),
-			HasServices:  hasServices,
-			HasMessages:  hasMessages,
-			HasEnums:     hasEnums,
+		return PackageResult{
+			Result:      Excluded("package has no services, messages, or enums"),
+			HasServices: hasServices,
+			HasMessages: hasMessages,
+			HasEnums:    hasEnums,
 		}
 	}
 
@@ -82,35 +67,26 @@ func (pf *PackageFilter) ShouldIncludePackage(packageName string, files []*proto
 		reason = "package included despite no content (empty package exclusion disabled)"
 	}
 
-	return PackageFilterResult{
-		FilterResult: Included(reason),
-		HasServices:  hasServices,
-		HasMessages:  hasMessages,
-		HasEnums:     hasEnums,
+	return PackageResult{
+		Result:      Included(reason),
+		HasServices: hasServices,
+		HasMessages: hasMessages,
+		HasEnums:    hasEnums,
 	}
 }
 
-// isAnnotationPackage checks if a package is an annotation package that should be excluded.
-// Annotation packages like wasmjs.v1 are library files used for proto annotations,
-// not user code that should have generated artifacts.
-func (pf *PackageFilter) isAnnotationPackage(packageName string) bool {
-	// Known annotation packages that should be excluded from generation
-	annotationPackages := []string{
-		"protokit.wasmjs.v1",
-		"google.protobuf", // Standard protobuf types (usually handled specially)
-	}
-
-	for _, annoPkg := range annotationPackages {
-		if packageName == annoPkg {
+// isExcludedPackage reports whether packageName is one of excluded.
+func isExcludedPackage(packageName string, excluded []string) bool {
+	for _, p := range excluded {
+		if packageName == p {
 			return true
 		}
 	}
-
 	return false
 }
 
 // hasAnyServices checks if any of the files contain gRPC services.
-func (pf *PackageFilter) hasAnyServices(files []*protogen.File) bool {
+func hasAnyServices(files []*protogen.File) bool {
 	for _, file := range files {
 		if len(file.Services) > 0 {
 			return true
@@ -119,12 +95,12 @@ func (pf *PackageFilter) hasAnyServices(files []*protogen.File) bool {
 	return false
 }
 
-// FilterPackages filters a collection of packages (represented as file groups).
+// Packages filters a collection of packages (represented as file groups).
 // This applies package-level filtering to determine which packages should be processed.
 // Returns a map of package names to their files, containing only packages that should be processed.
-func (pf *PackageFilter) FilterPackages(allFiles []*protogen.File, criteria *FilterCriteria) (map[string][]*protogen.File, *FilterStats) {
+func Packages(allFiles []*protogen.File, criteria *Criteria) (map[string][]*protogen.File, *Stats) {
 	packageFiles := make(map[string][]*protogen.File)
-	stats := NewFilterStats()
+	stats := NewStats()
 
 	// Group files by package first
 	allPackageFiles := make(map[string][]*protogen.File)
@@ -139,7 +115,7 @@ func (pf *PackageFilter) FilterPackages(allFiles []*protogen.File, criteria *Fil
 
 	// Apply package filtering
 	for packageName, files := range allPackageFiles {
-		result := pf.ShouldIncludePackage(packageName, files, criteria)
+		result := Package(packageName, files, criteria)
 		stats.PackagesTotal++
 
 		if result.Include {
@@ -158,9 +134,9 @@ func (pf *PackageFilter) FilterPackages(allFiles []*protogen.File, criteria *Fil
 	return packageFiles, stats
 }
 
-// GetPackageNames extracts package names from filtered packages.
+// PackageNames extracts package names from filtered packages.
 // This is useful for template generation and reporting.
-func (pf *PackageFilter) GetPackageNames(packageFiles map[string][]*protogen.File) []string {
+func PackageNames(packageFiles map[string][]*protogen.File) []string {
 	var packageNames []string
 	for packageName := range packageFiles {
 		packageNames = append(packageNames, packageName)
@@ -168,13 +144,13 @@ func (pf *PackageFilter) GetPackageNames(packageFiles map[string][]*protogen.Fil
 	return packageNames
 }
 
-// GetPackageContentSummary analyzes what types of content each package contains.
+// PackageContentSummary analyzes what types of content each package contains.
 // This provides insight into the structure of filtered packages.
-func (pf *PackageFilter) GetPackageContentSummary(packageFiles map[string][]*protogen.File, criteria *FilterCriteria) map[string]PackageFilterResult {
-	summary := make(map[string]PackageFilterResult)
+func PackageContentSummary(packageFiles map[string][]*protogen.File, criteria *Criteria) map[string]PackageResult {
+	summary := make(map[string]PackageResult)
 
 	for packageName, files := range packageFiles {
-		result := pf.ShouldIncludePackage(packageName, files, criteria)
+		result := Package(packageName, files, criteria)
 		summary[packageName] = result
 	}
 

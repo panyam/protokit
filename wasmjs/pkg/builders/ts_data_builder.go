@@ -27,6 +27,7 @@ import (
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/catalog"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -187,7 +188,7 @@ func NewTSDataBuilder(
 func (tb *TSDataBuilder) BuildServiceClientData(
 	packageInfo *PackageInfo,
 	service *protogen.Service,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 	
@@ -249,7 +250,7 @@ func (tb *TSDataBuilder) BuildServiceClientData(
 func (tb *TSDataBuilder) collectServiceTypeImportGroups(
 	service *protogen.Service,
 	serviceFile *protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 ) []TSImportGroup {
 	// Map from import path to set of types
 	importMap := make(map[string]map[string]bool)
@@ -381,7 +382,7 @@ func (tb *TSDataBuilder) collectServiceTypeImports(services []ServiceData) []str
 // This builds the data needed for generating TypeScript client classes that call WASM.
 func (tb *TSDataBuilder) BuildClientData(
     packageInfo *PackageInfo,
-    criteria *filters.FilterCriteria,
+    criteria *filter.Criteria,
     config *GenerationConfig,
 ) (*TSTemplateData, error) {
 
@@ -444,7 +445,7 @@ func (tb *TSDataBuilder) BuildClientData(
 // This builds the data needed for generating TypeScript interfaces, classes, and enums.
 func (tb *TSDataBuilder) BuildTypeData(
 	packageInfo *PackageInfo,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 
@@ -558,7 +559,7 @@ func (tb *TSDataBuilder) BuildPackageSchemaData(
 // buildClientServices filters and builds services for TypeScript client generation.
 func (tb *TSDataBuilder) buildClientServices(
 	files []*protogen.File,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) ([]ServiceData, error) {
 
@@ -592,7 +593,7 @@ func (tb *TSDataBuilder) buildServiceDataForTS(
 	service *protogen.Service,
 	file *protogen.File,
 	serviceResult filters.ServiceFilterResult,
-	criteria *filters.FilterCriteria,
+	criteria *filter.Criteria,
 	context *BuildContext,
 ) (*ServiceData, error) {
 

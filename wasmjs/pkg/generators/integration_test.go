@@ -45,10 +45,6 @@ func TestGoGenerator_Creation(t *testing.T) {
 		t.Error("GoGenerator should have initialized nameConv")
 	}
 
-	if generator.packageFilter == nil {
-		t.Error("GoGenerator should have initialized packageFilter")
-	}
-
 	if generator.serviceFilter == nil {
 		t.Error("GoGenerator should have initialized serviceFilter")
 	}
@@ -88,10 +84,6 @@ func TestTSGenerator_Creation(t *testing.T) {
 
 	if generator.nameConv == nil {
 		t.Error("TSGenerator should have initialized nameConv")
-	}
-
-	if generator.packageFilter == nil {
-		t.Error("TSGenerator should have initialized packageFilter")
 	}
 
 	if generator.serviceFilter == nil {

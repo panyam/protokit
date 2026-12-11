@@ -23,6 +23,7 @@ import (
 	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/catalog"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -119,7 +120,7 @@ type EnumArtifact struct {
 //
 //	BaseGenerator embeds:
 //	  - Core utilities (ProtoAnalyzer, PathCalculator, NameConverter)
-//	  - Filter layer (PackageFilter, ServiceFilter, MethodFilter)
+//	  - Filter layer (protokit/filter, ServiceFilter, MethodFilter)
 //
 //	Target generators embed BaseGenerator:
 //	  - TSGenerator: Generates TypeScript clients and types
@@ -134,7 +135,6 @@ type BaseGenerator struct {
 	nameConv *core.NameConverter  // Naming convention conversion
 
 	// Filter layer - business logic for filtering artifacts
-	packageFilter *filters.PackageFilter // Package-level filtering
 	serviceFilter *filters.ServiceFilter // Service-level filtering
 	methodFilter  *filters.MethodFilter  // Method-level filtering
 
@@ -162,7 +162,6 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 	nameConv := core.NewNameConverter()
 
 	// Create filter layer
-	packageFilter := filters.NewPackageFilter(analyzer)
 	serviceFilter := filters.NewServiceFilter(analyzer)
 	methodFilter := filters.NewMethodFilter(analyzer)
 
@@ -170,7 +169,6 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 		analyzer:      analyzer,
 		pathCalc:      pathCalc,
 		nameConv:      nameConv,
-		packageFilter: packageFilter,
 		serviceFilter: serviceFilter,
 		methodFilter:  methodFilter,
 		plugin:        plugin,
@@ -211,7 +209,7 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 //	    GenerateTypes: true,
 //	    JSStructure: "namespaced",
 //	}
-//	criteria := &filters.FilterCriteria{
+//	criteria := &filter.Criteria{
 //	    // Service filtering configuration
 //	}
 //	catalog, err := baseGen.CollectAllArtifacts(config, criteria)
@@ -219,7 +217,7 @@ func NewBaseGenerator(plugin *protogen.Plugin) *BaseGenerator {
 //	    return fmt.Errorf("artifact collection failed: %w", err)
 //	}
 //	// Use catalog.Services, catalog.Messages, etc. for generation
-func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, criteria *filters.FilterCriteria) (*ArtifactCatalog, error) {
+func (bg *BaseGenerator) CollectAllArtifacts(config *builders.GenerationConfig, criteria *filter.Criteria) (*ArtifactCatalog, error) {
 	log.Printf("BaseGenerator: Collecting artifacts from %d proto files", len(bg.plugin.Files))
 
 	artifacts := &ArtifactCatalog{

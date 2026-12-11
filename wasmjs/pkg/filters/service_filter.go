@@ -17,6 +17,7 @@ package filters
 import (
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
 )
 
@@ -41,56 +42,39 @@ func NewServiceFilter(analyzer *core.ProtoAnalyzer) *ServiceFilter {
 // 3. Default inclusion
 //
 // Returns ServiceFilterResult with detailed reasoning for the decision.
-func (sf *ServiceFilter) ShouldIncludeService(service *protogen.Service, criteria *FilterCriteria) ServiceFilterResult {
-	serviceName := string(service.Desc.Name())
-
-	// Check annotation-based exclusion first (highest priority)
-	if sf.analyzer.IsServiceExcluded(service) {
-		return ServiceFilterResult{
-			FilterResult: Excluded("service marked with wasm_service_exclude annotation"),
-		}
+func (sf *ServiceFilter) ShouldIncludeService(service *protogen.Service, criteria *filter.Criteria) ServiceFilterResult {
+	result := filter.Service(service, criteria, sf.hooks())
+	if !result.Include {
+		return ServiceFilterResult{Result: result}
 	}
-
-	// Check if service is browser-provided (affects generation but doesn't exclude)
-	isBrowserProvided := sf.analyzer.IsBrowserProvidedService(service)
-
-	// Get custom service name if specified
-	customName := sf.analyzer.GetCustomServiceName(service)
-
-	// Apply service list filtering if configured
-	if criteria.HasServiceFilter() {
-		if criteria.ServicesSet[serviceName] {
-			return ServiceFilterResult{
-				FilterResult:      Included("service explicitly included in services list"),
-				IsBrowserProvided: isBrowserProvided,
-				CustomName:        customName,
-			}
-		} else {
-			return ServiceFilterResult{
-				FilterResult: Excluded("service not in configured services list"),
-			}
-		}
-	}
-
-	// Default: include all services that aren't explicitly excluded
 	return ServiceFilterResult{
-		FilterResult:      Included("service included by default (no exclusion rules matched)"),
-		IsBrowserProvided: isBrowserProvided,
-		CustomName:        customName,
+		Result:            result,
+		IsBrowserProvided: sf.analyzer.IsBrowserProvidedService(service),
+		CustomName:        sf.analyzer.GetCustomServiceName(service),
 	}
+}
+
+// hooks excludes services marked with the wasm_service_exclude annotation.
+func (sf *ServiceFilter) hooks() filter.Hooks {
+	return filter.Hooks{ExcludeService: func(service *protogen.Service) string {
+		if sf.analyzer.IsServiceExcluded(service) {
+			return "service marked with wasm_service_exclude annotation"
+		}
+		return ""
+	}}
 }
 
 // FilterServices filters a collection of services from multiple files.
 // This is a convenience method for batch filtering operations.
 // Returns all services that should be included along with filtering statistics.
-func (sf *ServiceFilter) FilterServices(files []*protogen.File, criteria *FilterCriteria) ([]ServiceFilterResult, *FilterStats) {
+func (sf *ServiceFilter) FilterServices(files []*protogen.File, criteria *filter.Criteria) ([]ServiceFilterResult, *filter.Stats) {
 	var results []ServiceFilterResult
-	stats := NewFilterStats()
+	stats := filter.NewStats()
 
 	for _, file := range files {
 		for _, service := range file.Services {
 			result := sf.ShouldIncludeService(service, criteria)
-			stats.AddServiceResult(result)
+			stats.AddService(result.Result)
 
 			if result.Include {
 				results = append(results, result)
@@ -103,7 +87,7 @@ func (sf *ServiceFilter) FilterServices(files []*protogen.File, criteria *Filter
 
 // GetIncludedServices returns only the services that passed filtering.
 // This extracts the actual protogen.Service objects from filter results.
-func (sf *ServiceFilter) GetIncludedServices(files []*protogen.File, criteria *FilterCriteria) []*protogen.Service {
+func (sf *ServiceFilter) GetIncludedServices(files []*protogen.File, criteria *filter.Criteria) []*protogen.Service {
 	var services []*protogen.Service
 
 	for _, file := range files {
@@ -120,7 +104,7 @@ func (sf *ServiceFilter) GetIncludedServices(files []*protogen.File, criteria *F
 
 // HasAnyServices checks if any services would be included with the given criteria.
 // This is useful for early termination when no services would be generated.
-func (sf *ServiceFilter) HasAnyServices(files []*protogen.File, criteria *FilterCriteria) bool {
+func (sf *ServiceFilter) HasAnyServices(files []*protogen.File, criteria *filter.Criteria) bool {
 	for _, file := range files {
 		for _, service := range file.Services {
 			result := sf.ShouldIncludeService(service, criteria)
@@ -134,7 +118,7 @@ func (sf *ServiceFilter) HasAnyServices(files []*protogen.File, criteria *Filter
 
 // GetBrowserProvidedServices returns only browser-provided services that passed filtering.
 // Browser-provided services require special handling in the generation process.
-func (sf *ServiceFilter) GetBrowserProvidedServices(files []*protogen.File, criteria *FilterCriteria) []*protogen.Service {
+func (sf *ServiceFilter) GetBrowserProvidedServices(files []*protogen.File, criteria *filter.Criteria) []*protogen.Service {
 	var browserServices []*protogen.Service
 
 	for _, file := range files {
@@ -151,7 +135,7 @@ func (sf *ServiceFilter) GetBrowserProvidedServices(files []*protogen.File, crit
 
 // GetRegularServices returns only regular (non-browser-provided) services that passed filtering.
 // Regular services are implemented in Go WASM and exposed to JavaScript.
-func (sf *ServiceFilter) GetRegularServices(files []*protogen.File, criteria *FilterCriteria) []*protogen.Service {
+func (sf *ServiceFilter) GetRegularServices(files []*protogen.File, criteria *filter.Criteria) []*protogen.Service {
 	var regularServices []*protogen.Service
 
 	for _, file := range files {

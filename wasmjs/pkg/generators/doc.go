@@ -104,7 +104,7 @@ Creating a generator:
 	        }
 
 	        // Create filter criteria
-	        filterCriteria := &filters.FilterCriteria{
+	        filterCriteria := &filter.Criteria{
 	            // Configure service/method filtering
 	        }
 
