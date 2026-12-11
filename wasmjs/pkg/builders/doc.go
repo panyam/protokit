@@ -271,7 +271,6 @@ The builders detect and annotate streaming methods:
 
 The package has comprehensive test coverage:
 
-  - file_planning_test.go: File mapping strategies
   - ts_data_builder_test.go: TypeScript data building
   - typed_callbacks_test.go: Callback type generation
   - bundle_naming_*.go: Module naming logic

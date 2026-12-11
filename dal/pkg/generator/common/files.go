@@ -15,9 +15,8 @@
 package common
 
 import (
-	"strings"
-
 	"github.com/panyam/protokit/dal/pkg/collector"
+	"github.com/panyam/protokit/emit"
 )
 
 // GroupMessagesByFile groups messages by their source proto file path.
@@ -42,36 +41,9 @@ func GroupMessagesByFile(messages []*collector.MessageInfo) map[string][]*collec
 	return groups
 }
 
-// GenerateFilenameFromProto creates an output filename from a proto file path.
-//
-// This preserves the directory structure from the proto file path to ensure
-// that files from different packages don't collide. The directory structure
-// is maintained and only the .proto extension is replaced with the suffix.
-//
-// Examples:
-//   - GenerateFilenameFromProto("gorm/user.proto", "_gorm.go") -> "gorm/user_gorm.go"
-//   - GenerateFilenameFromProto("likes/v1/gorm.proto", "_gorm.go") -> "likes/v1/gorm_gorm.go"
-//   - GenerateFilenameFromProto("tags/v1/gorm.proto", "_gorm.go") -> "tags/v1/gorm_gorm.go"
-//   - GenerateFilenameFromProto("dal/v1/book.proto", "_datastore.go") -> "dal/v1/book_datastore.go"
-//
-// Parameters:
-//   - protoPath: Path to the proto file (e.g., "likes/v1/gorm.proto")
-//   - suffix: Suffix to add to the base name (e.g., "_gorm.go", "_datastore.go")
-//
-// Returns:
-//   - output filename with directory structure preserved and specified suffix
-func GenerateFilenameFromProto(protoPath, suffix string) string {
-	// Remove .proto extension and add suffix, preserving directory structure
-	result := protoPath
-	if idx := strings.LastIndex(result, ".proto"); idx != -1 {
-		result = result[:idx]
-	}
-	return result + suffix
-}
-
 // GenerateConverterFilename creates a converter filename from a proto file path.
 //
-// This is a convenience wrapper around GenerateFilenameFromProto that always
+// This is a convenience wrapper around emit.FilenameFromProto that always
 // uses "_converters.go" as the suffix.
 //
 // Examples:
@@ -84,5 +56,5 @@ func GenerateFilenameFromProto(protoPath, suffix string) string {
 // Returns:
 //   - converter filename with "_converters.go" suffix
 func GenerateConverterFilename(protoPath string) string {
-	return GenerateFilenameFromProto(protoPath, "_converters.go")
+	return emit.FilenameFromProto(protoPath, "_converters.go")
 }

@@ -21,6 +21,7 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/emit"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -135,7 +136,7 @@ func GenerateDALHelpers(messages []*collector.MessageInfo, options *DALOptions) 
 // generateDALFilename generates the filename for DAL helpers based on options.
 func generateDALFilename(protoFile string, options *DALOptions) string {
 	// Get full path from proto file (e.g., "datastore/user.proto" -> "datastore/user_datastore.go")
-	fullPath := common.GenerateFilenameFromProto(protoFile, "_datastore.go")
+	fullPath := emit.FilenameFromProto(protoFile, "_datastore.go")
 	fullPath = strings.TrimSuffix(fullPath, ".go")
 
 	// Separate directory and base name
