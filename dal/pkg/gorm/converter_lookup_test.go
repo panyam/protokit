@@ -19,9 +19,9 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/testutil"
 	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
+	"github.com/panyam/protokit/golang/convert"
 	"github.com/panyam/protokit/graph"
 )
 
@@ -116,7 +116,7 @@ func TestConverterLookup_NestedMessage(t *testing.T) {
 	}
 
 	// Check that screenshot_info field has a converter mapping
-	var screenshotMapping *converter.FieldMapping
+	var screenshotMapping *convert.FieldMapping
 	for _, mapping := range converterData.FieldMappings {
 		if mapping.SourceField == "ScreenshotInfo" {
 			screenshotMapping = mapping
@@ -225,7 +225,7 @@ func TestConverterLookup_RepeatedMessage(t *testing.T) {
 	}
 
 	// Check tiles field mapping
-	var tilesMapping *converter.FieldMapping
+	var tilesMapping *convert.FieldMapping
 	for _, mapping := range converterData.FieldMappings {
 		if mapping.SourceField == "Tiles" {
 			tilesMapping = mapping
@@ -330,7 +330,7 @@ func TestConverterLookup_MapWithMessageValue(t *testing.T) {
 	}
 
 	// Check players map field
-	var playersMapping *converter.FieldMapping
+	var playersMapping *convert.FieldMapping
 	for _, mapping := range converterData.FieldMappings {
 		if mapping.SourceField == "Players" {
 			playersMapping = mapping

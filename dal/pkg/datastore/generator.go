@@ -21,8 +21,8 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/golang/convert"
 	"github.com/panyam/protokit/golang/gotypes"
 	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -476,7 +476,7 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 	}
 
 	// Build field mappings
-	var fieldMappings []*converter.FieldMapping
+	var fieldMappings []*convert.FieldMapping
 	for _, mergedField := range mergedFields {
 		// Find corresponding source field by name
 		var sourceField *protogen.Field
@@ -495,7 +495,7 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 		mapping := buildFieldMapping(sourceField, mergedField, reg, sourcePkgName, msgRegistry)
 
 		// Skip fields marked as ConvertIgnore (no conversion available, decorator handles)
-		if mapping.ToTargetConversionType == converter.ConvertIgnore {
+		if mapping.ToTargetConversionType == convert.ConvertIgnore {
 			continue
 		}
 
@@ -503,7 +503,7 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 	}
 
 	// Classify fields by render strategy using shared utility
-	classified := converter.ClassifyFields(fieldMappings)
+	classified := convert.ClassifyFields(fieldMappings)
 
 	// Filter out oneof members from FromTarget lists.
 	// Proto oneofs don't expose fields directly in struct literals, so we can't
@@ -530,8 +530,8 @@ func buildConverterData(msgInfo *collector.MessageInfo, reg *graph.Index, msgReg
 
 // filterNonOneofFields removes oneof members from a field mapping slice.
 // This is needed because proto oneofs can't be set via direct struct field assignment.
-func filterNonOneofFields(fields []*converter.FieldMapping) []*converter.FieldMapping {
-	result := make([]*converter.FieldMapping, 0, len(fields))
+func filterNonOneofFields(fields []*convert.FieldMapping) []*convert.FieldMapping {
+	result := make([]*convert.FieldMapping, 0, len(fields))
 	for _, f := range fields {
 		if !f.SourceIsOneofMember {
 			result = append(result, f)
@@ -542,13 +542,13 @@ func filterNonOneofFields(fields []*converter.FieldMapping) []*converter.FieldMa
 
 // addRenderStrategies calculates and adds render strategies to a FieldMapping.
 // This is a thin wrapper around the shared AddRenderStrategies utility.
-func addRenderStrategies(mapping *converter.FieldMapping) {
+func addRenderStrategies(mapping *convert.FieldMapping) {
 	if mapping == nil {
 		return
 	}
 
 	// Use shared utility to calculate render strategies
-	toTargetStrategy, fromTargetStrategy := converter.AddRenderStrategies(
+	toTargetStrategy, fromTargetStrategy := convert.AddRenderStrategies(
 		mapping.ToTargetConversionType,
 		mapping.FromTargetConversionType,
 		mapping.SourceIsPointer,
@@ -565,13 +565,18 @@ func addRenderStrategies(mapping *converter.FieldMapping) {
 	// Oneof fields cannot be initialized inline in proto struct literals.
 	// For FromTarget direction (Target → Proto), force oneof members to setter strategy.
 	// This is because proto messages with oneofs don't expose oneof fields as named struct fields.
-	if mapping.SourceIsOneofMember && mapping.FromTargetRenderStrategy == converter.StrategyInlineValue {
-		mapping.FromTargetRenderStrategy = converter.StrategySetterSimple
+	if mapping.SourceIsOneofMember && mapping.FromTargetRenderStrategy == convert.StrategyInlineValue {
+		mapping.FromTargetRenderStrategy = convert.StrategySetterSimple
 	}
 }
 
 // buildFieldMapping creates a field mapping with type conversion if needed.
 // This is a thin wrapper around the shared BuildFieldMapping function.
-func buildFieldMapping(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *converter.FieldMapping {
-	return converter.BuildFieldMapping(sourceField, targetField, reg, msgRegistry, sourcePkgName, addRenderStrategies)
+func buildFieldMapping(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *convert.FieldMapping {
+	return convert.BuildFieldMapping(sourceField, targetField, convert.Options{
+		Index:        msgRegistry,
+		HasConverter: reg.HasConverter,
+		WellKnown:    common.WellKnownTypes,
+		Custom:       common.ExtractCustomConverters,
+	}, sourcePkgName, addRenderStrategies)
 }

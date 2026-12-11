@@ -22,8 +22,8 @@ import (
 
 	"github.com/panyam/protokit/dal/pkg/collector"
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/golang/convert"
 	"github.com/panyam/protokit/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
@@ -138,8 +138,8 @@ func Generate(messages []*collector.MessageInfo) (*GenerateResult, error) {
 // API messages and GORM structs.
 //
 // This generates ToGORM and FromGORM converter functions with decorator support:
-// - ToGORM: converter.Converts API message to GORM struct
-// - FromGORM: converter.Converts GORM struct back to API message
+// - ToGORM: convert.Converts API message to GORM struct
+// - FromGORM: convert.Converts GORM struct back to API message
 //
 // Parameters:
 //   - messages: Collected GORM messages from the collector
@@ -441,7 +441,7 @@ func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistr
 	}
 
 	// Build field mappings between source and GORM with built-in conversions
-	var fieldMappings []*converter.FieldMapping
+	var fieldMappings []*convert.FieldMapping
 
 	// Create a map of source fields by name for quick lookup
 	sourceFields := make(map[string]*protogen.Field)
@@ -470,7 +470,7 @@ func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistr
 	}
 
 	// Classify fields by render strategy using shared utility
-	classified := converter.ClassifyFields(fieldMappings)
+	classified := convert.ClassifyFields(fieldMappings)
 
 	// Filter out oneof members from FromTarget lists.
 	// Proto oneofs don't expose fields directly in struct literals, so we can't
@@ -498,8 +498,8 @@ func buildConverterData(msg *collector.MessageInfo, reg *graph.Index, msgRegistr
 
 // filterNonOneofFields removes oneof members from a field mapping slice.
 // This is needed because proto oneofs can't be set via direct struct field assignment.
-func filterNonOneofFields(fields []*converter.FieldMapping) []*converter.FieldMapping {
-	result := make([]*converter.FieldMapping, 0, len(fields))
+func filterNonOneofFields(fields []*convert.FieldMapping) []*convert.FieldMapping {
+	result := make([]*convert.FieldMapping, 0, len(fields))
 	for _, f := range fields {
 		if !f.SourceIsOneofMember {
 			result = append(result, f)
@@ -510,13 +510,13 @@ func filterNonOneofFields(fields []*converter.FieldMapping) []*converter.FieldMa
 
 // addRenderStrategies calculates and adds render strategies to a FieldMappingData.
 // This is a thin wrapper around the shared AddRenderStrategies utility.
-func addRenderStrategies(mapping *converter.FieldMapping) {
+func addRenderStrategies(mapping *convert.FieldMapping) {
 	if mapping == nil {
 		return
 	}
 
 	// Use shared utility to calculate render strategies
-	toTargetStrategy, fromTargetStrategy := converter.AddRenderStrategies(
+	toTargetStrategy, fromTargetStrategy := convert.AddRenderStrategies(
 		mapping.ToTargetConversionType,
 		mapping.FromTargetConversionType,
 		mapping.SourceIsPointer,
@@ -533,15 +533,20 @@ func addRenderStrategies(mapping *converter.FieldMapping) {
 	// Oneof fields cannot be initialized inline in proto struct literals.
 	// For FromTarget direction (Target → Proto), force oneof members to setter strategy.
 	// This is because proto messages with oneofs don't expose oneof fields as named struct fields.
-	if mapping.SourceIsOneofMember && mapping.FromTargetRenderStrategy == converter.StrategyInlineValue {
-		mapping.FromTargetRenderStrategy = converter.StrategySetterSimple
+	if mapping.SourceIsOneofMember && mapping.FromTargetRenderStrategy == convert.StrategyInlineValue {
+		mapping.FromTargetRenderStrategy = convert.StrategySetterSimple
 	}
 }
 
 // buildFieldConversion generates conversion code for a field pair.
 // This is a thin wrapper around the shared BuildFieldMapping function.
-func buildFieldConversion(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *converter.FieldMapping {
-	return converter.BuildFieldMapping(sourceField, targetField, reg, msgRegistry, sourcePkgName, addRenderStrategies)
+func buildFieldConversion(sourceField, targetField *protogen.Field, reg *graph.Index, sourcePkgName string, msgRegistry *graph.Index) *convert.FieldMapping {
+	return convert.BuildFieldMapping(sourceField, targetField, convert.Options{
+		Index:        msgRegistry,
+		HasConverter: reg.HasConverter,
+		WellKnown:    common.WellKnownTypes,
+		Custom:       common.ExtractCustomConverters,
+	}, sourcePkgName, addRenderStrategies)
 }
 
 // buildStructName generates the GORM struct name from the target message name.
@@ -582,10 +587,10 @@ func buildFieldsWithValidation(protoFields []*protogen.Field, sourcePkgName stri
 
 // buildField converts a proto field to FieldData.
 func buildField(field *protogen.Field, sourcePkgName string, registry *graph.Index) (FieldData, error) {
-	// converter.Convert field name to Go naming: id -> ID, title -> Title
+	// convert.Convert field name to Go naming: id -> ID, title -> Title
 	goName := field.GoName
 
-	// converter.Convert proto type to Go type using shared utility with GORM-specific naming
+	// convert.Convert proto type to Go type using shared utility with GORM-specific naming
 	// Pass the registry so it can look up target types for message fields
 	goType := common.ProtoFieldToGoType(field, buildStructName, sourcePkgName, registry)
 

@@ -20,8 +20,8 @@ import (
 	"text/template"
 
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/converter"
 	"github.com/panyam/protokit/dal/pkg/generator/types"
+	"github.com/panyam/protokit/golang/convert"
 )
 
 //go:embed templates/*.tmpl
@@ -76,30 +76,30 @@ func loadTemplates() (*template.Template, error) {
 			return "src." + fieldName
 		},
 		// Render strategy helpers for ToTarget direction
-		"isInlineValue": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategyInlineValue
+		"isInlineValue": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategyInlineValue
 		},
-		"isSetterSimple": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategySetterSimple
+		"isSetterSimple": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategySetterSimple
 		},
-		"isSetterTransform": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategySetterTransform
+		"isSetterTransform": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategySetterTransform
 		},
-		"isSetterWithError": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategySetterWithError
+		"isSetterWithError": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategySetterWithError
 		},
-		"isSetterIgnoreError": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategySetterIgnoreError
+		"isSetterIgnoreError": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategySetterIgnoreError
 		},
-		"isLoopRepeated": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategyLoopRepeated
+		"isLoopRepeated": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategyLoopRepeated
 		},
-		"isLoopMap": func(strategy converter.FieldRenderStrategy) bool {
-			return strategy == converter.StrategyLoopMap
+		"isLoopMap": func(strategy convert.FieldRenderStrategy) bool {
+			return strategy == convert.StrategyLoopMap
 		},
 		// Convenience helpers for checking if error handling is needed
-		"needsErrorCheck": func(convType converter.ConversionType) bool {
-			return convType == converter.ConvertByTransformerWithError
+		"needsErrorCheck": func(convType convert.ConversionType) bool {
+			return convType == convert.ConvertByTransformerWithError
 		},
 		// DAL helper template functions
 		"zeroValue": func(goType string) string {
