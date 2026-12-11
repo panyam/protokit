@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package converter
+package convert
 
 import (
 	"fmt"
 
-	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/fields"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -57,7 +57,7 @@ func IsTimestampToTimeTime(sourceField, targetField *protogen.Field) bool {
 // IsNumericConversion checks if both source and target are numeric types.
 //
 // Numeric conversions require explicit type casting in Go (e.g., int32(value)).
-// This delegates to common.IsNumericKind for the actual numeric type checking.
+// This delegates to fields.IsNumericKind for the actual numeric type checking.
 //
 // Parameters:
 //   - sourceKind: proto kind string (e.g., "int32", "uint64")
@@ -66,7 +66,7 @@ func IsTimestampToTimeTime(sourceField, targetField *protogen.Field) bool {
 // Returns:
 //   - true if both are numeric types
 func IsNumericConversion(sourceKind, targetKind string) bool {
-	return common.IsNumericKind(sourceKind) && common.IsNumericKind(targetKind)
+	return fields.IsNumericKind(sourceKind) && fields.IsNumericKind(targetKind)
 }
 
 // IsSameScalarType checks if source and target have the same scalar type.
@@ -94,7 +94,7 @@ func IsSameScalarType(sourceKind, targetKind string) bool {
 // Returns:
 //   - Go code expression for the type cast
 func BuildNumericCast(sourceFieldName, targetKind string) string {
-	targetGoType := common.ProtoKindToGoType(targetKind)
+	targetGoType := fields.NormalizeNumericKind(targetKind)
 	return fmt.Sprintf("%s(src.%s)", targetGoType, sourceFieldName)
 }
 

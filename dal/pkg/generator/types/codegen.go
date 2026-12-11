@@ -16,7 +16,7 @@ package types
 
 import (
 	"github.com/panyam/protokit/dal/pkg/generator/common"
-	"github.com/panyam/protokit/dal/pkg/generator/converter"
+	"github.com/panyam/protokit/golang/convert"
 )
 
 // GeneratedFile represents a generated code file with its path and content.
@@ -47,16 +47,16 @@ type ConverterData struct {
 	SourcePkgName string
 
 	// FieldMappings is the list of field conversions (for backward compatibility)
-	FieldMappings []*converter.FieldMapping
+	FieldMappings []*convert.FieldMapping
 
 	// Field groups by render strategy (for struct literal + setters pattern)
-	ToTargetInlineFields []*converter.FieldMapping // Fields for struct literal initialization (ToTarget)
-	ToTargetSetterFields []*converter.FieldMapping // Fields needing setter statements (ToTarget)
-	ToTargetLoopFields   []*converter.FieldMapping // Fields needing loop-based conversion (ToTarget)
+	ToTargetInlineFields []*convert.FieldMapping // Fields for struct literal initialization (ToTarget)
+	ToTargetSetterFields []*convert.FieldMapping // Fields needing setter statements (ToTarget)
+	ToTargetLoopFields   []*convert.FieldMapping // Fields needing loop-based conversion (ToTarget)
 
-	FromTargetInlineFields []*converter.FieldMapping // Fields for struct literal initialization (FromTarget)
-	FromTargetSetterFields []*converter.FieldMapping // Fields needing setter statements (FromTarget)
-	FromTargetLoopFields   []*converter.FieldMapping // Fields needing loop-based conversion (FromTarget)
+	FromTargetInlineFields []*convert.FieldMapping // Fields for struct literal initialization (FromTarget)
+	FromTargetSetterFields []*convert.FieldMapping // Fields needing setter statements (FromTarget)
+	FromTargetLoopFields   []*convert.FieldMapping // Fields needing loop-based conversion (FromTarget)
 }
 
 // FieldData contains data for a single struct field.

@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package converter
+package convert
 
 import (
 	"fmt"
 
-	"github.com/panyam/protokit/dal/pkg/generator/common"
+	"github.com/panyam/protokit/wellknown"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -79,9 +79,9 @@ var globalTypeMappings = map[TypePair]TypeMapping{
 
 // GetTypeMapping finds a type mapping for the given source and target fields.
 // Returns nil if no mapping exists.
-func GetTypeMapping(sourceField, targetField *protogen.Field) *TypeMapping {
+func GetTypeMapping(sourceField, targetField *protogen.Field, wk *wellknown.Registry) *TypeMapping {
 	sourceType := getSourceTypeKey(sourceField)
-	targetType := getTargetTypeKey(targetField)
+	targetType := getTargetTypeKey(targetField, wk)
 
 	pair := TypePair{SourceType: sourceType, TargetType: targetType}
 	if mapping, exists := globalTypeMappings[pair]; exists {
@@ -109,7 +109,7 @@ func getSourceTypeKey(field *protogen.Field) string {
 // For messages, returns the fully qualified name or mapped type.
 // For primitives, returns the proto kind.
 // Target fields may use well-known type mappings (e.g., google.protobuf.Any → []byte).
-func getTargetTypeKey(field *protogen.Field) string {
+func getTargetTypeKey(field *protogen.Field, wk *wellknown.Registry) string {
 	kind := field.Desc.Kind().String()
 
 	if kind == "message" && field.Message != nil {
@@ -118,7 +118,7 @@ func getTargetTypeKey(field *protogen.Field) string {
 		// Check if this is a well-known type that gets mapped to a different Go type
 		// If so, return the type key for the Go type instead of the proto type
 		// For example: google.protobuf.Any → []byte in our generated code → "bytes" type key
-		if wellKnownMapping, exists := common.GetWellKnownTypeMapping(field.Message); exists {
+		if wellKnownMapping, exists := lookupWellKnown(wk, field.Message); exists {
 			// Map Go type back to proto kind for type matching
 			// []byte → "bytes", time.Time → special case (keep as proto name for compatibility)
 			if wellKnownMapping.TargetType == "[]byte" {
@@ -184,8 +184,8 @@ func boolPtr(b bool) *bool {
 
 // BuildConversionCode builds conversion code using type mappings.
 // Returns empty strings if no mapping found.
-func BuildConversionCode(sourceField, targetField *protogen.Field) (toCode, fromCode string, convType ConversionType, targetIsPtr *bool) {
-	mapping := GetTypeMapping(sourceField, targetField)
+func BuildConversionCode(sourceField, targetField *protogen.Field, wk *wellknown.Registry) (toCode, fromCode string, convType ConversionType, targetIsPtr *bool) {
+	mapping := GetTypeMapping(sourceField, targetField, wk)
 	if mapping == nil {
 		return "", "", ConvertIgnore, nil
 	}
@@ -211,9 +211,9 @@ func GetTypeName(field *protogen.Field) string {
 }
 
 // Debug helper to show what mapping was found
-func DebugTypeMapping(sourceField, targetField *protogen.Field) string {
+func DebugTypeMapping(sourceField, targetField *protogen.Field, wk *wellknown.Registry) string {
 	sourceType := getSourceTypeKey(sourceField)
-	targetType := getTargetTypeKey(targetField)
+	targetType := getTargetTypeKey(targetField, wk)
 	pair := TypePair{SourceType: sourceType, TargetType: targetType}
 
 	if mapping, exists := globalTypeMappings[pair]; exists {

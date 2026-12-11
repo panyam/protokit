@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package converter
+package convert
 
 // FieldWithStrategy represents any field mapping that has render strategies.
 // This interface allows generic field classification for both GORM and Datastore.
