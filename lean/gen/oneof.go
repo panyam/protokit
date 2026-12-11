@@ -22,7 +22,7 @@ import (
 
 // Oneofs follow protoc-gen-go: the struct holds one interface field per oneof, and each member
 // is a wrapper type holding that member's value. Only one member exists at a time, so setting a
-// member allocates its wrapper. panyam/protokit#26 adds a flat shape that doesn't.
+// member allocates its wrapper. A flat oneof (flat.go) doesn't.
 
 // isMember reports whether f belongs to a real oneof. proto3 optional fields sit in synthetic
 // oneofs and stay plain pointer fields.
@@ -46,6 +46,10 @@ func realOneofs(m *protogen.Message) []*protogen.Oneof {
 // oneofTypes writes each oneof's interface and its member wrapper types.
 func (g *fileGen) oneofTypes(m *protogen.Message) {
 	for _, o := range realOneofs(m) {
+		if core.IsFlat(o) {
+			g.flatTypes(m, o)
+			continue
+		}
 		iface := ifaceName(o)
 		g.out.P("// ", iface, " is any one member of ", m.GoIdent.GoName, ".", o.GoName, ".")
 		g.out.P("type ", iface, " interface {")
@@ -94,6 +98,10 @@ func (g *fileGen) memberAppend(f *protogen.Field, x string) {
 // sizeMember and appendMember write a set member, even at its zero value: protobuf counts a set
 // oneof member as present.
 func (g *fileGen) sizeMember(f *protogen.Field) {
+	if isFlatMember(f) {
+		g.flatSize(f)
+		return
+	}
 	x := "x"
 	if f.Message == nil && g.wireFor(f.Desc.Kind()).fixed > 0 {
 		x = "_" // a fixed-width size doesn't read the value
@@ -104,6 +112,10 @@ func (g *fileGen) sizeMember(f *protogen.Field) {
 }
 
 func (g *fileGen) appendMember(f *protogen.Field) {
+	if isFlatMember(f) {
+		g.flatAppend(f)
+		return
+	}
 	g.out.P("if x, ok := m.", f.Oneof.GoName, ".(*", f.GoIdent.GoName, "); ok {")
 	g.memberAppend(f, "x")
 	g.out.P("}")
@@ -112,6 +124,10 @@ func (g *fileGen) appendMember(f *protogen.Field) {
 // decodeMember sets the member, replacing any other. A message member that is already set
 // merges, as protobuf merges a message field that appears twice.
 func (g *fileGen) decodeMember(f *protogen.Field) {
+	if isFlatMember(f) {
+		g.flatDecode(f)
+		return
+	}
 	field := "m." + f.Oneof.GoName
 	w := f.GoIdent.GoName
 	if f.Message != nil {
@@ -145,6 +161,10 @@ func (g *fileGen) decodeMember(f *protogen.Field) {
 
 // cloneOneof copies the set member into a new wrapper.
 func (g *fileGen) cloneOneof(o *protogen.Oneof) {
+	if core.IsFlat(o) {
+		g.flatClone(o)
+		return
+	}
 	g.out.P("switch x := m.", o.GoName, ".(type) {")
 	for _, f := range o.Fields {
 		g.out.P("case *", f.GoIdent.GoName, ":")
@@ -171,6 +191,10 @@ func memberClone(f *protogen.Field, v string) string {
 
 // equalOneof compares the set members: the same member, holding equal values.
 func (g *fileGen) equalOneof(o *protogen.Oneof) {
+	if core.IsFlat(o) {
+		g.flatEqual(o)
+		return
+	}
 	g.out.P("switch x := m.", o.GoName, ".(type) {")
 	g.out.P("case nil:")
 	g.out.P("if o.", o.GoName, " != nil {")
@@ -205,6 +229,10 @@ func (g *fileGen) memberEqual(f *protogen.Field, a, b string) string {
 
 // convOneof converts the set member to the other side's wrapper.
 func (c convGen) convOneof(o *protogen.Oneof, dir string) {
+	if core.IsFlat(o) {
+		c.flatConv(o, dir)
+		return
+	}
 	g := c.out
 	src, dst := c.pbType, c.leanType
 	if dir == "FromLean" {
