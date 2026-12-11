@@ -3,8 +3,9 @@
 `protoc-gen-lean` writes plain Go structs for proto messages, with `Size`, `Marshal`,
 `MarshalAppend`, `Unmarshal` and `UnmarshalMerge` on the protobuf wire format, and `Clone` and
 `Equal`. The generated code
-imports only `github.com/panyam/protokit/rt`, which uses the standard library, so a binary that
-uses the lean structs links no `google.golang.org/protobuf`. Lean's bytes match protoc-gen-go's
+imports only `github.com/panyam/protokit/rt`. That's its own module with no requirements and
+only the standard library underneath, so code using the lean structs pulls in no other module
+and links no `google.golang.org/protobuf`. Lean's bytes match protoc-gen-go's
 deterministic encoding, and either side reads the other's.
 
 It follows the plan in panyam/protokit#19. The first user is agni's `geom` package

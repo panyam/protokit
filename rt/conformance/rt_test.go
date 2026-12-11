@@ -1,4 +1,6 @@
-package rt
+// Package conformance checks rt against protowire, byte for byte. It's its own module so rt's
+// go.mod needs no requirements: these tests import protobuf, and rt must not.
+package conformance
 
 import (
 	"bytes"
@@ -7,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	. "github.com/panyam/protokit/rt"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 

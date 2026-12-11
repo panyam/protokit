@@ -7,10 +7,10 @@ Shared proto analysis toolkit for building protoc plugins, and the home of the g
 ## Build & Test
 
 ```bash
-make build    # go build in every module (root, dal, wasmjs, lean)
+make build    # go build in every module (root, dal, wasmjs, lean, rt)
 make test     # go test in every module
 make lint     # go vet in every module
-make tidy     # go mod tidy, including dal/tests, lean/tests and wasmjs/examples
+make tidy     # go mod tidy, including the unreleased fixture modules
 make buf      # regenerate the annotation protos' Go code
 make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures, run them
 make test-lean-integration  # rebuild protoc-gen-lean, regenerate lean/tests fixtures, run the round trips
@@ -19,7 +19,7 @@ make test-lean-integration  # rebuild protoc-gen-lean, regenerate lean/tests fix
 - CI is local-ci (panyam/ci-actions): every CI command lives in `scripts/ci.sh`. `make ci` runs all groups, `make ci-go` / `make ci-ts` one each. Workflows only set up tools and call `make ci-<group>`. Run `make hooks` once per clone to install the pre-push hook.
 - `go.work` ties the modules together, so generators build against the local root.
 - Generated code comes from the generators. Regenerate it, never edit it by hand.
-- Releases go through dagbump (`.dagbump.yaml`). The root, dal, wasmjs, lean and the wasmjs runtime npm package share one version: tags `vX`, `dal/vX`, `wasmjs/vX` and `lean/vX`.
+- Releases go through dagbump (`.dagbump.yaml`). The root, dal, wasmjs, lean, rt and the wasmjs runtime npm package share one version: tags `vX`, `dal/vX`, `wasmjs/vX`, `lean/vX` and `rt/vX`.
 
 ## Modules
 
@@ -29,7 +29,8 @@ make test-lean-integration  # rebuild protoc-gen-lean, regenerate lean/tests fix
 | `dal/` | `github.com/panyam/protokit/dal` | DAL generators (GORM, Datastore). See `dal/CLAUDE.md` |
 | `wasmjs/` | `github.com/panyam/protokit/wasmjs` | WASM bindings and TS clients, plus the `runtime/` npm package |
 | `lean/` | `github.com/panyam/protokit/lean` | `protoc-gen-lean`: protobuf-free Go structs with wire encoding on `rt`. See `lean/README.md` |
-| `dal/tests`, `lean/tests`, `wasmjs/examples` | not released | Integration fixtures and examples |
+| `rt/` | `github.com/panyam/protokit/rt` | Wire runtime that lean's generated code imports. No requirements, standard library only. CI checks both |
+| `dal/tests`, `lean/tests`, `rt/conformance`, `wasmjs/examples` | not released | Integration fixtures and examples. `rt/conformance` checks `rt` against protowire |
 
 ## Naming
 
@@ -58,7 +59,6 @@ protokit/
 ├── emit/        # Plans output files, creates them on the plugin, names them from proto paths
 ├── filter/      # Include/exclude rules for packages, services, methods and messages, with hooks
 ├── graph/       # Source/target message index: lookups, converter checks, missing types
-├── rt/          # Wire runtime for generated code, standard library only
 ├── golang/      # Go-target layers: only Go generators use these
 │   ├── gotypes/ # Proto field to Go type, with hooks for message names and well-known types
 │   └── convert/ # Builds Go conversion code between two message shapes
@@ -70,7 +70,7 @@ protokit/
 - **Package-level functions where possible.** `graph.Index` is the exception: it indexes pairs once and answers lookups.
 - **Language-agnostic at the root.** Root packages hard-code no Go, TS or SQL types, and plugins register their own mappings. Go-target code lives under `golang/`.
 - **Generators don't copy root helpers.** dal and wasmjs call `names` and `wellknown` directly, and keep only target-specific naming and mappings.
-- **Sole dependency**: `google.golang.org/protobuf` — no other external deps. `rt` uses the standard library only, so code that imports just `rt` links no protobuf.
+- **Sole dependency**: `google.golang.org/protobuf` — no other external deps. `rt` is its own module with none, so code that imports just `rt` pulls no other module and links no protobuf.
 - **Generic test helpers** — `testutil.TestMessage.Options` uses `*descriptorpb.MessageOptions` so any plugin can set its own extensions
 
 ## Dependencies

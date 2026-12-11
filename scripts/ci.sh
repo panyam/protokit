@@ -4,6 +4,7 @@
 # `make ci-<group>`. `make ci` runs every group, one after another.
 #
 #   scripts/ci.sh go     buf build, go vet and go test in every Go module, then lean's checks:
+#                        rt has no requirements and imports only the standard library, and
 #                        generated lean code links no protobuf and builds for wasm
 #   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build
 #
@@ -21,7 +22,7 @@ case " all ${groups_all[*]} " in *" $group "*) ;; *) echo "usage: $0 [all|${grou
 
 # Released modules, then the unreleased fixtures. wasmjs/examples is left out: it does not build
 # against the current generator (see the examples fix ticket).
-go_modules=(. dal wasmjs lean dal/tests lean/tests)
+go_modules=(. dal wasmjs lean rt dal/tests lean/tests rt/conformance)
 
 log_dir=${LOCAL_CI_ARTIFACTS:-$(mktemp -d)}
 failed=0
@@ -50,6 +51,10 @@ run_group() {
         step "vet-$n" bash -c "cd $m && go vet ./..."
         step "test-$n" bash -c "cd $m && go test ./..."
       done
+      # rt is what generated lean code links, so it stays a module with no requirements that
+      # imports only the standard library. Anything else it imported would ship in every binary.
+      step rt-no-requirements bash -c '! grep -q "^require" rt/go.mod'
+      step rt-stdlib-only bash -c 'cd rt && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" . | grep -vx github.com/panyam/protokit/rt)"'
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
       step lean-no-protobuf bash -c 'cd lean/tests && ! go list -deps ./gen/go/fixtures/v1/lean | grep google.golang.org/protobuf'
       step lean-wasm bash -c 'cd lean/tests && GOOS=js GOARCH=wasm go build ./gen/go/fixtures/v1/lean'
