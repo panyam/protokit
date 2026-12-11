@@ -1,16 +1,11 @@
 # dagbump release config. Fields: https://github.com/panyam/devloop/tree/main/cmd/dagbump#per-repo-config
-# The root library and each generator have their own version line, so a generator can release
-# without moving protokit. dal and wasmjs tag as dal/vX and wasmjs/vX.
-# wasmjs/runtime (@panyam/protokit-wasmjs-runtime) takes the wasmjs version. A wasmjs/vX tag starts
-# .github/workflows/publish-npm.yml, which publishes it with npm trusted publishing.
-units:
-  - modules: [.]
-    npm: []
-  - name: dal
-    modules: [dal]
-    follow: [dal/tests]
-  - name: wasmjs
-    modules: [wasmjs]
-    follow: [wasmjs/examples]
-    npm: [wasmjs/runtime]
-    publish: {npm: ci}
+# One version line, as in goapplib and mcpkit: the root, dal and wasmjs modules and the
+# @panyam/protokit-wasmjs-runtime npm package release together. Tags are vX, dal/vX and wasmjs/vX.
+# dal and wasmjs require the root at vX. strip_replaces tags them without in-repo replaces, so
+# `go install github.com/panyam/protokit/dal/cmd/...@vX` works.
+# The root tag vX starts .github/workflows/publish-npm.yml, which publishes the runtime.
+modules: [., dal, wasmjs]
+follow: [dal/tests, wasmjs/examples]
+npm: [wasmjs/runtime]
+strip_replaces: true
+publish: {npm: ci}

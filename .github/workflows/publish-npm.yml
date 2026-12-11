@@ -1,9 +1,11 @@
 # local-ci: github-only. npm trusted publishing needs GitHub's OIDC token, on each tag.
 name: Publish npm
 
-# Publishes wasmjs/runtime as @panyam/protokit-wasmjs-runtime when a wasmjs/vX tag is pushed,
+# Publishes wasmjs/runtime as @panyam/protokit-wasmjs-runtime when a release tag vX is pushed,
 # through panyam/ci-actions' shared workflow. That workflow uses npm trusted publishing, so no
-# token is stored. It fails when the tag and wasmjs/runtime/package.json disagree, and skips a
+# token is stored. dagbump pushes vX on its own, and GitHub starts no workflow for a push carrying
+# several tags, so this listens for vX and not wasmjs/vX. It fails when the tag and
+# wasmjs/runtime/package.json disagree, and skips a
 # version npm already has. Run it by hand (workflow_dispatch, ref = an existing tag) to publish
 # an older tag.
 #
@@ -12,7 +14,7 @@ name: Publish npm
 
 on:
   push:
-    tags: ['wasmjs/v*']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,5 @@ jobs:
     uses: panyam/ci-actions/.github/workflows/npm-publish.yml@v0.6.0
     with:
       working-directory: wasmjs/runtime
-      tag-prefix: wasmjs/v
       package-manager: pnpm
       test-command: pnpm run typecheck && pnpm run test:ci
