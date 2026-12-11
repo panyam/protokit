@@ -234,13 +234,30 @@ func buildFieldDescriptor(field TestField, hasOneofs bool, syntheticOneofBase in
 	return fieldDesc
 }
 
+// mapEntryName is the name protoc gives a map field's entry message: the field name in
+// CamelCase, with each underscore dropped and the letter after it capitalized, then "Entry".
+// pin_names gives PinNamesEntry.
+func mapEntryName(fieldName string) string {
+	var b strings.Builder
+	upper := true
+	for _, r := range fieldName {
+		switch {
+		case r == '_':
+			upper = true
+		case upper && 'a' <= r && r <= 'z':
+			b.WriteRune(r - 'a' + 'A')
+			upper = false
+		default:
+			b.WriteRune(r)
+			upper = false
+		}
+	}
+	return b.String() + "Entry"
+}
+
 func addMapField(msgDesc *descriptorpb.DescriptorProto, field TestField, msgName, pkg string) {
 	// Map fields require a nested entry message.
-	fieldName := field.Name
-	if len(fieldName) > 0 {
-		fieldName = strings.ToUpper(fieldName[:1]) + fieldName[1:]
-	}
-	entryMsgName := fieldName + "Entry"
+	entryMsgName := mapEntryName(field.Name)
 
 	valFd := &descriptorpb.FieldDescriptorProto{
 		Name:   proto.String("value"),

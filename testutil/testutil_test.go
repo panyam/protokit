@@ -366,3 +366,17 @@ func TestAllScalarTypes(t *testing.T) {
 		t.Fatalf("Expected %d fields, got %d", len(scalars), len(msg.Fields))
 	}
 }
+
+func TestMapFieldWithUnderscores(t *testing.T) {
+	plugin := CreateTestPlugin(t, &TestProtoSet{Files: []TestFile{{
+		Name: "m.proto",
+		Pkg:  "m",
+		Messages: []TestMessage{{Name: "M", Fields: []TestField{
+			{Name: "pin_names", Number: 1, TypeName: "string", IsMap: true, MapKeyType: "string"},
+		}}},
+	}}})
+	entry := plugin.Files[0].Messages[0].Messages[0]
+	if got := string(entry.Desc.Name()); got != "PinNamesEntry" {
+		t.Errorf("map entry name = %q, want PinNamesEntry", got)
+	}
+}
