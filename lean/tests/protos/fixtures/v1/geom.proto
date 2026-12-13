@@ -25,6 +25,13 @@ message Polyline {
   repeated Point points = 1;
 }
 
+// Pad has a field named size, as agni's pads do. Lean's method is ProtoSize, so the two don't
+// collide (protokit issue 33).
+message Pad {
+  Point at = 1;
+  Point size = 2;
+}
+
 message Provenance {
   string source_file = 1;
   string source_id = 2;

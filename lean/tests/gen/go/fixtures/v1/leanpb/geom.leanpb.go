@@ -59,10 +59,10 @@ func BBoxFromLean(src *lean.BBox) *v1.BBox {
 		return nil
 	}
 	dst := &v1.BBox{}
-	if (&src.Min).Size() > 0 {
+	if (&src.Min).ProtoSize() > 0 {
 		dst.Min = PointFromLean(&src.Min)
 	}
-	if (&src.Max).Size() > 0 {
+	if (&src.Max).ProtoSize() > 0 {
 		dst.Max = PointFromLean(&src.Max)
 	}
 	return dst
@@ -97,6 +97,37 @@ func PolylineFromLean(src *lean.Polyline) *v1.Polyline {
 		for i := range src.Points {
 			dst.Points[i] = PointFromLean(&src.Points[i])
 		}
+	}
+	return dst
+}
+
+// PadToLean converts a protoc-gen-go Pad to lean. nil gives nil.
+func PadToLean(src *v1.Pad) *lean.Pad {
+	if src == nil {
+		return nil
+	}
+	dst := &lean.Pad{}
+	if src.At != nil {
+		dst.At = *PointToLean(src.At)
+	}
+	if src.Size != nil {
+		dst.Size = *PointToLean(src.Size)
+	}
+	return dst
+}
+
+// PadFromLean converts a lean Pad to protoc-gen-go. nil gives nil. A value field
+// holding an empty message stays unset, as it does on the wire.
+func PadFromLean(src *lean.Pad) *v1.Pad {
+	if src == nil {
+		return nil
+	}
+	dst := &v1.Pad{}
+	if (&src.At).ProtoSize() > 0 {
+		dst.At = PointFromLean(&src.At)
+	}
+	if (&src.Size).ProtoSize() > 0 {
+		dst.Size = PointFromLean(&src.Size)
 	}
 	return dst
 }
@@ -161,7 +192,7 @@ func ShapeFromLean(src *lean.Shape) *v1.Shape {
 		}
 	}
 	dst.Radius = src.Radius
-	if (&src.Bbox).Size() > 0 {
+	if (&src.Bbox).ProtoSize() > 0 {
 		dst.Bbox = BBoxFromLean(&src.Bbox)
 	}
 	return dst
@@ -267,7 +298,7 @@ func PinFromLean(src *lean.Pin) *v1.Pin {
 	}
 	dst := &v1.Pin{}
 	dst.PortRef = src.PortRef
-	if (&src.Loc).Size() > 0 {
+	if (&src.Loc).ProtoSize() > 0 {
 		dst.Loc = PointFromLean(&src.Loc)
 	}
 	dst.LabelOrigin = PointFromLean(src.LabelOrigin)
@@ -324,7 +355,7 @@ func PinFromLean(src *lean.Pin) *v1.Pin {
 			dst.ById[k] = ProvenanceFromLean(v)
 		}
 	}
-	if (&src.Route).Size() > 0 {
+	if (&src.Route).ProtoSize() > 0 {
 		dst.Route = PolylineFromLean(&src.Route)
 	}
 	if len(src.Wires) > 0 {

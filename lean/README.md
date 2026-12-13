@@ -1,6 +1,6 @@
 # protoc-gen-lean
 
-`protoc-gen-lean` writes plain Go structs for proto messages, with `Size`, `Marshal`,
+`protoc-gen-lean` writes plain Go structs for proto messages, with `ProtoSize`, `Marshal`,
 `MarshalAppend`, `Unmarshal` and `UnmarshalMerge` on the protobuf wire format, and `Clone` and
 `Equal`. The generated code
 imports only `github.com/panyam/protokit/rt`. That's its own module with no requirements and
@@ -23,6 +23,10 @@ import geom "github.com/panyam/agni/gen/go/agni/v1/geom/lean" // was .../geom
 
 Generate every file a lean file imports, since a message from another package refers to that
 package's lean package.
+
+The size method is `ProtoSize`, as in gogoproto, so a field named `size` keeps its name (panyam/protokit#33).
+A field whose Go name is one of lean's other methods, such as `clone` or `equal`, fails
+generation. Rename that field in the proto.
 
 Lean writes no getters. Read fields directly: a value field is never nil, so `pin.Loc.X` is
 safe, but a pointer field can be, so check it before reading through it.

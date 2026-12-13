@@ -131,6 +131,16 @@ func TestGenerateStructsAndEnums(t *testing.T) {
 	}
 }
 
+func TestTheSizeMethodIsProtoSize(t *testing.T) {
+	code := generate(t, geomSet())["github.com/test/gen/go/geom/lean/geom.lean.go"]
+	if !strings.Contains(code, "func (m *Point) ProtoSize() (n int)") {
+		t.Error("Point has no ProtoSize method")
+	}
+	if strings.Contains(code, ") Size() (n int)") {
+		t.Error("lean still writes a Size method, which a field named size would collide with")
+	}
+}
+
 func keys(m map[string]string) []string {
 	var out []string
 	for k := range m {
@@ -175,6 +185,31 @@ func TestValidateRejects(t *testing.T) {
 			}},
 			want: "google.protobuf.Event.at: lean doesn't map well-known type google.protobuf.Timestamp yet",
 		},
+		{
+			name: "a field that takes a lean method's name",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Diff", Fields: []testutil.TestField{{Name: "equal", Number: 1, TypeName: "bool"}}},
+			}},
+			want: "a.Diff.equal: its Go name Equal is also a lean method (rename the field)",
+		},
+		{
+			name: "a oneof that takes a lean method's name",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Copy", Oneofs: []string{"clone"}, Fields: []testutil.TestField{
+					{Name: "deep", Number: 1, TypeName: "bool", OneofIndex: 0},
+				}},
+			}},
+			want: "a.Copy.clone: its Go name Clone is also a lean method (rename the field)",
+		},
+		{
+			name: "a flat oneof member that takes a lean method's name",
+			file: testutil.TestFile{Name: "a.proto", Pkg: "a", Messages: []testutil.TestMessage{
+				{Name: "Buf", Oneofs: []string{"kind"}, OneofOptions: flat("kind"), Fields: []testutil.TestField{
+					{Name: "proto_size", Number: 1, TypeName: "int64", OneofIndex: 0},
+				}},
+			}},
+			want: "a.Buf.proto_size: its Go name ProtoSize is also a lean method (rename the field)",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -183,6 +218,22 @@ func TestValidateRejects(t *testing.T) {
 				t.Errorf("Generate error = %v, want it to contain %q", err, tt.want)
 			}
 		})
+	}
+}
+
+// A member of an ordinary oneof lives in its wrapper type, which has no lean methods, and protoc-gen-go
+// already renames a field called marshal.
+func TestValidateAllowsNamesOffTheStruct(t *testing.T) {
+	err := generateErr(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
+		Name: "a.proto", Pkg: "a",
+		Messages: []testutil.TestMessage{{Name: "Op", Oneofs: []string{"kind"}, Fields: []testutil.TestField{
+			{Name: "clone", Number: 1, TypeName: "bool", OneofIndex: 0},
+			{Name: "marshal", Number: 2, TypeName: "bool"},
+			{Name: "size", Number: 3, TypeName: "int64"},
+		}}},
+	}}})
+	if err != nil {
+		t.Errorf("Generate = %v, want no error", err)
 	}
 }
 

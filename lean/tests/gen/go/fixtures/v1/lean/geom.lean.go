@@ -48,8 +48,8 @@ type Point struct {
 	Y int64
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Point) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Point) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -82,7 +82,7 @@ func (m *Point) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Point) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -163,15 +163,15 @@ type BBox struct {
 	Max Point
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *BBox) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *BBox) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if s := (&m.Min).Size(); s > 0 {
+	if s := (&m.Min).ProtoSize(); s > 0 {
 		n += 1 + rt.SizeBytes(s)
 	}
-	if s := (&m.Max).Size(); s > 0 {
+	if s := (&m.Max).ProtoSize(); s > 0 {
 		n += 1 + rt.SizeBytes(s)
 	}
 	return n
@@ -183,12 +183,12 @@ func (m *BBox) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if s := (&m.Min).Size(); s > 0 {
+	if s := (&m.Min).ProtoSize(); s > 0 {
 		b = append(b, 0x0a)
 		b = rt.AppendVarint(b, uint64(s))
 		b = (&m.Min).MarshalAppend(b)
 	}
-	if s := (&m.Max).Size(); s > 0 {
+	if s := (&m.Max).ProtoSize(); s > 0 {
 		b = append(b, 0x12)
 		b = rt.AppendVarint(b, uint64(s))
 		b = (&m.Max).MarshalAppend(b)
@@ -199,7 +199,7 @@ func (m *BBox) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *BBox) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -284,13 +284,13 @@ type Polyline struct {
 	Points []Point
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Polyline) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Polyline) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
 	for i := range m.Points {
-		n += 1 + rt.SizeBytes((&m.Points[i]).Size())
+		n += 1 + rt.SizeBytes((&m.Points[i]).ProtoSize())
 	}
 	return n
 }
@@ -303,7 +303,7 @@ func (m *Polyline) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Points {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64((&m.Points[i]).Size()))
+		b = rt.AppendVarint(b, uint64((&m.Points[i]).ProtoSize()))
 		b = (&m.Points[i]).MarshalAppend(b)
 	}
 	return b
@@ -312,7 +312,7 @@ func (m *Polyline) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Polyline) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -388,13 +388,136 @@ func (m *Polyline) Equal(o *Polyline) bool {
 	return true
 }
 
+// Pad has a field named size, as agni's pads do. Lean's method is ProtoSize, so the two don't
+// collide (protokit issue 33).
+type Pad struct {
+	At   Point
+	Size Point
+}
+
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Pad) ProtoSize() (n int) {
+	if m == nil {
+		return 0
+	}
+	if s := (&m.At).ProtoSize(); s > 0 {
+		n += 1 + rt.SizeBytes(s)
+	}
+	if s := (&m.Size).ProtoSize(); s > 0 {
+		n += 1 + rt.SizeBytes(s)
+	}
+	return n
+}
+
+// MarshalAppend appends m's protobuf encoding to b, fields in number order and map
+// entries sorted by key, so equal messages encode to equal bytes. A nil m appends nothing.
+func (m *Pad) MarshalAppend(b []byte) []byte {
+	if m == nil {
+		return b
+	}
+	if s := (&m.At).ProtoSize(); s > 0 {
+		b = append(b, 0x0a)
+		b = rt.AppendVarint(b, uint64(s))
+		b = (&m.At).MarshalAppend(b)
+	}
+	if s := (&m.Size).ProtoSize(); s > 0 {
+		b = append(b, 0x12)
+		b = rt.AppendVarint(b, uint64(s))
+		b = (&m.Size).MarshalAppend(b)
+	}
+	return b
+}
+
+// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
+// matches the usual Marshaler shape.
+func (m *Pad) Marshal() ([]byte, error) {
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
+}
+
+// Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
+// dropped. Strings and bytes are copied, so m doesn't hold on to b.
+func (m *Pad) Unmarshal(b []byte) error {
+	*m = Pad{}
+	return m.UnmarshalMerge(b)
+}
+
+// UnmarshalMerge decodes b into m on top of what m holds: scalars are replaced, repeated
+// fields appended, and message fields merged, as protobuf merges.
+func (m *Pad) UnmarshalMerge(b []byte) error {
+	for len(b) > 0 {
+		num, typ, l := rt.ConsumeTag(b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		b = b[l:]
+		switch num {
+		case 1:
+			if typ == rt.BytesType {
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&m.At).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		case 2:
+			if typ == rt.BytesType {
+				x, l := rt.ConsumeBytes(b)
+				if l < 0 {
+					return rt.ParseError(l)
+				}
+				if err := (&m.Size).UnmarshalMerge(x); err != nil {
+					return err
+				}
+				b = b[l:]
+				continue
+			}
+		}
+		l = rt.ConsumeFieldValue(num, typ, b)
+		if l < 0 {
+			return rt.ParseError(l)
+		}
+		_ = typ
+		b = b[l:]
+	}
+	return nil
+}
+
+// Clone returns a deep copy of m, sharing no memory with it. A nil m gives nil.
+func (m *Pad) Clone() *Pad {
+	if m == nil {
+		return nil
+	}
+	c := *m
+	return &c
+}
+
+// Equal reports whether m and o hold the same values, kept unknown fields included. Two
+// nils are equal, and nil differs from an empty message, as unset differs from set. As in
+// proto.Equal, a NaN equals another NaN.
+func (m *Pad) Equal(o *Pad) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	if !(&m.At).Equal(&o.At) {
+		return false
+	}
+	if !(&m.Size).Equal(&o.Size) {
+		return false
+	}
+	return true
+}
+
 type Provenance struct {
 	SourceFile string
 	SourceId   string
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Provenance) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Provenance) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -427,7 +550,7 @@ func (m *Provenance) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Provenance) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -510,8 +633,8 @@ type Shape struct {
 	Bbox   BBox
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Shape) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Shape) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -519,12 +642,12 @@ func (m *Shape) Size() (n int) {
 		n += 1 + rt.SizeVarint(uint64(int64(m.Kind)))
 	}
 	for i := range m.Points {
-		n += 1 + rt.SizeBytes((&m.Points[i]).Size())
+		n += 1 + rt.SizeBytes((&m.Points[i]).ProtoSize())
 	}
 	if !(m.Radius == 0) {
 		n += 1 + rt.SizeVarint(uint64(m.Radius))
 	}
-	if s := (&m.Bbox).Size(); s > 0 {
+	if s := (&m.Bbox).ProtoSize(); s > 0 {
 		n += 1 + rt.SizeBytes(s)
 	}
 	return n
@@ -542,14 +665,14 @@ func (m *Shape) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Points {
 		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64((&m.Points[i]).Size()))
+		b = rt.AppendVarint(b, uint64((&m.Points[i]).ProtoSize()))
 		b = (&m.Points[i]).MarshalAppend(b)
 	}
 	if !(m.Radius == 0) {
 		b = append(b, 0x18)
 		b = rt.AppendVarint(b, uint64(m.Radius))
 	}
-	if s := (&m.Bbox).Size(); s > 0 {
+	if s := (&m.Bbox).ProtoSize(); s > 0 {
 		b = append(b, 0x22)
 		b = rt.AppendVarint(b, uint64(s))
 		b = (&m.Bbox).MarshalAppend(b)
@@ -560,7 +683,7 @@ func (m *Shape) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Shape) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -700,34 +823,34 @@ type Pin struct {
 	NamedWires  map[string]Polyline
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Pin) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Pin) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
 	if !(len(m.PortRef) == 0) {
 		n += 1 + rt.SizeBytes(len(m.PortRef))
 	}
-	if s := (&m.Loc).Size(); s > 0 {
+	if s := (&m.Loc).ProtoSize(); s > 0 {
 		n += 1 + rt.SizeBytes(s)
 	}
 	if m.LabelOrigin != nil {
-		s := m.LabelOrigin.Size()
+		s := m.LabelOrigin.ProtoSize()
 		n += 1 + rt.SizeBytes(s)
 	}
 	if m.HeightMm != nil {
 		n += 1 + 8
 	}
 	if m.Prov != nil {
-		s := m.Prov.Size()
+		s := m.Prov.ProtoSize()
 		n += 1 + rt.SizeBytes(s)
 	}
 	for i := range m.History {
-		n += 1 + rt.SizeBytes(m.History[i].Size())
+		n += 1 + rt.SizeBytes(m.History[i].ProtoSize())
 	}
 	for k, v := range m.Named {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes((&v).Size())
+		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes((&v).ProtoSize())
 		n += 1 + rt.SizeBytes(e)
 	}
 	for k, v := range m.PinNames {
@@ -736,11 +859,11 @@ func (m *Pin) Size() (n int) {
 		n += 1 + rt.SizeBytes(e)
 	}
 	if m.Tag != nil {
-		s := m.Tag.Size()
+		s := m.Tag.ProtoSize()
 		n += 1 + rt.SizeBytes(s)
 	}
 	for i := range m.Tags {
-		n += 1 + rt.SizeBytes(m.Tags[i].Size())
+		n += 1 + rt.SizeBytes(m.Tags[i].ProtoSize())
 	}
 	if !(len(m.Data) == 0) {
 		n += 1 + rt.SizeBytes(len(m.Data))
@@ -759,22 +882,22 @@ func (m *Pin) Size() (n int) {
 		n += 1 + rt.SizeVarint(uint64(int64(m.Color)))
 	}
 	for i := range m.Shapes {
-		n += 1 + rt.SizeBytes(m.Shapes[i].Size())
+		n += 1 + rt.SizeBytes(m.Shapes[i].ProtoSize())
 	}
 	for k, v := range m.ById {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeVarint(uint64(int64(k))) + 1 + rt.SizeBytes(v.Size())
+		e := 1 + rt.SizeVarint(uint64(int64(k))) + 1 + rt.SizeBytes(v.ProtoSize())
 		n += 2 + rt.SizeBytes(e)
 	}
-	if s := (&m.Route).Size(); s > 0 {
+	if s := (&m.Route).ProtoSize(); s > 0 {
 		n += 2 + rt.SizeBytes(s)
 	}
 	for i := range m.Wires {
-		n += 2 + rt.SizeBytes((&m.Wires[i]).Size())
+		n += 2 + rt.SizeBytes((&m.Wires[i]).ProtoSize())
 	}
 	for k, v := range m.NamedWires {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes((&v).Size())
+		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes((&v).ProtoSize())
 		n += 2 + rt.SizeBytes(e)
 	}
 	return n
@@ -790,14 +913,14 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 		b = append(b, 0x0a)
 		b = rt.AppendString(b, m.PortRef)
 	}
-	if s := (&m.Loc).Size(); s > 0 {
+	if s := (&m.Loc).ProtoSize(); s > 0 {
 		b = append(b, 0x12)
 		b = rt.AppendVarint(b, uint64(s))
 		b = (&m.Loc).MarshalAppend(b)
 	}
 	if m.LabelOrigin != nil {
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(m.LabelOrigin.Size()))
+		b = rt.AppendVarint(b, uint64(m.LabelOrigin.ProtoSize()))
 		b = m.LabelOrigin.MarshalAppend(b)
 	}
 	if m.HeightMm != nil {
@@ -806,23 +929,23 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 	}
 	if m.Prov != nil {
 		b = append(b, 0x2a)
-		b = rt.AppendVarint(b, uint64(m.Prov.Size()))
+		b = rt.AppendVarint(b, uint64(m.Prov.ProtoSize()))
 		b = m.Prov.MarshalAppend(b)
 	}
 	for i := range m.History {
 		b = append(b, 0x32)
-		b = rt.AppendVarint(b, uint64(m.History[i].Size()))
+		b = rt.AppendVarint(b, uint64(m.History[i].ProtoSize()))
 		b = m.History[i].MarshalAppend(b)
 	}
 	if len(m.Named) > 0 {
 		for _, k := range slices.Sorted(maps.Keys(m.Named)) {
 			v := m.Named[k]
 			b = append(b, 0x3a)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).ProtoSize())))
 			b = append(b, 0x0a)
 			b = rt.AppendString(b, k)
 			b = append(b, 0x12)
-			b = rt.AppendVarint(b, uint64((&v).Size()))
+			b = rt.AppendVarint(b, uint64((&v).ProtoSize()))
 			b = (&v).MarshalAppend(b)
 		}
 	}
@@ -839,12 +962,12 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 	}
 	if m.Tag != nil {
 		b = append(b, 0x4a)
-		b = rt.AppendVarint(b, uint64(m.Tag.Size()))
+		b = rt.AppendVarint(b, uint64(m.Tag.ProtoSize()))
 		b = m.Tag.MarshalAppend(b)
 	}
 	for i := range m.Tags {
 		b = append(b, 0x52)
-		b = rt.AppendVarint(b, uint64(m.Tags[i].Size()))
+		b = rt.AppendVarint(b, uint64(m.Tags[i].ProtoSize()))
 		b = m.Tags[i].MarshalAppend(b)
 	}
 	if !(len(m.Data) == 0) {
@@ -872,40 +995,40 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Shapes {
 		b = append(b, 0x7a)
-		b = rt.AppendVarint(b, uint64(m.Shapes[i].Size()))
+		b = rt.AppendVarint(b, uint64(m.Shapes[i].ProtoSize()))
 		b = m.Shapes[i].MarshalAppend(b)
 	}
 	if len(m.ById) > 0 {
 		for _, k := range slices.Sorted(maps.Keys(m.ById)) {
 			v := m.ById[k]
 			b = append(b, 0x82, 0x01)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(v.Size())))
+			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(v.ProtoSize())))
 			b = append(b, 0x08)
 			b = rt.AppendVarint(b, uint64(int64(k)))
 			b = append(b, 0x12)
-			b = rt.AppendVarint(b, uint64(v.Size()))
+			b = rt.AppendVarint(b, uint64(v.ProtoSize()))
 			b = v.MarshalAppend(b)
 		}
 	}
-	if s := (&m.Route).Size(); s > 0 {
+	if s := (&m.Route).ProtoSize(); s > 0 {
 		b = append(b, 0x8a, 0x01)
 		b = rt.AppendVarint(b, uint64(s))
 		b = (&m.Route).MarshalAppend(b)
 	}
 	for i := range m.Wires {
 		b = append(b, 0x92, 0x01)
-		b = rt.AppendVarint(b, uint64((&m.Wires[i]).Size()))
+		b = rt.AppendVarint(b, uint64((&m.Wires[i]).ProtoSize()))
 		b = (&m.Wires[i]).MarshalAppend(b)
 	}
 	if len(m.NamedWires) > 0 {
 		for _, k := range slices.Sorted(maps.Keys(m.NamedWires)) {
 			v := m.NamedWires[k]
 			b = append(b, 0x9a, 0x01)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).Size())))
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes((&v).ProtoSize())))
 			b = append(b, 0x0a)
 			b = rt.AppendString(b, k)
 			b = append(b, 0x12)
-			b = rt.AppendVarint(b, uint64((&v).Size()))
+			b = rt.AppendVarint(b, uint64((&v).ProtoSize()))
 			b = (&v).MarshalAppend(b)
 		}
 	}
@@ -915,7 +1038,7 @@ func (m *Pin) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Pin) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are

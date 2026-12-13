@@ -215,7 +215,7 @@ func (c convGen) field(f *protogen.Field, dir string) {
 			c.out.P(dv, " = ", c.msgValue(f.Message, sv, dir, true))
 			c.out.P("}")
 		case isValue:
-			c.out.P("if (&", sv, ").Size() > 0 {")
+			c.out.P("if (&", sv, ").ProtoSize() > 0 {")
 			c.out.P(dv, " = ", c.msgValue(f.Message, sv, dir, true))
 			c.out.P("}")
 		default:
