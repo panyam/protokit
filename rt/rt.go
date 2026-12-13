@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 // Package rt is the wire runtime for code protokit generators write. It encodes and decodes the
 // protobuf wire format with the standard library only, so generated code that imports it links
 // no google.golang.org/protobuf.
@@ -291,6 +290,52 @@ func EncodeZigZag(v int64) uint64 {
 // DecodeZigZag undoes EncodeZigZag.
 func DecodeZigZag(v uint64) int64 {
 	return int64(v>>1) ^ int64(v)<<63>>63
+}
+
+// EncodeInt64 returns v's two's-complement bits, which int64 and sfixed64 fields carry.
+func EncodeInt64(v int64) uint64 {
+	return uint64(v) // #nosec G115 -- the wire carries the bits, and DecodeInt64 restores them
+}
+
+// DecodeInt64 undoes EncodeInt64.
+func DecodeInt64(v uint64) int64 {
+	return int64(v) // #nosec G115 -- reinterprets the bits EncodeInt64 wrote
+}
+
+// EncodeInt32 sign-extends v to 64 bits, as int32 and enum fields carry it, so a negative value
+// takes ten bytes, as protobuf writes it.
+func EncodeInt32(v int32) uint64 {
+	return uint64(int64(v)) // #nosec G115 -- sign extension, which DecodeInt32 undoes
+}
+
+// DecodeInt32 keeps v's low 32 bits as an int32, as protobuf reads an int32 or an enum.
+func DecodeInt32(v uint64) int32 {
+	return int32(v) // #nosec G115 -- protobuf truncates to the low 32 bits
+}
+
+// DecodeUint32 keeps v's low 32 bits, as protobuf reads a uint32.
+func DecodeUint32(v uint64) uint32 {
+	return uint32(v) // #nosec G115 -- protobuf truncates to the low 32 bits
+}
+
+// EncodeSfixed32 returns v's two's-complement bits, which an sfixed32 field carries.
+func EncodeSfixed32(v int32) uint32 {
+	return uint32(v) // #nosec G115 -- the wire carries the bits, and DecodeSfixed32 restores them
+}
+
+// DecodeSfixed32 undoes EncodeSfixed32.
+func DecodeSfixed32(v uint32) int32 {
+	return int32(v) // #nosec G115 -- reinterprets the bits EncodeSfixed32 wrote
+}
+
+// DecodeZigZag32 undoes EncodeZigZag for an sint32 field, from the value's low 32 bits.
+func DecodeZigZag32(v uint64) int32 {
+	return int32(DecodeZigZag(v & math.MaxUint32)) // #nosec G115 -- a zigzag of 32 bits decodes into 32 bits
+}
+
+// AppendLength appends n, the length of a message, string or packed run, as a varint.
+func AppendLength(b []byte, n int) []byte {
+	return AppendVarint(b, uint64(n)) // #nosec G115 -- a length is never negative
 }
 
 // EncodeBool returns 1 for true and 0 for false.
