@@ -53,29 +53,29 @@ func (g *fileGen) readExpr(k protoreflect.Kind, dst, goType string) (stmts []str
 	case protoreflect.BoolKind:
 		return varint(g.rt("DecodeBool") + "(x)")
 	case protoreflect.EnumKind:
-		return varint(goType + "(int32(x))")
+		return varint(goType + "(" + g.rt("DecodeInt32") + "(x))")
 	case protoreflect.Int32Kind:
-		return varint("int32(x)")
+		return varint(g.rt("DecodeInt32") + "(x)")
 	case protoreflect.Int64Kind:
-		return varint("int64(x)")
+		return varint(g.rt("DecodeInt64") + "(x)")
 	case protoreflect.Uint32Kind:
-		return varint("uint32(x)")
+		return varint(g.rt("DecodeUint32") + "(x)")
 	case protoreflect.Uint64Kind:
 		return varint("x")
 	case protoreflect.Sint32Kind:
-		return varint("int32(" + g.rt("DecodeZigZag") + "(x & " + g.math("MaxUint32") + "))")
+		return varint(g.rt("DecodeZigZag32") + "(x)")
 	case protoreflect.Sint64Kind:
 		return varint(g.rt("DecodeZigZag") + "(x)")
 	case protoreflect.Fixed32Kind:
 		return fixed32("x")
 	case protoreflect.Sfixed32Kind:
-		return fixed32("int32(x)")
+		return fixed32(g.rt("DecodeSfixed32") + "(x)")
 	case protoreflect.FloatKind:
 		return fixed32(g.math("Float32frombits") + "(x)")
 	case protoreflect.Fixed64Kind:
 		return fixed64("x")
 	case protoreflect.Sfixed64Kind:
-		return fixed64("int64(x)")
+		return fixed64(g.rt("DecodeInt64") + "(x)")
 	case protoreflect.DoubleKind:
 		return fixed64(g.math("Float64frombits") + "(x)")
 	case protoreflect.StringKind:

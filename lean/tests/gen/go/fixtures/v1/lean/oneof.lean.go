@@ -70,7 +70,7 @@ func (m *Lit) ProtoSize() (n int) {
 		n += 1 + rt.SizeBytes(len(x.S))
 	}
 	if x, ok := m.Value.(*Lit_I); ok {
-		n += 1 + rt.SizeVarint(uint64(x.I))
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(x.I))
 	}
 	if x, ok := m.Value.(*Lit_B); ok {
 		n += 1 + rt.SizeVarint(rt.EncodeBool(x.B))
@@ -82,7 +82,7 @@ func (m *Lit) ProtoSize() (n int) {
 		n += 1 + rt.SizeBytes(len(x.Raw))
 	}
 	if x, ok := m.Value.(*Lit_Kind); ok {
-		n += 1 + rt.SizeVarint(uint64(int64(x.Kind)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(x.Kind)))
 	}
 	return n
 }
@@ -99,7 +99,7 @@ func (m *Lit) MarshalAppend(b []byte) []byte {
 	}
 	if x, ok := m.Value.(*Lit_I); ok {
 		b = append(b, 0x10)
-		b = rt.AppendVarint(b, uint64(x.I))
+		b = rt.AppendVarint(b, rt.EncodeInt64(x.I))
 	}
 	if x, ok := m.Value.(*Lit_B); ok {
 		b = append(b, 0x18)
@@ -115,7 +115,7 @@ func (m *Lit) MarshalAppend(b []byte) []byte {
 	}
 	if x, ok := m.Value.(*Lit_Kind); ok {
 		b = append(b, 0x30)
-		b = rt.AppendVarint(b, uint64(int64(x.Kind)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(x.Kind)))
 	}
 	return b
 }
@@ -162,7 +162,7 @@ func (m *Lit) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int64(x)
+				e = rt.DecodeInt64(x)
 				b = b[l:]
 				m.Value = &Lit_I{I: e}
 				continue
@@ -210,7 +210,7 @@ func (m *Lit) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = Shape_Kind(int32(x))
+				e = Shape_Kind(rt.DecodeInt32(x))
 				b = b[l:]
 				m.Value = &Lit_Kind{Kind: e}
 				continue
@@ -318,7 +318,7 @@ func (m *ExprList) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Items {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.Items[i].ProtoSize()))
+		b = rt.AppendLength(b, m.Items[i].ProtoSize())
 		b = m.Items[i].MarshalAppend(b)
 	}
 	return b
@@ -462,7 +462,7 @@ func (m *Expr) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(len(m.Label) == 0) {
+	if len(m.Label) > 0 {
 		n += 1 + rt.SizeBytes(len(m.Label))
 	}
 	if x, ok := m.Expr.(*Expr_And); ok {
@@ -492,38 +492,38 @@ func (m *Expr) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(len(m.Label) == 0) {
+	if len(m.Label) > 0 {
 		b = append(b, 0x3a)
 		b = rt.AppendString(b, m.Label)
 	}
 	if x, ok := m.Expr.(*Expr_And); ok {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(x.And.ProtoSize()))
+		b = rt.AppendLength(b, x.And.ProtoSize())
 		b = x.And.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Or); ok {
 		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(x.Or.ProtoSize()))
+		b = rt.AppendLength(b, x.Or.ProtoSize())
 		b = x.Or.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Not); ok {
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(x.Not.ProtoSize()))
+		b = rt.AppendLength(b, x.Not.ProtoSize())
 		b = x.Not.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Lit); ok {
 		b = append(b, 0x22)
-		b = rt.AppendVarint(b, uint64(x.Lit.ProtoSize()))
+		b = rt.AppendLength(b, x.Lit.ProtoSize())
 		b = x.Lit.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_At); ok {
 		b = append(b, 0x2a)
-		b = rt.AppendVarint(b, uint64((&x.At).ProtoSize()))
+		b = rt.AppendLength(b, (&x.At).ProtoSize())
 		b = (&x.At).MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Tag); ok {
 		b = append(b, 0x32)
-		b = rt.AppendVarint(b, uint64(x.Tag.ProtoSize()))
+		b = rt.AppendLength(b, x.Tag.ProtoSize())
 		b = x.Tag.MarshalAppend(b)
 	}
 	return b
@@ -806,14 +806,14 @@ func (m *TwoOneofs) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(m.Plain == 0) {
-		n += 1 + rt.SizeVarint(uint64(int64(m.Plain)))
+	if m.Plain != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.Plain)))
 	}
 	if x, ok := m.First.(*TwoOneofs_ALow); ok {
-		n += 1 + rt.SizeVarint(uint64(int64(x.ALow)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(x.ALow)))
 	}
 	if x, ok := m.First.(*TwoOneofs_AHigh); ok {
-		n += 1 + rt.SizeVarint(uint64(int64(x.AHigh)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(x.AHigh)))
 	}
 	if x, ok := m.Second.(*TwoOneofs_B); ok {
 		n += 1 + rt.SizeBytes(len(x.B))
@@ -827,17 +827,17 @@ func (m *TwoOneofs) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(m.Plain == 0) {
+	if m.Plain != 0 {
 		b = append(b, 0x18)
-		b = rt.AppendVarint(b, uint64(int64(m.Plain)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.Plain)))
 	}
 	if x, ok := m.First.(*TwoOneofs_ALow); ok {
 		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(int64(x.ALow)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(x.ALow)))
 	}
 	if x, ok := m.First.(*TwoOneofs_AHigh); ok {
 		b = append(b, 0x28)
-		b = rt.AppendVarint(b, uint64(int64(x.AHigh)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(x.AHigh)))
 	}
 	if x, ok := m.Second.(*TwoOneofs_B); ok {
 		b = append(b, 0x12)
@@ -875,7 +875,7 @@ func (m *TwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.Plain = int32(x)
+				m.Plain = rt.DecodeInt32(x)
 				b = b[l:]
 				continue
 			}
@@ -886,7 +886,7 @@ func (m *TwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.First = &TwoOneofs_ALow{ALow: e}
 				continue
@@ -898,7 +898,7 @@ func (m *TwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.First = &TwoOneofs_AHigh{AHigh: e}
 				continue
@@ -1031,7 +1031,7 @@ func (m *FlatLit) ProtoSize() (n int) {
 		n += 1 + rt.SizeBytes(len(m.S))
 	}
 	if m.Value == FlatLit_I_case {
-		n += 1 + rt.SizeVarint(uint64(m.I))
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(m.I))
 	}
 	if m.Value == FlatLit_B_case {
 		n += 1 + rt.SizeVarint(rt.EncodeBool(m.B))
@@ -1043,7 +1043,7 @@ func (m *FlatLit) ProtoSize() (n int) {
 		n += 1 + rt.SizeBytes(len(m.Raw))
 	}
 	if m.Value == FlatLit_Kind_case {
-		n += 1 + rt.SizeVarint(uint64(int64(m.Kind)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.Kind)))
 	}
 	return n
 }
@@ -1060,7 +1060,7 @@ func (m *FlatLit) MarshalAppend(b []byte) []byte {
 	}
 	if m.Value == FlatLit_I_case {
 		b = append(b, 0x10)
-		b = rt.AppendVarint(b, uint64(m.I))
+		b = rt.AppendVarint(b, rt.EncodeInt64(m.I))
 	}
 	if m.Value == FlatLit_B_case {
 		b = append(b, 0x18)
@@ -1076,7 +1076,7 @@ func (m *FlatLit) MarshalAppend(b []byte) []byte {
 	}
 	if m.Value == FlatLit_Kind_case {
 		b = append(b, 0x30)
-		b = rt.AppendVarint(b, uint64(int64(m.Kind)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.Kind)))
 	}
 	return b
 }
@@ -1127,7 +1127,7 @@ func (m *FlatLit) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int64(x)
+				e = rt.DecodeInt64(x)
 				b = b[l:]
 				if m.Value != FlatLit_I_case {
 					m.clearValue()
@@ -1191,7 +1191,7 @@ func (m *FlatLit) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = Shape_Kind(int32(x))
+				e = Shape_Kind(rt.DecodeInt32(x))
 				b = b[l:]
 				if m.Value != FlatLit_Kind_case {
 					m.clearValue()
@@ -1297,7 +1297,7 @@ func (m *FlatExprList) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Items {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.Items[i].ProtoSize()))
+		b = rt.AppendLength(b, m.Items[i].ProtoSize())
 		b = m.Items[i].MarshalAppend(b)
 	}
 	return b
@@ -1426,7 +1426,7 @@ func (m *FlatExpr) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(len(m.Label) == 0) {
+	if len(m.Label) > 0 {
 		n += 1 + rt.SizeBytes(len(m.Label))
 	}
 	if m.Expr == FlatExpr_And_case {
@@ -1456,38 +1456,38 @@ func (m *FlatExpr) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(len(m.Label) == 0) {
+	if len(m.Label) > 0 {
 		b = append(b, 0x3a)
 		b = rt.AppendString(b, m.Label)
 	}
 	if m.Expr == FlatExpr_And_case {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.And.ProtoSize()))
+		b = rt.AppendLength(b, m.And.ProtoSize())
 		b = m.And.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Or_case {
 		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(m.Or.ProtoSize()))
+		b = rt.AppendLength(b, m.Or.ProtoSize())
 		b = m.Or.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Not_case {
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(m.Not.ProtoSize()))
+		b = rt.AppendLength(b, m.Not.ProtoSize())
 		b = m.Not.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Lit_case {
 		b = append(b, 0x22)
-		b = rt.AppendVarint(b, uint64(m.Lit.ProtoSize()))
+		b = rt.AppendLength(b, m.Lit.ProtoSize())
 		b = m.Lit.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_At_case {
 		b = append(b, 0x2a)
-		b = rt.AppendVarint(b, uint64((&m.At).ProtoSize()))
+		b = rt.AppendLength(b, (&m.At).ProtoSize())
 		b = (&m.At).MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Tag_case {
 		b = append(b, 0x32)
-		b = rt.AppendVarint(b, uint64(m.Tag.ProtoSize()))
+		b = rt.AppendLength(b, m.Tag.ProtoSize())
 		b = m.Tag.MarshalAppend(b)
 	}
 	return b
@@ -1758,14 +1758,14 @@ func (m *FlatTwoOneofs) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(m.Plain == 0) {
-		n += 1 + rt.SizeVarint(uint64(int64(m.Plain)))
+	if m.Plain != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.Plain)))
 	}
 	if m.First == FlatTwoOneofs_ALow_case {
-		n += 1 + rt.SizeVarint(uint64(int64(m.ALow)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.ALow)))
 	}
 	if m.First == FlatTwoOneofs_AHigh_case {
-		n += 1 + rt.SizeVarint(uint64(int64(m.AHigh)))
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.AHigh)))
 	}
 	if x, ok := m.Second.(*FlatTwoOneofs_B); ok {
 		n += 1 + rt.SizeBytes(len(x.B))
@@ -1779,17 +1779,17 @@ func (m *FlatTwoOneofs) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(m.Plain == 0) {
+	if m.Plain != 0 {
 		b = append(b, 0x18)
-		b = rt.AppendVarint(b, uint64(int64(m.Plain)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.Plain)))
 	}
 	if m.First == FlatTwoOneofs_ALow_case {
 		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(int64(m.ALow)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.ALow)))
 	}
 	if m.First == FlatTwoOneofs_AHigh_case {
 		b = append(b, 0x28)
-		b = rt.AppendVarint(b, uint64(int64(m.AHigh)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.AHigh)))
 	}
 	if x, ok := m.Second.(*FlatTwoOneofs_B); ok {
 		b = append(b, 0x12)
@@ -1827,7 +1827,7 @@ func (m *FlatTwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.Plain = int32(x)
+				m.Plain = rt.DecodeInt32(x)
 				b = b[l:]
 				continue
 			}
@@ -1838,7 +1838,7 @@ func (m *FlatTwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				if m.First != FlatTwoOneofs_ALow_case {
 					m.clearFirst()
@@ -1854,7 +1854,7 @@ func (m *FlatTwoOneofs) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				if m.First != FlatTwoOneofs_AHigh_case {
 					m.clearFirst()

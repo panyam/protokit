@@ -20,16 +20,16 @@ func (m *RecordV2) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(m.X == 0) {
-		n += 1 + rt.SizeVarint(uint64(m.X))
+	if m.X != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(m.X))
 	}
-	if !(len(m.Extra) == 0) {
+	if len(m.Extra) > 0 {
 		n += 1 + rt.SizeBytes(len(m.Extra))
 	}
 	if len(m.More) > 0 {
 		l := 0
 		for _, v := range m.More {
-			l += rt.SizeVarint(uint64(int64(v)))
+			l += rt.SizeVarint(rt.EncodeInt32(int32(v)))
 		}
 		n += 1 + rt.SizeBytes(l)
 	}
@@ -42,23 +42,23 @@ func (m *RecordV2) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(m.X == 0) {
+	if m.X != 0 {
 		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(m.X))
+		b = rt.AppendVarint(b, rt.EncodeInt64(m.X))
 	}
-	if !(len(m.Extra) == 0) {
+	if len(m.Extra) > 0 {
 		b = append(b, 0x12)
 		b = rt.AppendString(b, m.Extra)
 	}
 	if len(m.More) > 0 {
 		l := 0
 		for _, v := range m.More {
-			l += rt.SizeVarint(uint64(int64(v)))
+			l += rt.SizeVarint(rt.EncodeInt32(int32(v)))
 		}
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.More {
-			b = rt.AppendVarint(b, uint64(int64(v)))
+			b = rt.AppendVarint(b, rt.EncodeInt32(int32(v)))
 		}
 	}
 	return b
@@ -93,7 +93,7 @@ func (m *RecordV2) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.X = int64(x)
+				m.X = rt.DecodeInt64(x)
 				b = b[l:]
 				continue
 			}
@@ -121,7 +121,7 @@ func (m *RecordV2) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int32(x)
+						e = rt.DecodeInt32(x)
 						b = b[l:]
 						m.More = append(m.More, e)
 					}
@@ -137,7 +137,7 @@ func (m *RecordV2) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.More = append(m.More, e)
 				continue
@@ -203,8 +203,8 @@ func (m *KeptV1) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(m.X == 0) {
-		n += 1 + rt.SizeVarint(uint64(m.X))
+	if m.X != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(m.X))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -216,9 +216,9 @@ func (m *KeptV1) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(m.X == 0) {
+	if m.X != 0 {
 		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(m.X))
+		b = rt.AppendVarint(b, rt.EncodeInt64(m.X))
 	}
 	b = append(b, m.unknownFields...)
 	return b
@@ -254,7 +254,7 @@ func (m *KeptV1) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.X = int64(x)
+				m.X = rt.DecodeInt64(x)
 				b = b[l:]
 				continue
 			}
@@ -305,8 +305,8 @@ func (m *DroppedV1) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(m.X == 0) {
-		n += 1 + rt.SizeVarint(uint64(m.X))
+	if m.X != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(m.X))
 	}
 	return n
 }
@@ -317,9 +317,9 @@ func (m *DroppedV1) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(m.X == 0) {
+	if m.X != 0 {
 		b = append(b, 0x08)
-		b = rt.AppendVarint(b, uint64(m.X))
+		b = rt.AppendVarint(b, rt.EncodeInt64(m.X))
 	}
 	return b
 }
@@ -353,7 +353,7 @@ func (m *DroppedV1) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.X = int64(x)
+				m.X = rt.DecodeInt64(x)
 				b = b[l:]
 				continue
 			}

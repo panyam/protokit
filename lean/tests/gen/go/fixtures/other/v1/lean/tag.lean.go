@@ -48,11 +48,11 @@ func (m *Tag) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(len(m.Name) == 0) {
+	if len(m.Name) > 0 {
 		n += 1 + rt.SizeBytes(len(m.Name))
 	}
-	if !(m.Color == 0) {
-		n += 1 + rt.SizeVarint(uint64(int64(m.Color)))
+	if m.Color != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.Color)))
 	}
 	return n
 }
@@ -63,13 +63,13 @@ func (m *Tag) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(len(m.Name) == 0) {
+	if len(m.Name) > 0 {
 		b = append(b, 0x0a)
 		b = rt.AppendString(b, m.Name)
 	}
-	if !(m.Color == 0) {
+	if m.Color != 0 {
 		b = append(b, 0x10)
-		b = rt.AppendVarint(b, uint64(int64(m.Color)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.Color)))
 	}
 	return b
 }
@@ -113,7 +113,7 @@ func (m *Tag) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.Color = Color(int32(x))
+				m.Color = Color(rt.DecodeInt32(x))
 				b = b[l:]
 				continue
 			}

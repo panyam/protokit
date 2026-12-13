@@ -61,53 +61,53 @@ func (m *Scalars) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
-	if !(math.Float64bits(m.FDouble) == 0) {
+	if math.Float64bits(m.FDouble) != 0 {
 		n += 1 + 8
 	}
-	if !(math.Float32bits(m.FFloat) == 0) {
+	if math.Float32bits(m.FFloat) != 0 {
 		n += 1 + 4
 	}
-	if !(m.FInt32 == 0) {
-		n += 1 + rt.SizeVarint(uint64(int64(m.FInt32)))
+	if m.FInt32 != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt32(int32(m.FInt32)))
 	}
-	if !(m.FInt64 == 0) {
-		n += 1 + rt.SizeVarint(uint64(m.FInt64))
+	if m.FInt64 != 0 {
+		n += 1 + rt.SizeVarint(rt.EncodeInt64(m.FInt64))
 	}
-	if !(m.FUint32 == 0) {
+	if m.FUint32 != 0 {
 		n += 1 + rt.SizeVarint(uint64(m.FUint32))
 	}
-	if !(m.FUint64 == 0) {
+	if m.FUint64 != 0 {
 		n += 1 + rt.SizeVarint(uint64(m.FUint64))
 	}
-	if !(m.FSint32 == 0) {
+	if m.FSint32 != 0 {
 		n += 1 + rt.SizeVarint(rt.EncodeZigZag(int64(m.FSint32)))
 	}
-	if !(m.FSint64 == 0) {
+	if m.FSint64 != 0 {
 		n += 1 + rt.SizeVarint(rt.EncodeZigZag(m.FSint64))
 	}
-	if !(m.FFixed32 == 0) {
+	if m.FFixed32 != 0 {
 		n += 1 + 4
 	}
-	if !(m.FFixed64 == 0) {
+	if m.FFixed64 != 0 {
 		n += 1 + 8
 	}
-	if !(m.FSfixed32 == 0) {
+	if m.FSfixed32 != 0 {
 		n += 1 + 4
 	}
-	if !(m.FSfixed64 == 0) {
+	if m.FSfixed64 != 0 {
 		n += 1 + 8
 	}
-	if !(!m.FBool) {
+	if m.FBool {
 		n += 1 + rt.SizeVarint(rt.EncodeBool(m.FBool))
 	}
-	if !(len(m.FString) == 0) {
+	if len(m.FString) > 0 {
 		n += 1 + rt.SizeBytes(len(m.FString))
 	}
-	if !(len(m.FBytes) == 0) {
+	if len(m.FBytes) > 0 {
 		n += 1 + rt.SizeBytes(len(m.FBytes))
 	}
 	if m.OInt32 != nil {
-		n += 2 + rt.SizeVarint(uint64(int64(*m.OInt32)))
+		n += 2 + rt.SizeVarint(rt.EncodeInt32(int32(*m.OInt32)))
 	}
 	if m.OString != nil {
 		n += 2 + rt.SizeBytes(len(*m.OString))
@@ -129,14 +129,14 @@ func (m *Scalars) ProtoSize() (n int) {
 	if len(m.RInt32) > 0 {
 		l := 0
 		for _, v := range m.RInt32 {
-			l += rt.SizeVarint(uint64(int64(v)))
+			l += rt.SizeVarint(rt.EncodeInt32(int32(v)))
 		}
 		n += 2 + rt.SizeBytes(l)
 	}
 	if len(m.RInt64) > 0 {
 		l := 0
 		for _, v := range m.RInt64 {
-			l += rt.SizeVarint(uint64(v))
+			l += rt.SizeVarint(rt.EncodeInt64(v))
 		}
 		n += 2 + rt.SizeBytes(l)
 	}
@@ -198,16 +198,16 @@ func (m *Scalars) ProtoSize() (n int) {
 		n += 2 + rt.SizeBytes(len(v))
 	}
 	for _, v := range m.RUnpacked {
-		n += 2 + rt.SizeVarint(uint64(int64(v)))
+		n += 2 + rt.SizeVarint(rt.EncodeInt32(int32(v)))
 	}
 	for k, v := range m.MInt32 {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeVarint(uint64(int64(k))) + 1 + rt.SizeBytes(len(v))
+		e := 1 + rt.SizeVarint(rt.EncodeInt32(int32(k))) + 1 + rt.SizeBytes(len(v))
 		n += 2 + rt.SizeBytes(e)
 	}
 	for k, v := range m.MBool {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeVarint(rt.EncodeBool(k)) + 1 + rt.SizeVarint(uint64(v))
+		e := 1 + rt.SizeVarint(rt.EncodeBool(k)) + 1 + rt.SizeVarint(rt.EncodeInt64(v))
 		n += 2 + rt.SizeBytes(e)
 	}
 	for k, v := range m.MUint64 {
@@ -229,8 +229,8 @@ func (m *Scalars) ProtoSize() (n int) {
 		s := m.Child.ProtoSize()
 		n += 2 + rt.SizeBytes(s)
 	}
-	if !(m.FHigh == 0) {
-		n += 2 + rt.SizeVarint(uint64(int64(m.FHigh)))
+	if m.FHigh != 0 {
+		n += 2 + rt.SizeVarint(rt.EncodeInt32(int32(m.FHigh)))
 	}
 	return n
 }
@@ -241,69 +241,69 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	if m == nil {
 		return b
 	}
-	if !(math.Float64bits(m.FDouble) == 0) {
+	if math.Float64bits(m.FDouble) != 0 {
 		b = append(b, 0x09)
 		b = rt.AppendFixed64(b, math.Float64bits(m.FDouble))
 	}
-	if !(math.Float32bits(m.FFloat) == 0) {
+	if math.Float32bits(m.FFloat) != 0 {
 		b = append(b, 0x15)
 		b = rt.AppendFixed32(b, math.Float32bits(m.FFloat))
 	}
-	if !(m.FInt32 == 0) {
+	if m.FInt32 != 0 {
 		b = append(b, 0x18)
-		b = rt.AppendVarint(b, uint64(int64(m.FInt32)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.FInt32)))
 	}
-	if !(m.FInt64 == 0) {
+	if m.FInt64 != 0 {
 		b = append(b, 0x20)
-		b = rt.AppendVarint(b, uint64(m.FInt64))
+		b = rt.AppendVarint(b, rt.EncodeInt64(m.FInt64))
 	}
-	if !(m.FUint32 == 0) {
+	if m.FUint32 != 0 {
 		b = append(b, 0x28)
 		b = rt.AppendVarint(b, uint64(m.FUint32))
 	}
-	if !(m.FUint64 == 0) {
+	if m.FUint64 != 0 {
 		b = append(b, 0x30)
 		b = rt.AppendVarint(b, uint64(m.FUint64))
 	}
-	if !(m.FSint32 == 0) {
+	if m.FSint32 != 0 {
 		b = append(b, 0x38)
 		b = rt.AppendVarint(b, rt.EncodeZigZag(int64(m.FSint32)))
 	}
-	if !(m.FSint64 == 0) {
+	if m.FSint64 != 0 {
 		b = append(b, 0x40)
 		b = rt.AppendVarint(b, rt.EncodeZigZag(m.FSint64))
 	}
-	if !(m.FFixed32 == 0) {
+	if m.FFixed32 != 0 {
 		b = append(b, 0x4d)
-		b = rt.AppendFixed32(b, uint32(m.FFixed32))
+		b = rt.AppendFixed32(b, m.FFixed32)
 	}
-	if !(m.FFixed64 == 0) {
+	if m.FFixed64 != 0 {
 		b = append(b, 0x51)
-		b = rt.AppendFixed64(b, uint64(m.FFixed64))
+		b = rt.AppendFixed64(b, m.FFixed64)
 	}
-	if !(m.FSfixed32 == 0) {
+	if m.FSfixed32 != 0 {
 		b = append(b, 0x5d)
-		b = rt.AppendFixed32(b, uint32(m.FSfixed32))
+		b = rt.AppendFixed32(b, rt.EncodeSfixed32(m.FSfixed32))
 	}
-	if !(m.FSfixed64 == 0) {
+	if m.FSfixed64 != 0 {
 		b = append(b, 0x61)
-		b = rt.AppendFixed64(b, uint64(m.FSfixed64))
+		b = rt.AppendFixed64(b, rt.EncodeInt64(m.FSfixed64))
 	}
-	if !(!m.FBool) {
+	if m.FBool {
 		b = append(b, 0x68)
 		b = rt.AppendVarint(b, rt.EncodeBool(m.FBool))
 	}
-	if !(len(m.FString) == 0) {
+	if len(m.FString) > 0 {
 		b = append(b, 0x72)
 		b = rt.AppendString(b, m.FString)
 	}
-	if !(len(m.FBytes) == 0) {
+	if len(m.FBytes) > 0 {
 		b = append(b, 0x7a)
 		b = rt.AppendBytes(b, m.FBytes)
 	}
 	if m.OInt32 != nil {
 		b = append(b, 0xa8, 0x01)
-		b = rt.AppendVarint(b, uint64(int64(*m.OInt32)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(*m.OInt32)))
 	}
 	if m.OString != nil {
 		b = append(b, 0xb2, 0x01)
@@ -320,7 +320,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	if len(m.RDouble) > 0 {
 		l := len(m.RDouble) * 8
 		b = append(b, 0xfa, 0x01)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RDouble {
 			b = rt.AppendFixed64(b, math.Float64bits(v))
 		}
@@ -328,7 +328,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	if len(m.RFloat) > 0 {
 		l := len(m.RFloat) * 4
 		b = append(b, 0x82, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RFloat {
 			b = rt.AppendFixed32(b, math.Float32bits(v))
 		}
@@ -336,23 +336,23 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	if len(m.RInt32) > 0 {
 		l := 0
 		for _, v := range m.RInt32 {
-			l += rt.SizeVarint(uint64(int64(v)))
+			l += rt.SizeVarint(rt.EncodeInt32(int32(v)))
 		}
 		b = append(b, 0x8a, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RInt32 {
-			b = rt.AppendVarint(b, uint64(int64(v)))
+			b = rt.AppendVarint(b, rt.EncodeInt32(int32(v)))
 		}
 	}
 	if len(m.RInt64) > 0 {
 		l := 0
 		for _, v := range m.RInt64 {
-			l += rt.SizeVarint(uint64(v))
+			l += rt.SizeVarint(rt.EncodeInt64(v))
 		}
 		b = append(b, 0x92, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RInt64 {
-			b = rt.AppendVarint(b, uint64(v))
+			b = rt.AppendVarint(b, rt.EncodeInt64(v))
 		}
 	}
 	if len(m.RUint32) > 0 {
@@ -361,7 +361,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 			l += rt.SizeVarint(uint64(v))
 		}
 		b = append(b, 0x9a, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RUint32 {
 			b = rt.AppendVarint(b, uint64(v))
 		}
@@ -372,7 +372,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 			l += rt.SizeVarint(uint64(v))
 		}
 		b = append(b, 0xa2, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RUint64 {
 			b = rt.AppendVarint(b, uint64(v))
 		}
@@ -383,7 +383,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 			l += rt.SizeVarint(rt.EncodeZigZag(int64(v)))
 		}
 		b = append(b, 0xaa, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RSint32 {
 			b = rt.AppendVarint(b, rt.EncodeZigZag(int64(v)))
 		}
@@ -394,7 +394,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 			l += rt.SizeVarint(rt.EncodeZigZag(v))
 		}
 		b = append(b, 0xb2, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RSint64 {
 			b = rt.AppendVarint(b, rt.EncodeZigZag(v))
 		}
@@ -402,33 +402,33 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	if len(m.RFixed32) > 0 {
 		l := len(m.RFixed32) * 4
 		b = append(b, 0xba, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RFixed32 {
-			b = rt.AppendFixed32(b, uint32(v))
+			b = rt.AppendFixed32(b, v)
 		}
 	}
 	if len(m.RFixed64) > 0 {
 		l := len(m.RFixed64) * 8
 		b = append(b, 0xc2, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RFixed64 {
-			b = rt.AppendFixed64(b, uint64(v))
+			b = rt.AppendFixed64(b, v)
 		}
 	}
 	if len(m.RSfixed32) > 0 {
 		l := len(m.RSfixed32) * 4
 		b = append(b, 0xca, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RSfixed32 {
-			b = rt.AppendFixed32(b, uint32(v))
+			b = rt.AppendFixed32(b, rt.EncodeSfixed32(v))
 		}
 	}
 	if len(m.RSfixed64) > 0 {
 		l := len(m.RSfixed64) * 8
 		b = append(b, 0xd2, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RSfixed64 {
-			b = rt.AppendFixed64(b, uint64(v))
+			b = rt.AppendFixed64(b, rt.EncodeInt64(v))
 		}
 	}
 	if len(m.RBool) > 0 {
@@ -437,7 +437,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 			l += rt.SizeVarint(rt.EncodeBool(v))
 		}
 		b = append(b, 0xda, 0x02)
-		b = rt.AppendVarint(b, uint64(l))
+		b = rt.AppendLength(b, l)
 		for _, v := range m.RBool {
 			b = rt.AppendVarint(b, rt.EncodeBool(v))
 		}
@@ -452,15 +452,15 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 	}
 	for _, v := range m.RUnpacked {
 		b = append(b, 0xf0, 0x02)
-		b = rt.AppendVarint(b, uint64(int64(v)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(v)))
 	}
 	if len(m.MInt32) > 0 {
 		for _, k := range slices.Sorted(maps.Keys(m.MInt32)) {
 			v := m.MInt32[k]
 			b = append(b, 0x9a, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(int64(k)))+1+rt.SizeBytes(len(v))))
+			b = rt.AppendLength(b, 1+rt.SizeVarint(rt.EncodeInt32(int32(k)))+1+rt.SizeBytes(len(v)))
 			b = append(b, 0x08)
-			b = rt.AppendVarint(b, uint64(int64(k)))
+			b = rt.AppendVarint(b, rt.EncodeInt32(int32(k)))
 			b = append(b, 0x12)
 			b = rt.AppendString(b, v)
 		}
@@ -472,18 +472,18 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 				continue
 			}
 			b = append(b, 0xa2, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(uint64(v))))
+			b = rt.AppendLength(b, 1+rt.SizeVarint(rt.EncodeBool(k))+1+rt.SizeVarint(rt.EncodeInt64(v)))
 			b = append(b, 0x08)
 			b = rt.AppendVarint(b, rt.EncodeBool(k))
 			b = append(b, 0x10)
-			b = rt.AppendVarint(b, uint64(v))
+			b = rt.AppendVarint(b, rt.EncodeInt64(v))
 		}
 	}
 	if len(m.MUint64) > 0 {
 		for _, k := range slices.Sorted(maps.Keys(m.MUint64)) {
 			v := m.MUint64[k]
 			b = append(b, 0xaa, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(uint64(k))+1+8))
+			b = rt.AppendLength(b, 1+rt.SizeVarint(uint64(k))+1+8)
 			b = append(b, 0x08)
 			b = rt.AppendVarint(b, uint64(k))
 			b = append(b, 0x11)
@@ -494,7 +494,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 		for _, k := range slices.Sorted(maps.Keys(m.MSint64)) {
 			v := m.MSint64[k]
 			b = append(b, 0xb2, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v))))
+			b = rt.AppendLength(b, 1+rt.SizeVarint(rt.EncodeZigZag(k))+1+rt.SizeBytes(len(v)))
 			b = append(b, 0x08)
 			b = rt.AppendVarint(b, rt.EncodeZigZag(k))
 			b = append(b, 0x12)
@@ -505,22 +505,22 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 		for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
 			v := m.MSelf[k]
 			b = append(b, 0xba, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.ProtoSize())))
+			b = rt.AppendLength(b, 1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.ProtoSize()))
 			b = append(b, 0x0a)
 			b = rt.AppendString(b, k)
 			b = append(b, 0x12)
-			b = rt.AppendVarint(b, uint64(v.ProtoSize()))
+			b = rt.AppendLength(b, v.ProtoSize())
 			b = v.MarshalAppend(b)
 		}
 	}
 	if m.Child != nil {
 		b = append(b, 0xe2, 0x03)
-		b = rt.AppendVarint(b, uint64(m.Child.ProtoSize()))
+		b = rt.AppendLength(b, m.Child.ProtoSize())
 		b = m.Child.MarshalAppend(b)
 	}
-	if !(m.FHigh == 0) {
+	if m.FHigh != 0 {
 		b = append(b, 0x80, 0x7d)
-		b = rt.AppendVarint(b, uint64(int64(m.FHigh)))
+		b = rt.AppendVarint(b, rt.EncodeInt32(int32(m.FHigh)))
 	}
 	return b
 }
@@ -574,7 +574,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FInt32 = int32(x)
+				m.FInt32 = rt.DecodeInt32(x)
 				b = b[l:]
 				continue
 			}
@@ -584,7 +584,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FInt64 = int64(x)
+				m.FInt64 = rt.DecodeInt64(x)
 				b = b[l:]
 				continue
 			}
@@ -594,7 +594,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FUint32 = uint32(x)
+				m.FUint32 = rt.DecodeUint32(x)
 				b = b[l:]
 				continue
 			}
@@ -614,7 +614,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FSint32 = int32(rt.DecodeZigZag(x & math.MaxUint32))
+				m.FSint32 = rt.DecodeZigZag32(x)
 				b = b[l:]
 				continue
 			}
@@ -654,7 +654,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FSfixed32 = int32(x)
+				m.FSfixed32 = rt.DecodeSfixed32(x)
 				b = b[l:]
 				continue
 			}
@@ -664,7 +664,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FSfixed64 = int64(x)
+				m.FSfixed64 = rt.DecodeInt64(x)
 				b = b[l:]
 				continue
 			}
@@ -705,7 +705,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.OInt32 = &e
 				continue
@@ -830,7 +830,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int32(x)
+						e = rt.DecodeInt32(x)
 						b = b[l:]
 						m.RInt32 = append(m.RInt32, e)
 					}
@@ -846,7 +846,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.RInt32 = append(m.RInt32, e)
 				continue
@@ -865,7 +865,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int64(x)
+						e = rt.DecodeInt64(x)
 						b = b[l:]
 						m.RInt64 = append(m.RInt64, e)
 					}
@@ -881,7 +881,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int64(x)
+				e = rt.DecodeInt64(x)
 				b = b[l:]
 				m.RInt64 = append(m.RInt64, e)
 				continue
@@ -900,7 +900,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = uint32(x)
+						e = rt.DecodeUint32(x)
 						b = b[l:]
 						m.RUint32 = append(m.RUint32, e)
 					}
@@ -916,7 +916,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = uint32(x)
+				e = rt.DecodeUint32(x)
 				b = b[l:]
 				m.RUint32 = append(m.RUint32, e)
 				continue
@@ -970,7 +970,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int32(rt.DecodeZigZag(x & math.MaxUint32))
+						e = rt.DecodeZigZag32(x)
 						b = b[l:]
 						m.RSint32 = append(m.RSint32, e)
 					}
@@ -986,7 +986,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(rt.DecodeZigZag(x & math.MaxUint32))
+				e = rt.DecodeZigZag32(x)
 				b = b[l:]
 				m.RSint32 = append(m.RSint32, e)
 				continue
@@ -1110,7 +1110,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int32(x)
+						e = rt.DecodeSfixed32(x)
 						b = b[l:]
 						m.RSfixed32 = append(m.RSfixed32, e)
 					}
@@ -1126,7 +1126,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeSfixed32(x)
 				b = b[l:]
 				m.RSfixed32 = append(m.RSfixed32, e)
 				continue
@@ -1145,7 +1145,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int64(x)
+						e = rt.DecodeInt64(x)
 						b = b[l:]
 						m.RSfixed64 = append(m.RSfixed64, e)
 					}
@@ -1161,7 +1161,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int64(x)
+				e = rt.DecodeInt64(x)
 				b = b[l:]
 				m.RSfixed64 = append(m.RSfixed64, e)
 				continue
@@ -1239,7 +1239,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 						if l < 0 {
 							return rt.ParseError(l)
 						}
-						e = int32(x)
+						e = rt.DecodeInt32(x)
 						b = b[l:]
 						m.RUnpacked = append(m.RUnpacked, e)
 					}
@@ -1255,7 +1255,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				e = int32(x)
+				e = rt.DecodeInt32(x)
 				b = b[l:]
 				m.RUnpacked = append(m.RUnpacked, e)
 				continue
@@ -1281,7 +1281,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 							if l < 0 {
 								return rt.ParseError(l)
 							}
-							k = int32(x)
+							k = rt.DecodeInt32(x)
 							b = b[l:]
 							continue
 						}
@@ -1340,7 +1340,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 							if l < 0 {
 								return rt.ParseError(l)
 							}
-							v = int64(x)
+							v = rt.DecodeInt64(x)
 							b = b[l:]
 							continue
 						}
@@ -1533,7 +1533,7 @@ func (m *Scalars) UnmarshalMerge(b []byte) error {
 				if l < 0 {
 					return rt.ParseError(l)
 				}
-				m.FHigh = int32(x)
+				m.FHigh = rt.DecodeInt32(x)
 				b = b[l:]
 				continue
 			}

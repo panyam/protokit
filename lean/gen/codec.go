@@ -41,64 +41,72 @@ type wire struct {
 	toInt func(v string) string // Go expression for the integer written, uint64 or uint32
 	size  func(v string) string // Go expression for the encoded size of the value alone
 	app   func(v string) string // Go expression appending the value alone to b
-	zero  func(v string) string // Go expression that is true when an implicit field is unset
+	set   func(v string) string // Go expression that is true when an implicit field is set
 	fixed int                   // 4 or 8 for fixed-width kinds, 0 otherwise
 }
 
 func (g *fileGen) wireFor(k protoreflect.Kind) wire {
-	varint := func(conv func(string) string, zero func(string) string) wire {
+	varint := func(conv func(string) string, set func(string) string) wire {
 		return wire{
 			typ:   "VarintType",
 			toInt: conv,
 			size:  func(v string) string { return g.rt("SizeVarint") + "(" + conv(v) + ")" },
 			app:   func(v string) string { return g.rt("AppendVarint") + "(b, " + conv(v) + ")" },
-			zero:  zero,
+			set:   set,
 		}
 	}
-	numZero := func(v string) string { return v + " == 0" }
+	numSet := func(v string) string { return v + " != 0" }
 	switch k {
 	case protoreflect.BoolKind:
-		return varint(func(v string) string { return g.rt("EncodeBool") + "(" + v + ")" }, func(v string) string { return "!" + v })
+		return varint(func(v string) string { return g.rt("EncodeBool") + "(" + v + ")" }, func(v string) string { return v })
 	case protoreflect.EnumKind, protoreflect.Int32Kind:
-		return varint(func(v string) string { return "uint64(int64(" + v + "))" }, numZero)
-	case protoreflect.Int64Kind, protoreflect.Uint32Kind, protoreflect.Uint64Kind:
-		return varint(func(v string) string { return "uint64(" + v + ")" }, numZero)
+		return varint(func(v string) string { return g.rt("EncodeInt32") + "(int32(" + v + "))" }, numSet)
+	case protoreflect.Int64Kind:
+		return varint(func(v string) string { return g.rt("EncodeInt64") + "(" + v + ")" }, numSet)
+	case protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+		return varint(func(v string) string { return "uint64(" + v + ")" }, numSet)
 	case protoreflect.Sint32Kind:
-		return varint(func(v string) string { return g.rt("EncodeZigZag") + "(int64(" + v + "))" }, numZero)
+		return varint(func(v string) string { return g.rt("EncodeZigZag") + "(int64(" + v + "))" }, numSet)
 	case protoreflect.Sint64Kind:
-		return varint(func(v string) string { return g.rt("EncodeZigZag") + "(" + v + ")" }, numZero)
+		return varint(func(v string) string { return g.rt("EncodeZigZag") + "(" + v + ")" }, numSet)
 	case protoreflect.Fixed32Kind, protoreflect.Sfixed32Kind, protoreflect.FloatKind:
-		conv := func(v string) string { return "uint32(" + v + ")" }
-		zero := numZero
-		if k == protoreflect.FloatKind {
+		conv := func(v string) string { return v }
+		set := numSet
+		switch k {
+		case protoreflect.Sfixed32Kind:
+			conv = func(v string) string { return g.rt("EncodeSfixed32") + "(" + v + ")" }
+		case protoreflect.FloatKind:
 			conv = func(v string) string { return g.math("Float32bits") + "(" + v + ")" }
-			zero = func(v string) string { return conv(v) + " == 0" }
+			set = func(v string) string { return conv(v) + " != 0" }
 		}
 		return wire{typ: "Fixed32Type", toInt: conv, fixed: 4,
 			size: func(string) string { return "4" },
 			app:  func(v string) string { return g.rt("AppendFixed32") + "(b, " + conv(v) + ")" },
-			zero: zero}
+			set:  set}
 	case protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind, protoreflect.DoubleKind:
-		conv := func(v string) string { return "uint64(" + v + ")" }
-		zero := numZero
-		if k == protoreflect.DoubleKind {
+		conv := func(v string) string { return v }
+		set := numSet
+		switch k {
+		case protoreflect.Sfixed64Kind:
+			conv = func(v string) string { return g.rt("EncodeInt64") + "(" + v + ")" }
+		case protoreflect.DoubleKind:
 			conv = func(v string) string { return g.math("Float64bits") + "(" + v + ")" }
-			zero = func(v string) string { return conv(v) + " == 0" }
+			set = func(v string) string { return conv(v) + " != 0" }
 		}
 		return wire{typ: "Fixed64Type", toInt: conv, fixed: 8,
 			size: func(string) string { return "8" },
 			app:  func(v string) string { return g.rt("AppendFixed64") + "(b, " + conv(v) + ")" },
-			zero: zero}
+			set:  set}
 	case protoreflect.StringKind:
 		return wire{typ: "BytesType",
 			size: func(v string) string { return g.rt("SizeBytes") + "(len(" + v + "))" },
 			app:  func(v string) string { return g.rt("AppendString") + "(b, " + v + ")" },
-			zero: func(v string) string { return "len(" + v + ") == 0" }}
+			set:  func(v string) string { return "len(" + v + ") > 0" }}
 	case protoreflect.BytesKind:
 		return wire{typ: "BytesType",
 			size: func(v string) string { return g.rt("SizeBytes") + "(len(" + v + "))" },
 			app:  func(v string) string { return g.rt("AppendBytes") + "(b, " + v + ")" },
-			zero: func(v string) string { return "len(" + v + ") == 0" }}
+			set:  func(v string) string { return "len(" + v + ") > 0" }}
 	}
 	panic(fmt.Sprintf("lean: no wire encoding for kind %v", k))
 }
@@ -262,7 +270,7 @@ func (g *fileGen) sizeField(f *protogen.Field) {
 		g.out.P("}")
 	default:
 		w := g.wireFor(f.Desc.Kind())
-		g.out.P("if !(", w.zero(fv), ") {")
+		g.out.P("if ", w.set(fv), " {")
 		g.out.P("n += ", ts, " + ", w.size(fv))
 		g.out.P("}")
 	}
@@ -300,13 +308,13 @@ func (g *fileGen) appendField(f *protogen.Field) {
 			g.out.P("v := ", fv, "[k]")
 		}
 		g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-		g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", g.entrySize(f, "k", "v"), "))")
+		g.out.P("b = ", g.rt("AppendLength"), "(b, ", g.entrySize(f, "k", "v"), ")")
 		g.out.P("b = append(b, ", tagBytes(1, kw.typ), ")")
 		g.out.P("b = ", kw.app("k"))
 		if val.Message != nil {
 			isValue := core.IsValue(val.Message)
 			g.out.P("b = append(b, ", tagBytes(2, "BytesType"), ")")
-			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", msgSizeExpr("v", isValue), "))")
+			g.out.P("b = ", g.rt("AppendLength"), "(b, ", msgSizeExpr("v", isValue), ")")
 			g.out.P("b = ", msgAppendExpr("v", isValue))
 		} else {
 			vw := g.wireFor(val.Desc.Kind())
@@ -319,19 +327,19 @@ func (g *fileGen) appendField(f *protogen.Field) {
 		isValue := core.IsValue(f.Message)
 		g.out.P("for i := range ", fv, " {")
 		g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-		g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", msgSizeExpr(fv+"[i]", isValue), "))")
+		g.out.P("b = ", g.rt("AppendLength"), "(b, ", msgSizeExpr(fv+"[i]", isValue), ")")
 		g.out.P("b = ", msgAppendExpr(fv+"[i]", isValue))
 		g.out.P("}")
 	case f.Message != nil:
 		if core.EmbedsValue(f) {
 			g.out.P("if s := ", msgSizeExpr(fv, true), "; s > 0 {")
 			g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(s))")
+			g.out.P("b = ", g.rt("AppendLength"), "(b, s)")
 			g.out.P("b = ", msgAppendExpr(fv, true))
 		} else {
 			g.out.P("if ", fv, " != nil {")
 			g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", fv, ".ProtoSize()))")
+			g.out.P("b = ", g.rt("AppendLength"), "(b, ", fv, ".ProtoSize())")
 			g.out.P("b = ", fv, ".MarshalAppend(b)")
 		}
 		g.out.P("}")
@@ -348,7 +356,7 @@ func (g *fileGen) appendField(f *protogen.Field) {
 				g.out.P("}")
 			}
 			g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(l))")
+			g.out.P("b = ", g.rt("AppendLength"), "(b, l)")
 			g.out.P("for _, v := range ", fv, " {")
 			g.out.P("b = ", w.app("v"))
 			g.out.P("}")
@@ -367,7 +375,7 @@ func (g *fileGen) appendField(f *protogen.Field) {
 		g.out.P("}")
 	default:
 		w := g.wireFor(f.Desc.Kind())
-		g.out.P("if !(", w.zero(fv), ") {")
+		g.out.P("if ", w.set(fv), " {")
 		g.out.P("b = append(b, ", tagBytes(num, w.typ), ")")
 		g.out.P("b = ", w.app(fv))
 		g.out.P("}")
