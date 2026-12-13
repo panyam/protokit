@@ -43,8 +43,8 @@ type Tag struct {
 	Color Color
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Tag) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Tag) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -77,7 +77,7 @@ func (m *Tag) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Tag) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are

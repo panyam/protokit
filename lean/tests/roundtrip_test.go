@@ -17,7 +17,7 @@ import (
 
 // leanMessage is what every lean struct implements.
 type leanMessage interface {
-	Size() int
+	ProtoSize() int
 	Marshal() ([]byte, error)
 	Unmarshal([]byte) error
 }
@@ -39,8 +39,8 @@ func roundTrip(t *testing.T, want proto.Message, l leanMessage) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Size() != len(leanBytes) {
-		t.Errorf("Size() = %d, encoding is %d bytes", l.Size(), len(leanBytes))
+	if l.ProtoSize() != len(leanBytes) {
+		t.Errorf("ProtoSize() = %d, encoding is %d bytes", l.ProtoSize(), len(leanBytes))
 	}
 	if !bytes.Equal(pbBytes, leanBytes) {
 		t.Errorf("lean re-encoding differs from protobuf's\n pb:   %x\n lean: %x", pbBytes, leanBytes)
@@ -117,6 +117,15 @@ func fullPin() *pb.Pin {
 
 func TestPinRoundTrip(t *testing.T) {
 	roundTrip(t, fullPin(), &lean.Pin{})
+}
+
+func TestAFieldNamedSizeRoundTrips(t *testing.T) {
+	want := &pb.Pad{At: &pb.Point{X: 1, Y: 2}, Size: &pb.Point{X: 300, Y: -40}}
+	var l lean.Pad
+	roundTrip(t, want, &l)
+	if l.Size != (lean.Point{X: 300, Y: -40}) {
+		t.Errorf("Pad.Size = %+v, want {X:300 Y:-40}", l.Size)
+	}
 }
 
 func TestLeanStructShape(t *testing.T) {
@@ -205,8 +214,8 @@ func TestUnknownFields(t *testing.T) {
 	if back.X != 10 || back.Extra != "kept?" || len(back.More) != 2 {
 		t.Errorf("keep_unknown: newer fields lost, got %v", &back)
 	}
-	if kept.Size() != len(out) {
-		t.Errorf("Size() = %d, encoding is %d bytes", kept.Size(), len(out))
+	if kept.ProtoSize() != len(out) {
+		t.Errorf("ProtoSize() = %d, encoding is %d bytes", kept.ProtoSize(), len(out))
 	}
 
 	var dropped lean.DroppedV1

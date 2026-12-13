@@ -56,8 +56,8 @@ type Scalars struct {
 	FHigh     int32
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Scalars) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Scalars) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -222,11 +222,11 @@ func (m *Scalars) Size() (n int) {
 	}
 	for k, v := range m.MSelf {
 		_, _ = k, v // a fixed-width key or value doesn't read them
-		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes(v.Size())
+		e := 1 + rt.SizeBytes(len(k)) + 1 + rt.SizeBytes(v.ProtoSize())
 		n += 2 + rt.SizeBytes(e)
 	}
 	if m.Child != nil {
-		s := m.Child.Size()
+		s := m.Child.ProtoSize()
 		n += 2 + rt.SizeBytes(s)
 	}
 	if !(m.FHigh == 0) {
@@ -505,17 +505,17 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 		for _, k := range slices.Sorted(maps.Keys(m.MSelf)) {
 			v := m.MSelf[k]
 			b = append(b, 0xba, 0x03)
-			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.Size())))
+			b = rt.AppendVarint(b, uint64(1+rt.SizeBytes(len(k))+1+rt.SizeBytes(v.ProtoSize())))
 			b = append(b, 0x0a)
 			b = rt.AppendString(b, k)
 			b = append(b, 0x12)
-			b = rt.AppendVarint(b, uint64(v.Size()))
+			b = rt.AppendVarint(b, uint64(v.ProtoSize()))
 			b = v.MarshalAppend(b)
 		}
 	}
 	if m.Child != nil {
 		b = append(b, 0xe2, 0x03)
-		b = rt.AppendVarint(b, uint64(m.Child.Size()))
+		b = rt.AppendVarint(b, uint64(m.Child.ProtoSize()))
 		b = m.Child.MarshalAppend(b)
 	}
 	if !(m.FHigh == 0) {
@@ -528,7 +528,7 @@ func (m *Scalars) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Scalars) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are

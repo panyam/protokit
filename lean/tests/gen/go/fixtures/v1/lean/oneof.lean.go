@@ -61,8 +61,8 @@ type Lit_Kind struct {
 
 func (*Lit_Kind) isLit_Value() {}
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Lit) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Lit) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -123,7 +123,7 @@ func (m *Lit) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Lit) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -299,13 +299,13 @@ type ExprList struct {
 	Items []*Expr
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *ExprList) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *ExprList) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
 	for i := range m.Items {
-		n += 1 + rt.SizeBytes(m.Items[i].Size())
+		n += 1 + rt.SizeBytes(m.Items[i].ProtoSize())
 	}
 	return n
 }
@@ -318,7 +318,7 @@ func (m *ExprList) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Items {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.Items[i].Size()))
+		b = rt.AppendVarint(b, uint64(m.Items[i].ProtoSize()))
 		b = m.Items[i].MarshalAppend(b)
 	}
 	return b
@@ -327,7 +327,7 @@ func (m *ExprList) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *ExprList) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -457,8 +457,8 @@ type Expr_Tag struct {
 
 func (*Expr_Tag) isExpr_Expr() {}
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *Expr) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *Expr) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -466,22 +466,22 @@ func (m *Expr) Size() (n int) {
 		n += 1 + rt.SizeBytes(len(m.Label))
 	}
 	if x, ok := m.Expr.(*Expr_And); ok {
-		n += 1 + rt.SizeBytes(x.And.Size())
+		n += 1 + rt.SizeBytes(x.And.ProtoSize())
 	}
 	if x, ok := m.Expr.(*Expr_Or); ok {
-		n += 1 + rt.SizeBytes(x.Or.Size())
+		n += 1 + rt.SizeBytes(x.Or.ProtoSize())
 	}
 	if x, ok := m.Expr.(*Expr_Not); ok {
-		n += 1 + rt.SizeBytes(x.Not.Size())
+		n += 1 + rt.SizeBytes(x.Not.ProtoSize())
 	}
 	if x, ok := m.Expr.(*Expr_Lit); ok {
-		n += 1 + rt.SizeBytes(x.Lit.Size())
+		n += 1 + rt.SizeBytes(x.Lit.ProtoSize())
 	}
 	if x, ok := m.Expr.(*Expr_At); ok {
-		n += 1 + rt.SizeBytes((&x.At).Size())
+		n += 1 + rt.SizeBytes((&x.At).ProtoSize())
 	}
 	if x, ok := m.Expr.(*Expr_Tag); ok {
-		n += 1 + rt.SizeBytes(x.Tag.Size())
+		n += 1 + rt.SizeBytes(x.Tag.ProtoSize())
 	}
 	return n
 }
@@ -498,32 +498,32 @@ func (m *Expr) MarshalAppend(b []byte) []byte {
 	}
 	if x, ok := m.Expr.(*Expr_And); ok {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(x.And.Size()))
+		b = rt.AppendVarint(b, uint64(x.And.ProtoSize()))
 		b = x.And.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Or); ok {
 		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(x.Or.Size()))
+		b = rt.AppendVarint(b, uint64(x.Or.ProtoSize()))
 		b = x.Or.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Not); ok {
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(x.Not.Size()))
+		b = rt.AppendVarint(b, uint64(x.Not.ProtoSize()))
 		b = x.Not.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Lit); ok {
 		b = append(b, 0x22)
-		b = rt.AppendVarint(b, uint64(x.Lit.Size()))
+		b = rt.AppendVarint(b, uint64(x.Lit.ProtoSize()))
 		b = x.Lit.MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_At); ok {
 		b = append(b, 0x2a)
-		b = rt.AppendVarint(b, uint64((&x.At).Size()))
+		b = rt.AppendVarint(b, uint64((&x.At).ProtoSize()))
 		b = (&x.At).MarshalAppend(b)
 	}
 	if x, ok := m.Expr.(*Expr_Tag); ok {
 		b = append(b, 0x32)
-		b = rt.AppendVarint(b, uint64(x.Tag.Size()))
+		b = rt.AppendVarint(b, uint64(x.Tag.ProtoSize()))
 		b = x.Tag.MarshalAppend(b)
 	}
 	return b
@@ -532,7 +532,7 @@ func (m *Expr) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *Expr) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -801,8 +801,8 @@ type TwoOneofs_B struct {
 
 func (*TwoOneofs_B) isTwoOneofs_Second() {}
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *TwoOneofs) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *TwoOneofs) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -849,7 +849,7 @@ func (m *TwoOneofs) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *TwoOneofs) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -1022,8 +1022,8 @@ func (m *FlatLit) clearValue() {
 	m.Kind = 0
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *FlatLit) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatLit) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1084,7 +1084,7 @@ func (m *FlatLit) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *FlatLit) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -1278,13 +1278,13 @@ type FlatExprList struct {
 	Items []*FlatExpr
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *FlatExprList) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatExprList) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
 	for i := range m.Items {
-		n += 1 + rt.SizeBytes(m.Items[i].Size())
+		n += 1 + rt.SizeBytes(m.Items[i].ProtoSize())
 	}
 	return n
 }
@@ -1297,7 +1297,7 @@ func (m *FlatExprList) MarshalAppend(b []byte) []byte {
 	}
 	for i := range m.Items {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.Items[i].Size()))
+		b = rt.AppendVarint(b, uint64(m.Items[i].ProtoSize()))
 		b = m.Items[i].MarshalAppend(b)
 	}
 	return b
@@ -1306,7 +1306,7 @@ func (m *FlatExprList) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *FlatExprList) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -1421,8 +1421,8 @@ func (m *FlatExpr) clearExpr() {
 	m.Tag = nil
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *FlatExpr) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatExpr) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1430,22 +1430,22 @@ func (m *FlatExpr) Size() (n int) {
 		n += 1 + rt.SizeBytes(len(m.Label))
 	}
 	if m.Expr == FlatExpr_And_case {
-		n += 1 + rt.SizeBytes(m.And.Size())
+		n += 1 + rt.SizeBytes(m.And.ProtoSize())
 	}
 	if m.Expr == FlatExpr_Or_case {
-		n += 1 + rt.SizeBytes(m.Or.Size())
+		n += 1 + rt.SizeBytes(m.Or.ProtoSize())
 	}
 	if m.Expr == FlatExpr_Not_case {
-		n += 1 + rt.SizeBytes(m.Not.Size())
+		n += 1 + rt.SizeBytes(m.Not.ProtoSize())
 	}
 	if m.Expr == FlatExpr_Lit_case {
-		n += 1 + rt.SizeBytes(m.Lit.Size())
+		n += 1 + rt.SizeBytes(m.Lit.ProtoSize())
 	}
 	if m.Expr == FlatExpr_At_case {
-		n += 1 + rt.SizeBytes((&m.At).Size())
+		n += 1 + rt.SizeBytes((&m.At).ProtoSize())
 	}
 	if m.Expr == FlatExpr_Tag_case {
-		n += 1 + rt.SizeBytes(m.Tag.Size())
+		n += 1 + rt.SizeBytes(m.Tag.ProtoSize())
 	}
 	return n
 }
@@ -1462,32 +1462,32 @@ func (m *FlatExpr) MarshalAppend(b []byte) []byte {
 	}
 	if m.Expr == FlatExpr_And_case {
 		b = append(b, 0x0a)
-		b = rt.AppendVarint(b, uint64(m.And.Size()))
+		b = rt.AppendVarint(b, uint64(m.And.ProtoSize()))
 		b = m.And.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Or_case {
 		b = append(b, 0x12)
-		b = rt.AppendVarint(b, uint64(m.Or.Size()))
+		b = rt.AppendVarint(b, uint64(m.Or.ProtoSize()))
 		b = m.Or.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Not_case {
 		b = append(b, 0x1a)
-		b = rt.AppendVarint(b, uint64(m.Not.Size()))
+		b = rt.AppendVarint(b, uint64(m.Not.ProtoSize()))
 		b = m.Not.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Lit_case {
 		b = append(b, 0x22)
-		b = rt.AppendVarint(b, uint64(m.Lit.Size()))
+		b = rt.AppendVarint(b, uint64(m.Lit.ProtoSize()))
 		b = m.Lit.MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_At_case {
 		b = append(b, 0x2a)
-		b = rt.AppendVarint(b, uint64((&m.At).Size()))
+		b = rt.AppendVarint(b, uint64((&m.At).ProtoSize()))
 		b = (&m.At).MarshalAppend(b)
 	}
 	if m.Expr == FlatExpr_Tag_case {
 		b = append(b, 0x32)
-		b = rt.AppendVarint(b, uint64(m.Tag.Size()))
+		b = rt.AppendVarint(b, uint64(m.Tag.ProtoSize()))
 		b = m.Tag.MarshalAppend(b)
 	}
 	return b
@@ -1496,7 +1496,7 @@ func (m *FlatExpr) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *FlatExpr) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -1753,8 +1753,8 @@ type FlatTwoOneofs_B struct {
 
 func (*FlatTwoOneofs_B) isFlatTwoOneofs_Second() {}
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *FlatTwoOneofs) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *FlatTwoOneofs) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1801,7 +1801,7 @@ func (m *FlatTwoOneofs) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *FlatTwoOneofs) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are

@@ -141,8 +141,8 @@ func byNumber(m *protogen.Message) []*protogen.Field {
 
 func (g *fileGen) codec(m *protogen.Message) {
 	name := m.GoIdent.GoName
-	g.out.P("// Size returns the length of m's protobuf encoding. A nil m has size 0.")
-	g.out.P("func (m *", name, ") Size() (n int) {")
+	g.out.P("// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.")
+	g.out.P("func (m *", name, ") ProtoSize() (n int) {")
 	g.out.P("if m == nil {")
 	g.out.P("return 0")
 	g.out.P("}")
@@ -173,7 +173,7 @@ func (g *fileGen) codec(m *protogen.Message) {
 	g.out.P("// Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal")
 	g.out.P("// matches the usual Marshaler shape.")
 	g.out.P("func (m *", name, ") Marshal() ([]byte, error) {")
-	g.out.P("return m.MarshalAppend(make([]byte, 0, m.Size())), nil")
+	g.out.P("return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil")
 	g.out.P("}")
 	g.out.P()
 }
@@ -195,9 +195,9 @@ func isBoolKeyed(f *protogen.Field) bool {
 // message, an addressable value.
 func msgSizeExpr(v string, isValue bool) string {
 	if isValue {
-		return "(&" + v + ").Size()"
+		return "(&" + v + ").ProtoSize()"
 	}
-	return v + ".Size()"
+	return v + ".ProtoSize()"
 }
 
 func msgAppendExpr(v string, isValue bool) string {
@@ -232,7 +232,7 @@ func (g *fileGen) sizeField(f *protogen.Field) {
 			g.out.P("if s := ", msgSizeExpr(fv, true), "; s > 0 {")
 		} else {
 			g.out.P("if ", fv, " != nil {")
-			g.out.P("s := ", fv, ".Size()")
+			g.out.P("s := ", fv, ".ProtoSize()")
 		}
 		g.out.P("n += ", ts, " + ", g.rt("SizeBytes"), "(s)")
 		g.out.P("}")
@@ -331,7 +331,7 @@ func (g *fileGen) appendField(f *protogen.Field) {
 		} else {
 			g.out.P("if ", fv, " != nil {")
 			g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", fv, ".Size()))")
+			g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", fv, ".ProtoSize()))")
 			g.out.P("b = ", fv, ".MarshalAppend(b)")
 		}
 		g.out.P("}")

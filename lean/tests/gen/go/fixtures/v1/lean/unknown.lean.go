@@ -15,8 +15,8 @@ type RecordV2 struct {
 	More  []int32
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *RecordV2) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *RecordV2) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -67,7 +67,7 @@ func (m *RecordV2) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *RecordV2) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -198,8 +198,8 @@ type KeptV1 struct {
 	unknownFields []byte
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *KeptV1) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *KeptV1) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -227,7 +227,7 @@ func (m *KeptV1) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *KeptV1) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are
@@ -300,8 +300,8 @@ type DroppedV1 struct {
 	X int64
 }
 
-// Size returns the length of m's protobuf encoding. A nil m has size 0.
-func (m *DroppedV1) Size() (n int) {
+// ProtoSize returns the length of m's protobuf encoding. A nil m has size 0.
+func (m *DroppedV1) ProtoSize() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -327,7 +327,7 @@ func (m *DroppedV1) MarshalAppend(b []byte) []byte {
 // Marshal returns m's protobuf encoding. The error is always nil. It is there so Marshal
 // matches the usual Marshaler shape.
 func (m *DroppedV1) Marshal() ([]byte, error) {
-	return m.MarshalAppend(make([]byte, 0, m.Size())), nil
+	return m.MarshalAppend(make([]byte, 0, m.ProtoSize())), nil
 }
 
 // Unmarshal replaces m with the message encoded in b. Fields this build doesn't know are

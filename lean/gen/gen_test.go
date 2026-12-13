@@ -131,6 +131,16 @@ func TestGenerateStructsAndEnums(t *testing.T) {
 	}
 }
 
+func TestTheSizeMethodIsProtoSize(t *testing.T) {
+	code := generate(t, geomSet())["github.com/test/gen/go/geom/lean/geom.lean.go"]
+	if !strings.Contains(code, "func (m *Point) ProtoSize() (n int)") {
+		t.Error("Point has no ProtoSize method")
+	}
+	if strings.Contains(code, ") Size() (n int)") {
+		t.Error("lean still writes a Size method, which a field named size would collide with")
+	}
+}
+
 func keys(m map[string]string) []string {
 	var out []string
 	for k := range m {

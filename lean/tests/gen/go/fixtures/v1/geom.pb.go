@@ -72,7 +72,7 @@ func (x Shape_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Shape_Kind.Descriptor instead.
 func (Shape_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{4, 0}
+	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{5, 0}
 }
 
 type Point struct {
@@ -224,6 +224,60 @@ func (x *Polyline) GetPoints() []*Point {
 	return nil
 }
 
+// Pad has a field named size, as agni's pads do. Lean's method is ProtoSize, so the two don't
+// collide (protokit issue 33).
+type Pad struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	At            *Point                 `protobuf:"bytes,1,opt,name=at,proto3" json:"at,omitempty"`
+	Size          *Point                 `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Pad) Reset() {
+	*x = Pad{}
+	mi := &file_fixtures_v1_geom_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Pad) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Pad) ProtoMessage() {}
+
+func (x *Pad) ProtoReflect() protoreflect.Message {
+	mi := &file_fixtures_v1_geom_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Pad.ProtoReflect.Descriptor instead.
+func (*Pad) Descriptor() ([]byte, []int) {
+	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Pad) GetAt() *Point {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+func (x *Pad) GetSize() *Point {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
 type Provenance struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SourceFile    string                 `protobuf:"bytes,1,opt,name=source_file,json=sourceFile,proto3" json:"source_file,omitempty"`
@@ -234,7 +288,7 @@ type Provenance struct {
 
 func (x *Provenance) Reset() {
 	*x = Provenance{}
-	mi := &file_fixtures_v1_geom_proto_msgTypes[3]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -246,7 +300,7 @@ func (x *Provenance) String() string {
 func (*Provenance) ProtoMessage() {}
 
 func (x *Provenance) ProtoReflect() protoreflect.Message {
-	mi := &file_fixtures_v1_geom_proto_msgTypes[3]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -259,7 +313,7 @@ func (x *Provenance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Provenance.ProtoReflect.Descriptor instead.
 func (*Provenance) Descriptor() ([]byte, []int) {
-	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{3}
+	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Provenance) GetSourceFile() string {
@@ -288,7 +342,7 @@ type Shape struct {
 
 func (x *Shape) Reset() {
 	*x = Shape{}
-	mi := &file_fixtures_v1_geom_proto_msgTypes[4]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +354,7 @@ func (x *Shape) String() string {
 func (*Shape) ProtoMessage() {}
 
 func (x *Shape) ProtoReflect() protoreflect.Message {
-	mi := &file_fixtures_v1_geom_proto_msgTypes[4]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +367,7 @@ func (x *Shape) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Shape.ProtoReflect.Descriptor instead.
 func (*Shape) Descriptor() ([]byte, []int) {
-	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{4}
+	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Shape) GetKind() Shape_Kind {
@@ -372,7 +426,7 @@ type Pin struct {
 
 func (x *Pin) Reset() {
 	*x = Pin{}
-	mi := &file_fixtures_v1_geom_proto_msgTypes[5]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -384,7 +438,7 @@ func (x *Pin) String() string {
 func (*Pin) ProtoMessage() {}
 
 func (x *Pin) ProtoReflect() protoreflect.Message {
-	mi := &file_fixtures_v1_geom_proto_msgTypes[5]
+	mi := &file_fixtures_v1_geom_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -397,7 +451,7 @@ func (x *Pin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pin.ProtoReflect.Descriptor instead.
 func (*Pin) Descriptor() ([]byte, []int) {
-	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{5}
+	return file_fixtures_v1_geom_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Pin) GetPortRef() string {
@@ -545,7 +599,10 @@ const file_fixtures_v1_geom_proto_rawDesc = "" +
 	"\x03min\x18\x01 \x01(\v2\x12.fixtures.v1.PointR\x03min\x12$\n" +
 	"\x03max\x18\x02 \x01(\v2\x12.fixtures.v1.PointR\x03max:\x06\x92\x97\"\x02\b\x01\">\n" +
 	"\bPolyline\x12*\n" +
-	"\x06points\x18\x01 \x03(\v2\x12.fixtures.v1.PointR\x06points:\x06\x92\x97\"\x02\b\x01\"J\n" +
+	"\x06points\x18\x01 \x03(\v2\x12.fixtures.v1.PointR\x06points:\x06\x92\x97\"\x02\b\x01\"Q\n" +
+	"\x03Pad\x12\"\n" +
+	"\x02at\x18\x01 \x01(\v2\x12.fixtures.v1.PointR\x02at\x12&\n" +
+	"\x04size\x18\x02 \x01(\v2\x12.fixtures.v1.PointR\x04size\"J\n" +
 	"\n" +
 	"Provenance\x12\x1f\n" +
 	"\vsource_file\x18\x01 \x01(\tR\n" +
@@ -613,53 +670,56 @@ func file_fixtures_v1_geom_proto_rawDescGZIP() []byte {
 }
 
 var file_fixtures_v1_geom_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_fixtures_v1_geom_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_fixtures_v1_geom_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_fixtures_v1_geom_proto_goTypes = []any{
 	(Shape_Kind)(0),    // 0: fixtures.v1.Shape.Kind
 	(*Point)(nil),      // 1: fixtures.v1.Point
 	(*BBox)(nil),       // 2: fixtures.v1.BBox
 	(*Polyline)(nil),   // 3: fixtures.v1.Polyline
-	(*Provenance)(nil), // 4: fixtures.v1.Provenance
-	(*Shape)(nil),      // 5: fixtures.v1.Shape
-	(*Pin)(nil),        // 6: fixtures.v1.Pin
-	nil,                // 7: fixtures.v1.Pin.NamedEntry
-	nil,                // 8: fixtures.v1.Pin.PinNamesEntry
-	nil,                // 9: fixtures.v1.Pin.ByIdEntry
-	nil,                // 10: fixtures.v1.Pin.NamedWiresEntry
-	(*v1.Tag)(nil),     // 11: fixtures.other.v1.Tag
-	(v1.Color)(0),      // 12: fixtures.other.v1.Color
+	(*Pad)(nil),        // 4: fixtures.v1.Pad
+	(*Provenance)(nil), // 5: fixtures.v1.Provenance
+	(*Shape)(nil),      // 6: fixtures.v1.Shape
+	(*Pin)(nil),        // 7: fixtures.v1.Pin
+	nil,                // 8: fixtures.v1.Pin.NamedEntry
+	nil,                // 9: fixtures.v1.Pin.PinNamesEntry
+	nil,                // 10: fixtures.v1.Pin.ByIdEntry
+	nil,                // 11: fixtures.v1.Pin.NamedWiresEntry
+	(*v1.Tag)(nil),     // 12: fixtures.other.v1.Tag
+	(v1.Color)(0),      // 13: fixtures.other.v1.Color
 }
 var file_fixtures_v1_geom_proto_depIdxs = []int32{
 	1,  // 0: fixtures.v1.BBox.min:type_name -> fixtures.v1.Point
 	1,  // 1: fixtures.v1.BBox.max:type_name -> fixtures.v1.Point
 	1,  // 2: fixtures.v1.Polyline.points:type_name -> fixtures.v1.Point
-	0,  // 3: fixtures.v1.Shape.kind:type_name -> fixtures.v1.Shape.Kind
-	1,  // 4: fixtures.v1.Shape.points:type_name -> fixtures.v1.Point
-	2,  // 5: fixtures.v1.Shape.bbox:type_name -> fixtures.v1.BBox
-	1,  // 6: fixtures.v1.Pin.loc:type_name -> fixtures.v1.Point
-	1,  // 7: fixtures.v1.Pin.label_origin:type_name -> fixtures.v1.Point
-	4,  // 8: fixtures.v1.Pin.prov:type_name -> fixtures.v1.Provenance
-	4,  // 9: fixtures.v1.Pin.history:type_name -> fixtures.v1.Provenance
-	7,  // 10: fixtures.v1.Pin.named:type_name -> fixtures.v1.Pin.NamedEntry
-	8,  // 11: fixtures.v1.Pin.pin_names:type_name -> fixtures.v1.Pin.PinNamesEntry
-	11, // 12: fixtures.v1.Pin.tag:type_name -> fixtures.other.v1.Tag
-	11, // 13: fixtures.v1.Pin.tags:type_name -> fixtures.other.v1.Tag
-	0,  // 14: fixtures.v1.Pin.shape_kind:type_name -> fixtures.v1.Shape.Kind
-	0,  // 15: fixtures.v1.Pin.kinds:type_name -> fixtures.v1.Shape.Kind
-	12, // 16: fixtures.v1.Pin.color:type_name -> fixtures.other.v1.Color
-	5,  // 17: fixtures.v1.Pin.shapes:type_name -> fixtures.v1.Shape
-	9,  // 18: fixtures.v1.Pin.by_id:type_name -> fixtures.v1.Pin.ByIdEntry
-	3,  // 19: fixtures.v1.Pin.route:type_name -> fixtures.v1.Polyline
-	3,  // 20: fixtures.v1.Pin.wires:type_name -> fixtures.v1.Polyline
-	10, // 21: fixtures.v1.Pin.named_wires:type_name -> fixtures.v1.Pin.NamedWiresEntry
-	1,  // 22: fixtures.v1.Pin.NamedEntry.value:type_name -> fixtures.v1.Point
-	4,  // 23: fixtures.v1.Pin.ByIdEntry.value:type_name -> fixtures.v1.Provenance
-	3,  // 24: fixtures.v1.Pin.NamedWiresEntry.value:type_name -> fixtures.v1.Polyline
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	1,  // 3: fixtures.v1.Pad.at:type_name -> fixtures.v1.Point
+	1,  // 4: fixtures.v1.Pad.size:type_name -> fixtures.v1.Point
+	0,  // 5: fixtures.v1.Shape.kind:type_name -> fixtures.v1.Shape.Kind
+	1,  // 6: fixtures.v1.Shape.points:type_name -> fixtures.v1.Point
+	2,  // 7: fixtures.v1.Shape.bbox:type_name -> fixtures.v1.BBox
+	1,  // 8: fixtures.v1.Pin.loc:type_name -> fixtures.v1.Point
+	1,  // 9: fixtures.v1.Pin.label_origin:type_name -> fixtures.v1.Point
+	5,  // 10: fixtures.v1.Pin.prov:type_name -> fixtures.v1.Provenance
+	5,  // 11: fixtures.v1.Pin.history:type_name -> fixtures.v1.Provenance
+	8,  // 12: fixtures.v1.Pin.named:type_name -> fixtures.v1.Pin.NamedEntry
+	9,  // 13: fixtures.v1.Pin.pin_names:type_name -> fixtures.v1.Pin.PinNamesEntry
+	12, // 14: fixtures.v1.Pin.tag:type_name -> fixtures.other.v1.Tag
+	12, // 15: fixtures.v1.Pin.tags:type_name -> fixtures.other.v1.Tag
+	0,  // 16: fixtures.v1.Pin.shape_kind:type_name -> fixtures.v1.Shape.Kind
+	0,  // 17: fixtures.v1.Pin.kinds:type_name -> fixtures.v1.Shape.Kind
+	13, // 18: fixtures.v1.Pin.color:type_name -> fixtures.other.v1.Color
+	6,  // 19: fixtures.v1.Pin.shapes:type_name -> fixtures.v1.Shape
+	10, // 20: fixtures.v1.Pin.by_id:type_name -> fixtures.v1.Pin.ByIdEntry
+	3,  // 21: fixtures.v1.Pin.route:type_name -> fixtures.v1.Polyline
+	3,  // 22: fixtures.v1.Pin.wires:type_name -> fixtures.v1.Polyline
+	11, // 23: fixtures.v1.Pin.named_wires:type_name -> fixtures.v1.Pin.NamedWiresEntry
+	1,  // 24: fixtures.v1.Pin.NamedEntry.value:type_name -> fixtures.v1.Point
+	5,  // 25: fixtures.v1.Pin.ByIdEntry.value:type_name -> fixtures.v1.Provenance
+	3,  // 26: fixtures.v1.Pin.NamedWiresEntry.value:type_name -> fixtures.v1.Polyline
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_fixtures_v1_geom_proto_init() }
@@ -667,14 +727,14 @@ func file_fixtures_v1_geom_proto_init() {
 	if File_fixtures_v1_geom_proto != nil {
 		return
 	}
-	file_fixtures_v1_geom_proto_msgTypes[5].OneofWrappers = []any{}
+	file_fixtures_v1_geom_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fixtures_v1_geom_proto_rawDesc), len(file_fixtures_v1_geom_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
