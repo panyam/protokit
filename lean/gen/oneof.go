@@ -86,7 +86,7 @@ func (g *fileGen) memberAppend(f *protogen.Field, x string) {
 	if f.Message != nil {
 		isValue := core.EmbedsValue(f)
 		g.out.P("b = append(b, ", tagBytes(num, "BytesType"), ")")
-		g.out.P("b = ", g.rt("AppendVarint"), "(b, uint64(", msgSizeExpr(v, isValue), "))")
+		g.out.P("b = ", g.rt("AppendLength"), "(b, ", msgSizeExpr(v, isValue), ")")
 		g.out.P("b = ", msgAppendExpr(v, isValue))
 		return
 	}

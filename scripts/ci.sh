@@ -58,6 +58,10 @@ run_group() {
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
       step lean-no-protobuf bash -c 'cd lean/tests && ! go list -deps ./gen/go/fixtures/v1/lean | grep google.golang.org/protobuf'
       step lean-wasm bash -c 'cd lean/tests && GOOS=js GOARCH=wasm go build ./gen/go/fixtures/v1/lean'
+      # Projects lint the lean code they generate with their own code, so it passes staticcheck and
+      # gosec as they come (agni PR 2477). The two tools are pinned here.
+      step lean-staticcheck bash -c 'cd lean/tests && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./gen/go/fixtures/...'
+      step lean-gosec bash -c 'cd lean/tests && go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -quiet -severity=medium ./gen/go/fixtures/v1/lean/ ./gen/go/fixtures/other/v1/lean/'
       ;;
     ts)
       step workflows scripts/local-ci check-workflows
