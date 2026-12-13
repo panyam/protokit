@@ -32,6 +32,7 @@ import (
 	"github.com/panyam/protokit/core"
 	"github.com/panyam/protokit/golang/gotypes"
 	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // Options configures Generate.
@@ -78,6 +79,7 @@ func Generate(plugin *protogen.Plugin, opts Options) error {
 //   - value fields that loop back to their own message, which would give a struct of infinite
 //     size (see check.ValueCycles)
 //   - fields of a google.protobuf type such as Timestamp, which lean doesn't map yet
+//   - fields or oneofs whose Go name is one of lean's methods (see methodNames)
 func Validate(files []*protogen.File) error {
 	var errs []error
 	// A oneof member sits behind the oneof's interface, a pointer, so it can't make a struct
@@ -90,6 +92,11 @@ func Validate(files []*protogen.File) error {
 	}
 	for _, f := range files {
 		for _, m := range allMessages(f.Messages) {
+			for _, name := range structFields(m) {
+				if methodNames[name.goName] {
+					errs = append(errs, fmt.Errorf("%s: its Go name %s is also a lean method (rename the field)", name.full, name.goName))
+				}
+			}
 			for _, fd := range m.Fields {
 				msg := fd.Message
 				if fd.Desc.IsMap() {
@@ -102,6 +109,35 @@ func Validate(files []*protogen.File) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// methodNames are the methods lean writes on every message struct. protoc-gen-go already keeps
+// a field from being named Marshal or Unmarshal, and lean checks the rest.
+var methodNames = map[string]bool{
+	"ProtoSize": true, "Marshal": true, "MarshalAppend": true, "Unmarshal": true,
+	"UnmarshalMerge": true, "Clone": true, "Equal": true,
+}
+
+type structField struct {
+	full   protoreflect.FullName
+	goName string
+}
+
+// structFields lists the exported fields of m's lean struct: each field outside a oneof, each
+// oneof's own field, and the members of a flat oneof, which sit in the struct.
+func structFields(m *protogen.Message) []structField {
+	var out []structField
+	for _, o := range m.Oneofs {
+		if !o.Desc.IsSynthetic() {
+			out = append(out, structField{o.Desc.FullName(), o.GoName})
+		}
+	}
+	for _, f := range m.Fields {
+		if !isMember(f) || core.IsFlat(f.Oneof) {
+			out = append(out, structField{f.Desc.FullName(), f.GoName})
+		}
+	}
+	return out
 }
 
 type fileGen struct {
