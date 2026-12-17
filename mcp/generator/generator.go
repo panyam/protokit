@@ -39,6 +39,12 @@ type Config struct {
 	// Valid values: "inprocess", "grpc", "connect".
 	// Default (nil or empty): all three.
 	Variants map[string]bool
+
+	// SnakeWords lists words to keep whole when a tool or prompt name comes from its method
+	// name, such as "OAuth2": with it, OAuth2Token becomes oauth2_token, not o_auth2_token.
+	// See names.SnakeCaser for how a word matches. Default empty. A word added later renames
+	// every tool whose method name contains it.
+	SnakeWords []string
 }
 
 // DefaultVariants are emitted when no explicit variants are configured.
@@ -222,7 +228,7 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 	}
 
 	for _, svc := range file.Services {
-		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{})
+		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords})
 		if err != nil {
 			return fileData{}, err
 		}

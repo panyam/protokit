@@ -550,6 +550,41 @@ func TestPromptDefaultName(t *testing.T) {
 	assert.Equal(t, "summarize_document", sd.Prompts[0].PromptName)
 }
 
+// TestSnakeWordsReachNames checks that Config.SnakeWords reaches the names derived from
+// method names, for tools and prompts both.
+func TestSnakeWordsReachNames(t *testing.T) {
+	plugin := makePlugin(t, ptestutil.Service{
+		Name: "AuthService",
+		Methods: []ptestutil.Method{{
+			Name:       "RefreshOAuth2Token",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+		}, {
+			Name:       "ExplainOAuth2",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+			Options: methodOptionsWithPrompt(map[protowire.Number]any{
+				2: "Explain", // description only, no custom name
+			}),
+		}},
+	})
+	_, protoFile := ptestutil.FindServiceFile(t, plugin, "AuthService")
+	gf := plugin.NewGeneratedFile("_test.go", "")
+
+	data, err := collectFileData(protoFile, gf, Config{})
+	require.NoError(t, err)
+	require.Len(t, data.Services, 1)
+	require.Len(t, data.Services[0].Tools, 1)
+	require.Len(t, data.Services[0].Prompts, 1)
+	assert.Equal(t, "refresh_o_auth2_token", data.Services[0].Tools[0].ToolName)
+	assert.Equal(t, "explain_o_auth2", data.Services[0].Prompts[0].PromptName)
+
+	data, err = collectFileData(protoFile, gf, Config{SnakeWords: []string{"OAuth2"}})
+	require.NoError(t, err)
+	assert.Equal(t, "refresh_oauth2_token", data.Services[0].Tools[0].ToolName)
+	assert.Equal(t, "explain_oauth2", data.Services[0].Prompts[0].PromptName)
+}
+
 // TestPromptWithNamespace verifies that mcp_service.namespace prefixes
 // prompt names.
 func TestPromptWithNamespace(t *testing.T) {

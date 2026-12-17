@@ -44,3 +44,22 @@ func TestVariantsUnknown(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "grcp")
 }
+
+func TestSnakeWordRepeats(t *testing.T) {
+	cfg := parse(t, "snake_word=OAuth2,snake_word=gRPC").config()
+	assert.Equal(t, []string{"OAuth2", "gRPC"}, cfg.SnakeWords)
+}
+
+func TestSnakeWordDefault(t *testing.T) {
+	cfg := parse(t, "package_suffix=mcp").config()
+	assert.Empty(t, cfg.SnakeWords)
+}
+
+// TestSnakeWordRejects checks that a word the caser can't match fails generation rather than
+// being ignored.
+func TestSnakeWordRejects(t *testing.T) {
+	o := newOptions()
+	err := o.flags.Set("snake_word", "OAuth-2")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "OAuth-2")
+}
