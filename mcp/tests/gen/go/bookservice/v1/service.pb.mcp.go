@@ -25,8 +25,6 @@ var (
 	_ time.Duration
 )
 
-func floatPtr(v float64) *float64 { return &v }
-
 // --- BookService ---
 
 // BookServiceMCPServer is the interface that in-process implementations must satisfy.
@@ -521,7 +519,7 @@ func SampleForReviewBook(ctx context.Context, messages []runtime.SamplingMessage
 		MaxTokens:      300,
 		IncludeContext: "thisServer",
 		ModelPreferences: &runtime.ModelPreferences{
-			IntelligencePriority: floatPtr(0.9),
+			IntelligencePriority: runtime.Float64(0.9),
 		},
 	})
 }
