@@ -49,7 +49,7 @@ The root `buf.yaml` is one workspace for every annotation module. `buf push` pub
 
 ```
 protokit/
-├── names/       # Naming conventions (camelCase, PascalCase, snake_case)
+├── names/       # Naming conventions. Two snake_case rules: ToSnakeCase (dal) and SnakeCaser (mcp, #39)
 ├── fields/      # Proto field introspection (map, repeated, optional, numeric)
 ├── messages/    # Message/enum introspection (nested, oneof, fully qualified names)
 ├── packages/    # Package info extraction, import deduplication, path calculation

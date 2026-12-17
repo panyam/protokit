@@ -58,19 +58,46 @@ plugins:
     out: gen
     opt:
       - paths=source_relative
-      - variants=inprocess
       - variants=grpc
+      - snake_word=OAuth2
 ```
 
 Install the plugin with `go install github.com/panyam/protokit/mcp/cmd/protoc-gen-mcp@latest`.
 
 Options:
 
-- `variants`: one registration variant per option, from `inprocess`, `grpc` and `connect`.
-  Repeat it for more than one, since protoc splits plugin options on commas. The default is
-  `inprocess` and `grpc`.
+- `variants`: a forwarder to generate, `grpc` or `connect`. Repeat it for both, since protoc
+  splits plugin options on commas. The default is `grpc`. In-process registration always comes
+  out. `variants=inprocess` names no forwarder, so on its own it turns the default off, and the
+  output then needs no grpc or connect import.
+- `snake_word`: a word to keep whole in tool and prompt names. Repeat it for more words. The
+  default is none. See [Names](#names).
 - `package_suffix`: generate into a sub-package, such as `mcp`. The default is the package of
   the `.pb.go` file.
+
+## Names
+
+A tool or prompt without a `name` in its annotation takes its method name in snake_case, with
+the service's namespace in front. A capital that follows a digit and comes before a lowercase
+letter starts a new word, so `GetV2Books` becomes `get_v2_books`. mcpkit's protogen used the
+same rule, and [`names.SnakeCaser`](../names/snake.go) holds it.
+
+That rule splits mixed-case words. `OAuth2Token` becomes `o_auth2_token`. List such words with
+`snake_word`, and `snake_word=OAuth2` gives `oauth2_token`. A word matches case-sensitively and
+must end at the end of the name or before a character that isn't a lowercase letter. These
+words come up often:
+
+```yaml
+      - snake_word=OAuth
+      - snake_word=OAuth2
+      - snake_word=gRPC
+      - snake_word=iOS
+      - snake_word=IPv4
+      - snake_word=IPv6
+```
+
+Adding a word later renames every tool whose method name contains it. A client that calls the
+old name then fails. To rename one method, set `name` on its `mcp_tool` or `mcp_prompt`.
 
 ## Register
 
@@ -126,8 +153,11 @@ mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 
   `ResourceContext` or `PromptContext`. Use `runtime.Elicit` and `runtime.Sample` in place of
   `ctx.Elicit` and `ctx.Sample`.
 - Registration functions take a `runtime.Server` and return an error.
-- Write `variants=inprocess` and `variants=grpc` as two options. The old comma-separated form
-  never reached the plugin intact.
+- Write each variant as its own option. The old comma-separated form never reached the plugin
+  intact. `variants=inprocess` is no longer needed with `grpc` or `connect`, since in-process
+  registration always comes out.
+- Tool and prompt names match mcpkit's while `snake_word` is unset.
+- Resource templates now get `mcp_resource.description`. mcpkit's generator dropped it.
 
 ## Layout
 
