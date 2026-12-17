@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	cloud.google.com/go/datastore v1.21.0
+	github.com/panyam/protokit v0.4.2
 	github.com/panyam/protokit/dal v0.4.2
 	google.golang.org/api v0.264.0
 	google.golang.org/protobuf v1.36.12
@@ -52,3 +53,5 @@ require (
 )
 
 replace github.com/panyam/protokit/dal => ../
+
+replace github.com/panyam/protokit => ../..
