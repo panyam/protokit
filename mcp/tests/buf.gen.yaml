@@ -1,0 +1,24 @@
+# protos/mcp links to mcp/protos/mcp, so the fixtures build against the mcp.v1 annotations in
+# this checkout, not the published ones.
+# Run `make buf` here. It rebuilds protoc-gen-mcp first, and leaves out protos/mcp, the linked
+# annotations, whose Go lives in the mcp module.
+version: v2
+clean: true
+managed:
+  enabled: true
+  disable:
+    - path: mcp
+  override:
+    - file_option: go_package_prefix
+      value: github.com/panyam/protokit/mcp/tests/gen/go
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - local: ../bin/protoc-gen-mcp
+    out: gen/go
+    opt:
+      - paths=source_relative
+      - variants=inprocess
+      - variants=grpc
+      - variants=connect
