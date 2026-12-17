@@ -1,0 +1,7 @@
+syntax = "proto3";
+package authservice.v1;
+
+import "protokit/core/v1/options.proto";
+
+// One file declares the package's snake_case words. They name auth.proto's tools.
+option (protokit.core.v1.file) = { snake_words: ["OAuth2"] };

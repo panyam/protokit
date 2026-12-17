@@ -8,6 +8,7 @@ managed:
   enabled: true
   disable:
     - path: mcp
+    - path: protokit
     - module: buf.build/bufbuild/protovalidate
     - module: buf.build/googleapis/googleapis
   override:

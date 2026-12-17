@@ -1,0 +1,22 @@
+syntax = "proto3";
+package authservice.v1;
+
+import "mcp/v1/annotations.proto";
+
+// AuthService's tool names use the snake_words that words.proto declares for the package.
+service AuthService {
+  option (mcp.v1.mcp_service) = { namespace: "auth" };
+
+  // RefreshOAuth2Token issues a new token.
+  rpc RefreshOAuth2Token(RefreshOAuth2TokenRequest) returns (RefreshOAuth2TokenResponse) {
+    option (mcp.v1.mcp_tool) = {};
+  }
+}
+
+message RefreshOAuth2TokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshOAuth2TokenResponse {
+  string access_token = 1;
+}
