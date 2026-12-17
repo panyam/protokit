@@ -216,6 +216,7 @@ type toolData struct {
 	RequestType   string // qualified Go ident for the generated file
 	ResponseType  string // qualified Go ident
 	InputSchema   string // JSON string of the input schema
+	OutputSchema  string // JSON string of the response schema; empty unless structured
 }
 
 func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config) (fileData, error) {
@@ -349,10 +350,16 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			desc = toolOpts.Description
 		}
 
-		// Structured output.
+		// Structured output. The response message becomes the tool's outputSchema, so a client
+		// can validate the structuredContent it gets back.
 		structured := false
 		if toolOpts != nil {
 			structured = toolOpts.StructuredOutput
+		}
+		var outputSchema string
+		if structured {
+			out, _ := json.Marshal(schema.FromMessage(method.Output.Desc))
+			outputSchema = string(out)
 		}
 
 		// Timeout: validate at generation time, emit as nanosecond literal.
@@ -384,6 +391,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			RequestType:   reqType,
 			ResponseType:  respType,
 			InputSchema:   string(schemaJSON),
+			OutputSchema:  outputSchema,
 		})
 
 		// Collect elicitation helper (method-level overrides service-level).

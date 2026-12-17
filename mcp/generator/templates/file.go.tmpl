@@ -204,6 +204,9 @@ runtime.Tool{
 			Name:        "{{ .ToolName }}",
 			Description: "{{ .Description }}",
 			InputSchema: json.RawMessage(`{{ .InputSchema }}`),
+			{{- if .OutputSchema }}
+			OutputSchema: json.RawMessage(`{{ .OutputSchema }}`),
+			{{- end }}
 			{{- if .Timeout }}
 			Timeout:     {{ .Timeout }},
 			{{- end }}
