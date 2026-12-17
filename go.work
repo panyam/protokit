@@ -6,6 +6,8 @@ use (
 	./dal/tests
 	./lean
 	./lean/tests
+	./mcp
+	./mcp/tests
 	./rt
 	./rt/conformance
 	./wasmjs

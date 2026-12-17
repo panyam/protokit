@@ -5,11 +5,9 @@ Shared Go toolkit for building `protoc` plugins. Extracts common patterns — na
 Generators in this repo, each its own Go module:
 - [`dal`](dal/) — DAL layer generation (GORM, Datastore). Was `github.com/panyam/protoc-gen-dal`.
 - [`wasmjs`](wasmjs/) — WASM bindings and TypeScript clients. Was `github.com/panyam/protoc-gen-go-wasmjs`.
+- [`mcp`](mcp/) — MCP servers from proto services, for any Go MCP library with an adapter. Was mcpkit's `experimental/ext/protogen`.
 
 Annotation protos publish to [buf.build/protokit](https://buf.build/protokit).
-
-Also used by:
-- [`mcpkit/ext/protogen`](https://github.com/panyam/mcpkit) — MCP server bindings from proto services
 
 ## Install
 
