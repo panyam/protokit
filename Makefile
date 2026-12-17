@@ -23,6 +23,7 @@ buf:
 	buf generate protos --template protos/buf.gen.yaml
 	buf generate dal/protos --template dal/protos/buf.gen.yaml
 	buf generate wasmjs/protos --template wasmjs/protos/buf.gen.yaml
+	buf generate mcp/protos --template mcp/protos/buf.gen.yaml
 
 # Publish the annotation modules to buf.build/protokit.
 buf-push:

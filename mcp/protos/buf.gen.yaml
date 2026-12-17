@@ -1,0 +1,6 @@
+# Run from the repo root: buf generate mcp/protos --template mcp/protos/buf.gen.yaml
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: mcp/protos/gen
+    opt: paths=source_relative
