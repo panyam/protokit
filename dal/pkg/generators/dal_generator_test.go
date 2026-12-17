@@ -71,3 +71,15 @@ func TestSQLConverterColumnsMatchGORM(t *testing.T) {
 		}
 	}
 }
+
+// TestOutputPathIsClean checks the generated file's name against protoc's rule: relative, with
+// no "." or ".." element. The default dal_export_path is ".".
+func TestOutputPathIsClean(t *testing.T) {
+	resp := generate(t, testutil.TestMessage{
+		Name:   "Address",
+		Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}},
+	})
+	if got, want := resp.File[0].GetName(), "github.com/test/gen/go/addr/v1/addr_postgres.go"; got != want {
+		t.Errorf("file name = %q, want %q", got, want)
+	}
+}

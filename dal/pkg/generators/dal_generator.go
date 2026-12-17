@@ -16,6 +16,7 @@ package generators
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/panyam/protokit/names"
@@ -122,7 +123,7 @@ func (g *DALGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 // generateConvertersForDatastore generates converter code for a specific datastore
 func (g *DALGenerator) generateConvertersForDatastore(file *protogen.File, messages []*protogen.Message, datastore string, config *builders.GenerationConfig) error {
 	// Determine output filename
-	outputFilename := fmt.Sprintf("%s/%s_%s.go", config.DALExportPath, file.GeneratedFilenamePrefix, datastore)
+	outputFilename := path.Join(config.DALExportPath, fmt.Sprintf("%s_%s.go", file.GeneratedFilenamePrefix, datastore))
 
 	// Create output file
 	genFile := g.plugin.NewGeneratedFile(outputFilename, file.GoImportPath)
