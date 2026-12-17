@@ -1,1 +1,2 @@
 NEXTSTEPS.md merge=union
+mcp/tests/testdata/requests/*.json linguist-generated=true

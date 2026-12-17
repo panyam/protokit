@@ -22,6 +22,15 @@ plugins:
     out: gen/go
     opt:
       - paths=source_relative
-      - variants=inprocess
+      - variants=grpc
+      - variants=connect
+  # The golden test replays this request into protoc-gen-mcp. Keep its options in step with
+  # protoc-gen-mcp's above.
+  - local: [go, run, ./internal/protoc-gen-request]
+    out: testdata/requests
+    strategy: all
+    opt:
+      - out=fixtures.json
+      - paths=source_relative
       - variants=grpc
       - variants=connect

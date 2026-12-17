@@ -2,6 +2,7 @@ package generator
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -897,4 +898,26 @@ func TestPackageSnakeWordsRejectsBadWord(t *testing.T) {
 	errText := plugin.Response().GetError()
 	assert.Contains(t, errText, "OAuth-2")
 	assert.Contains(t, errText, "test.v1")
+}
+
+// TestDescriptionsQuoted checks that a description with Go string syntax in it still generates
+// parsable Go. googleapis comments hold both quotes and backticks (#47).
+func TestDescriptionsQuoted(t *testing.T) {
+	const desc = "May \"fail open\", see `resource` and C:\\path.\nSecond line."
+	src := generate(t, ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{{
+			Name:       "GetUser",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+			Options:    methodOptionsWithTool(map[protowire.Number]any{2: desc}),
+		}},
+	}, Config{})
+	assert.Contains(t, src, "Description: "+strconv.Quote(desc)+",")
+}
+
+func TestRawString(t *testing.T) {
+	assert.Equal(t, "`{\"a\":\"b\\\"c\"}`", rawString(`{"a":"b\"c"}`))
+	assert.Equal(t, `"{\"d\":\"see `+"`x`"+`\"}"`, rawString("{\"d\":\"see `x`\"}"))
+	assert.Equal(t, `"a\rb"`, rawString("a\rb"))
 }

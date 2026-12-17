@@ -288,8 +288,29 @@ mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 
 | `schema/` | Proto message to JSON Schema |
 | `generator/`, `cmd/protoc-gen-mcp/` | The generator and the plugin |
 | `runtime/` | What generated code calls |
-| `tests/` | The bookservice fixture, generated with every variant, and its tests (not released) |
+| `tests/` | The fixtures, generated with every variant, and their tests (not released) |
 
 `tests/testdata/mcpkit_lists.json` holds the `*/list` results of mcpkit's generator for the
 fixture. `TestListsMatchMCPKit` checks the port against them. Run `make test-mcp-integration`
 at the repo root to regenerate the fixture and test it.
+
+## Tests over generated code
+
+`mcp/tests` runs three checks on the generator and the runtime (#47). `make test` and CI run all
+three, and none of them needs buf.
+
+- **Goldens.** `make buf` in `mcp/tests` saves the request buf sends to protoc-gen-mcp in
+  `testdata/requests`. One request covers the fixtures. The other covers googleapis' service
+  files, at the commit `buf.lock` pins. `TestGeneratedGoldens` replays both into a fresh
+  protoc-gen-mcp. The fixtures' output has to match `gen/go`, and googleapis' has to match
+  `testdata/golden`. After a template change, run `go test -run TestGeneratedGoldens -update`
+  and review the diff.
+- **Fuzzing.** `FuzzToolArguments` sends arbitrary bytes to each tool of the `edgecases.v1`
+  fixture. Each call has to reach the implementation or return an error result, without a panic.
+  `go test` runs the seeds. Run `make fuzz-mcp FUZZTIME=5m` at the repo root to fuzz, and commit
+  any crasher it saves under `testdata/fuzz`.
+- **Round trips.** `TestToolArgumentsRoundTrip` fills each edgecases request with random values,
+  sends it as the runtime's protojson, and checks that the implementation gets an equal message.
+
+`edgecases.v1` holds every scalar, map key kind and well-known type, five levels of nesting,
+google.api.expr's recursive `Expr`, and comments with quotes and backticks.
