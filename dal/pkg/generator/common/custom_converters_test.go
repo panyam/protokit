@@ -312,3 +312,32 @@ func createFieldWithCustomConverter(toFunc, fromFunc *dalv1.ConverterFunc) *prot
 		Desc: &mockFieldDescriptor{options: opts},
 	}
 }
+
+func TestGetColumnName(t *testing.T) {
+	withColumn := func(col *dalv1.ColumnOptions) *descriptorpb.FieldOptions {
+		opts := &descriptorpb.FieldOptions{}
+		proto.SetExtension(opts, dalv1.E_Column, col)
+		return opts
+	}
+	tests := []struct {
+		goName string
+		opts   *descriptorpb.FieldOptions
+		want   string
+	}{
+		// The default follows GORM's naming of the Go field.
+		{"Md5Sum", nil, "md5_sum"},
+		{"BlobID", nil, "blob_id"},
+		{"Line2Name", nil, "line2_name"},
+		{"Oauth2Token", nil, "oauth2_token"},
+		{"UserId", nil, "user_id"},
+		// Annotations win over the default.
+		{"Md5Sum", withColumn(&dalv1.ColumnOptions{Name: "digest"}), "digest"},
+		{"Md5Sum", withColumn(&dalv1.ColumnOptions{GormTags: []string{"primaryKey", "column:hash"}}), "hash"},
+	}
+	for _, tt := range tests {
+		field := &protogen.Field{GoName: tt.goName, Desc: &mockFieldDescriptor{options: tt.opts}}
+		if got := GetColumnName(field); got != tt.want {
+			t.Errorf("GetColumnName(%s) = %q, want %q", tt.goName, got, tt.want)
+		}
+	}
+}

@@ -25,9 +25,9 @@ import (
 // Its rule differs from [ToSnakeCase] after a digit. A capital that follows a digit and comes
 // before a lowercase letter starts a new word, so "GetV2Books" becomes "get_v2_books" and a
 // GoName such as "Line2Name" turns back into its proto field name "line2_name". ToSnakeCase
-// gives "get_v2books" and "line2name". The two stay separate because changing either one
-// renames existing output: dal's tables and columns use ToSnakeCase, and mcp's tool and prompt
-// names use SnakeCaser.
+// gives "get_v2books" and "line2name". With no words, SnakeCaser matches GORM's column naming,
+// so dal's column names and mcp's tool and prompt names use it. dal's default SQL table names
+// still use ToSnakeCase, since changing it would rename tables.
 //
 // The zero value has no known words.
 type SnakeCaser struct {

@@ -48,9 +48,12 @@ func GetColumnOptions(field *protogen.Field) *dalv1.ColumnOptions {
 }
 
 // GetColumnName extracts the database column name for a field.
-// Checks (in order): column.name annotation, "column:" gorm tag, or snake_case of proto field name.
+// Checks (in order): column.name annotation, "column:" gorm tag, or the default.
 //
-// This is a common utility used across all generators for consistent column name resolution.
+// The default is names.SnakeCaser{} on the field's Go name. GORM builds a column name from the
+// Go field name the same way, so generated queries hit the columns AutoMigrate creates: Md5Sum
+// gives md5_sum and BlobID gives blob_id. Running names.ToSnakeCase on the proto name gave
+// md5sum for a field named md5sum (#42).
 func GetColumnName(field *protogen.Field) string {
 	opts := GetColumnOptions(field)
 	if opts != nil {
@@ -67,8 +70,7 @@ func GetColumnName(field *protogen.Field) string {
 		}
 	}
 
-	// Default: use snake_case of proto field name
-	return names.ToSnakeCase(string(field.Desc.Name()))
+	return names.SnakeCaser{}.ToSnakeCase(field.GoName)
 }
 
 // CollectCustomConverterImports scans a message's fields for custom converter functions

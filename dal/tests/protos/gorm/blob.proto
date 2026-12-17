@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package gorm;
+
+import "protokit/dal/v1/annotations.proto";
+import "api/blob.proto";
+
+option go_package = "github.com/panyam/protokit/dal/tests/gen/dal;testdal";
+
+// BlobGorm has a primary key whose GORM column, md5_sum, differs from its proto name, md5sum.
+// GORM names the column from the Go field Md5Sum, so the DAL's queries must use md5_sum too.
+message BlobGorm {
+  option (protokit.dal.v1.gorm) = {
+    source: "api.Blob"
+    table: "blobs"
+  };
+
+  string md5sum = 1 [(protokit.dal.v1.column) = {
+    gorm_tags: ["primaryKey"]
+  }];
+
+  string name = 2;
+}
+
+// BlobRefGorm has a primary key whose Go field, BlobID, GORM names blob_id.
+message BlobRefGorm {
+  option (protokit.dal.v1.gorm) = {
+    source: "api.BlobRef"
+    table: "blob_refs"
+  };
+
+  string blobID = 1 [(protokit.dal.v1.column) = {
+    gorm_tags: ["primaryKey"]
+  }];
+
+  string note = 2;
+}

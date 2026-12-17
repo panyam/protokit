@@ -16,6 +16,7 @@ package generators
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/panyam/protokit/names"
@@ -23,6 +24,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/panyam/protokit/dal/pkg/builders"
+	"github.com/panyam/protokit/dal/pkg/generator/common"
 	dalv1 "github.com/panyam/protokit/dal/protos/gen/protokit/dal/v1"
 	"github.com/panyam/protokit/filter"
 )
@@ -121,7 +123,7 @@ func (g *DALGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 // generateConvertersForDatastore generates converter code for a specific datastore
 func (g *DALGenerator) generateConvertersForDatastore(file *protogen.File, messages []*protogen.Message, datastore string, config *builders.GenerationConfig) error {
 	// Determine output filename
-	outputFilename := fmt.Sprintf("%s/%s_%s.go", config.DALExportPath, file.GeneratedFilenamePrefix, datastore)
+	outputFilename := path.Join(config.DALExportPath, fmt.Sprintf("%s_%s.go", file.GeneratedFilenamePrefix, datastore))
 
 	// Create output file
 	genFile := g.plugin.NewGeneratedFile(outputFilename, file.GoImportPath)
@@ -362,20 +364,11 @@ func (g *DALGenerator) getTableName(message *protogen.Message) string {
 	return names.ToSnakeCase(string(message.Desc.Name()))
 }
 
-// getColumnName gets the column name from annotation or defaults to snake_case field name
+// getColumnName gets a field's column name the way the gorm generator does, so a table
+// AutoMigrate made from the gorm structs has the columns these converters list. See
+// common.GetColumnName.
 func (g *DALGenerator) getColumnName(field *protogen.Field) string {
-	opts := field.Desc.Options()
-	if opts != nil {
-		if v := proto.GetExtension(opts, dalv1.E_Column); v != nil {
-			if colOpts, ok := v.(*dalv1.ColumnOptions); ok && colOpts != nil {
-				if colOpts.Name != "" {
-					return colOpts.Name
-				}
-			}
-		}
-	}
-	// Default to snake_case of field name
-	return names.ToSnakeCase(field.GoName)
+	return common.GetColumnName(field)
 }
 
 // shouldSkipField checks if a field should be skipped from DAL generation
