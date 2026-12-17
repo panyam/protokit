@@ -15,6 +15,7 @@ make buf      # regenerate the annotation protos' Go code
 make test-dal-integration   # rebuild dal plugins, regenerate dal/tests fixtures, run them
 make test-lean-integration  # rebuild protoc-gen-lean, regenerate lean/tests fixtures, run the round trips
 make test-mcp-integration   # rebuild protoc-gen-mcp, regenerate mcp/tests, run the parity tests
+make fuzz-mcp FUZZTIME=5m   # fuzz mcp tool argument decoding. go test runs only the seeds
 ```
 
 - CI is local-ci (panyam/ci-actions): every CI command lives in `scripts/ci.sh`. `make ci` runs all groups, `make ci-go` / `make ci-ts` one each. Workflows only set up tools and call `make ci-<group>`. Run `make hooks` once per clone to install the pre-push hook.
