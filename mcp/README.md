@@ -71,7 +71,7 @@ Options:
   out. `variants=inprocess` names no forwarder, so on its own it turns the default off, and the
   output then needs no grpc or connect import.
 - `snake_word`: a word to keep whole in tool and prompt names. Repeat it for more words. The
-  default is none. See [Names](#names).
+  default is none. A proto package can add words with `protokit.core.v1.file.snake_words`. See [Names](#names).
 - `package_suffix`: generate into a sub-package, such as `mcp`. The default is the package of
   the `.pb.go` file.
 
@@ -95,6 +95,18 @@ words come up often:
       - snake_word=IPv4
       - snake_word=IPv6
 ```
+
+The words can also live in the proto, so every build of it gives the same names. Any one file
+in a proto package can declare them for the whole package:
+
+```proto
+import "protokit/core/v1/options.proto";
+
+option (protokit.core.v1.file) = { snake_words: ["OAuth2", "IPv6"] };
+```
+
+Take its annotations from `buf.build/protokit/core`. The plugin adds these words to any
+`snake_word` options. A word that fails the same check fails generation.
 
 Adding a word later renames every tool whose method name contains it. A client that calls the
 old name then fails. To rename one method, set `name` on its `mcp_tool` or `mcp_prompt`.
@@ -196,7 +208,7 @@ mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 
 - Write each variant as its own option. The old comma-separated form never reached the plugin
   intact. `variants=inprocess` is no longer needed with `grpc` or `connect`, since in-process
   registration always comes out.
-- Tool and prompt names match mcpkit's while `snake_word` is unset.
+- Tool and prompt names match mcpkit's while no `snake_word` or `snake_words` is set.
 - Resource templates now get `mcp_resource.description`. mcpkit's generator dropped it.
 
 ## Layout
