@@ -8,13 +8,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
+{{ if .Connect }}
+	"connectrpc.com/connect"
+{{- end }}
 	"github.com/panyam/protokit/mcp/runtime"
 {{- if .GRPC }}
 	grpc "google.golang.org/grpc"
-{{- end }}
-{{- if .Connect }}
-	"connectrpc.com/connect"
 {{- end }}
 )
 

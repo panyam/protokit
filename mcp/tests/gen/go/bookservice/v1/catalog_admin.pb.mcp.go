@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/panyam/protokit/mcp/runtime"
 	grpc "google.golang.org/grpc"
-	"connectrpc.com/connect"
 )
 
 // Ensure imports are used.

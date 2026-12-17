@@ -28,12 +28,21 @@ func ErrorResult(text string) ToolResult {
 }
 
 // BindProto unmarshals tool arguments into msg with protojson. Empty or null arguments leave
-// msg at its zero value. Unknown fields are dropped.
+// msg at its zero value. Unknown fields are dropped. An enum name or number msg's enum doesn't
+// declare is an error, so a model's typo doesn't reach the handler as the default.
 func BindProto(args json.RawMessage, msg proto.Message) error {
 	if len(args) == 0 || string(args) == "null" {
 		return nil
 	}
-	return unmarshalOpts.Unmarshal(args, msg)
+	return bindJSON(args, msg)
+}
+
+// bindJSON unmarshals data into msg with protojson, then checks its enum values.
+func bindJSON(data []byte, msg proto.Message) error {
+	if err := unmarshalOpts.Unmarshal(data, msg); err != nil {
+		return err
+	}
+	return checkEnums(data, msg.ProtoReflect().Descriptor())
 }
 
 // ProtoTextResult returns msg as protojson in one text item. A marshal failure becomes an
@@ -132,8 +141,8 @@ func ProtoPromptResult(msg proto.Message) (PromptResult, error) {
 	return PromptResult{Messages: []PromptMessage{{Role: "assistant", Content: Content{Type: "text", Text: string(data)}}}}, nil
 }
 
-// BindPromptArgs unmarshals prompt arguments into msg with protojson. Unknown fields are
-// dropped.
+// BindPromptArgs unmarshals prompt arguments into msg as BindProto does: unknown fields are
+// dropped, and unknown enum values are an error.
 func BindPromptArgs(args map[string]any, msg proto.Message) error {
 	if len(args) == 0 {
 		return nil
@@ -142,7 +151,7 @@ func BindPromptArgs(args map[string]any, msg proto.Message) error {
 	if err != nil {
 		return fmt.Errorf("marshal prompt args: %w", err)
 	}
-	return unmarshalOpts.Unmarshal(data, msg)
+	return bindJSON(data, msg)
 }
 
 // BindParams sets msg's fields from URI template parameters. A key is a field path, dotted for
@@ -151,8 +160,8 @@ func BindParams(params map[string]string, msg proto.Message) error {
 	return fields.PopulateFromMap(msg, params)
 }
 
-// BindElicitResult unmarshals an accepted elicitation's content into a new T with protojson.
-// Empty content returns a zero T.
+// BindElicitResult unmarshals an accepted elicitation's content into a new T as BindProto
+// does. Empty content returns a zero T.
 func BindElicitResult[T any, PT interface {
 	*T
 	proto.Message
@@ -165,7 +174,7 @@ func BindElicitResult[T any, PT interface {
 	if err != nil {
 		return nil, fmt.Errorf("marshal elicit content: %w", err)
 	}
-	if err := unmarshalOpts.Unmarshal(data, msg); err != nil {
+	if err := bindJSON(data, msg); err != nil {
 		return nil, err
 	}
 	return msg, nil

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/panyam/protokit/mcp/internal/assert"
 	"github.com/panyam/protokit/mcp/internal/require"
 	"github.com/panyam/protokit/mcp/runtime"
 	edgev1 "github.com/panyam/protokit/mcp/tests/gen/go/edgecases/v1"
@@ -66,6 +67,7 @@ var edgeSeeds = []struct{ tool, args string }{
 	{"edge_scalars", `{"f_uint64":"-1"}`},
 	{"edge_scalars", `{"f_double":"NaN","f_float":"-Infinity","f_bytes":"not base64!"}`},
 	{"edge_scalars", `{"f_enum":"COLOR_NOPE","o_enum":7}`},
+	{"edge_collections", `{"r_enum":["COLOR_RED","COLOR_NOPE"],"m_enum":{"k":"color_red"}}`},
 	{"edge_scalars", `{"f_int32":3,"fInt32":4}`},
 	{"edge_well_known", `{"any":{"@type":"type.googleapis.com/nope.Nope"}}`},
 	{"edge_well_known", `{"any":{"@type":"type.googleapis.com/google.protobuf.Duration","value":"1s"}}`},
@@ -112,4 +114,34 @@ func FuzzToolArguments(f *testing.F) {
 			t.Fatalf("%s: IsError=%v, reached implementation=%v", tool.Name, res.IsError, impl.got != nil)
 		}
 	})
+}
+
+// TestEnumArguments checks each place an enum value can sit in a tool's arguments. A name or
+// number the enum doesn't declare is an error result, and the handler never runs (#55).
+func TestEnumArguments(t *testing.T) {
+	tools, impl := edgeTools(t)
+	for _, tt := range []struct{ tool, args, err string }{
+		{"edge_scalars", `{"f_enum":"COLOR_NOPE"}`, `invalid value "COLOR_NOPE" for enum field f_enum: want one of COLOR_UNSPECIFIED, COLOR_RED, COLOR_GREEN`},
+		{"edge_scalars", `{"f_enum":"color_red"}`, `invalid value "color_red" for enum field f_enum`},
+		{"edge_scalars", `{"o_enum":"COLOR_NOPE"}`, `enum field o_enum`},
+		{"edge_scalars", `{"f_enum":7}`, `invalid value 7 for enum field f_enum`},
+		{"edge_collections", `{"r_enum":["COLOR_RED","COLOR_NOPE"]}`, `enum field r_enum[1]`},
+		{"edge_collections", `{"m_enum":{"k":"COLOR_NOPE"}}`, `enum field m_enum[k]`},
+		{"edge_scalars", `{"fEnum":"COLOR_NOPE","nope":1}`, `enum field f_enum`},
+		{"edge_scalars", `{"f_enum":"COLOR_RED","nope":1}`, ""},
+		{"edge_scalars", `{"f_enum":1}`, ""},
+		{"edge_collections", `{"r_enum":["COLOR_RED",2],"m_enum":{"k":"COLOR_GREEN"}}`, ""},
+	} {
+		impl.got = nil
+		res, err := tools[tt.tool].Handler(context.Background(), json.RawMessage(tt.args))
+		require.NoError(t, err)
+		if tt.err == "" {
+			assert.False(t, res.IsError, tt.args, res.Content)
+			assert.NotNil(t, impl.got, tt.args)
+			continue
+		}
+		require.True(t, res.IsError, tt.args)
+		assert.Contains(t, res.Content[0].Text, tt.err, tt.args)
+		assert.Nil(t, impl.got, tt.args)
+	}
 }

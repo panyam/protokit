@@ -148,6 +148,10 @@ string `prefix`, `suffix` and `contains` have no JSON Schema form, and the schem
 out. The schema only tells the model the rules. The generated code doesn't run protovalidate, so
 an implementation that wants them enforced calls protovalidate itself.
 
+The runtime does check enum values. An enum field's schema lists its names. Say a model sends
+`"COLOR_NOPE"`, or a number no value declares. The tool returns an error result with the field's
+path and the valid names, and the handler never runs. Unknown fields are still ignored.
+
 `tests/testdata/schemas` holds a golden schema for each case, from `tests/protos/schemacases`.
 
 ## Structured output
@@ -303,8 +307,9 @@ three, and none of them needs buf.
   `testdata/requests`. One request covers the fixtures. The other covers googleapis' service
   files, at the commit `buf.lock` pins. `TestGeneratedGoldens` replays both into a fresh
   protoc-gen-mcp. The fixtures' output has to match `gen/go`, and googleapis' has to match
-  `testdata/golden`. After a template change, run `go test -run TestGeneratedGoldens -update`
-  and review the diff.
+  `gen/googleapis`. Both have to pass gofmt. googleapis is generated with `package_suffix=mcp`,
+  so its packages import genproto's types and `go vet` compiles them. After a template change,
+  run `go test -run TestGeneratedGoldens -update` and review the diff.
 - **Fuzzing.** `FuzzToolArguments` sends arbitrary bytes to each tool of the `edgecases.v1`
   fixture. Each call has to reach the implementation or return an error result, without a panic.
   `go test` runs the seeds. Run `make fuzz-mcp FUZZTIME=5m` at the repo root to fuzz, and commit

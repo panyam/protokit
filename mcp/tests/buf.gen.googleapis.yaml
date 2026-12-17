@@ -1,5 +1,6 @@
 # Captures protoc-gen-mcp's request for googleapis' service files, for the golden test. Run
-# `make buf`. It reads googleapis at the commit buf.lock pins.
+# `make buf`. It reads googleapis at the commit buf.lock pins. package_suffix puts each file in
+# a package of its own that imports genproto's types, so gen/googleapis compiles.
 version: v2
 plugins:
   - local: [go, run, ./internal/protoc-gen-request]
@@ -8,5 +9,6 @@ plugins:
     opt:
       - out=googleapis.json
       - paths=source_relative
+      - package_suffix=mcp
       - variants=grpc
       - variants=connect

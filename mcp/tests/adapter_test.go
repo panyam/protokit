@@ -28,7 +28,10 @@ func (r *recorder) AddTool(t runtime.Tool) error {
 	r.tools = append(r.tools, t)
 	return nil
 }
-func (r *recorder) AddResource(res runtime.Resource) error { r.resources = append(r.resources, res); return nil }
+func (r *recorder) AddResource(res runtime.Resource) error {
+	r.resources = append(r.resources, res)
+	return nil
+}
 func (r *recorder) AddResourceTemplate(t runtime.ResourceTemplate) error {
 	r.templates = append(r.templates, t)
 	return nil
