@@ -110,7 +110,7 @@ func Register{{ .Name }}MCP(srv runtime.Server, impl {{ .Name }}MCPServer) error
 					return runtime.RPCError(err)
 				}
 				{{ if .ResultSummary -}}
-				return runtime.ProtoSummaryStructuredResult(resp, "{{ .ResultSummary }}")
+				return runtime.ProtoSummaryStructuredResult(resp, {{ str .ResultSummary }})
 				{{- else if .Structured -}}
 				return runtime.ProtoStructuredResult(resp)
 				{{- else -}}
@@ -148,7 +148,7 @@ func Forward{{ .Name }}ToGRPC(srv runtime.Server, client {{ .Name }}GRPCClient) 
 					return runtime.RPCError(err)
 				}
 				{{ if .ResultSummary -}}
-				return runtime.ProtoSummaryStructuredResult(resp, "{{ .ResultSummary }}")
+				return runtime.ProtoSummaryStructuredResult(resp, {{ str .ResultSummary }})
 				{{- else if .Structured -}}
 				return runtime.ProtoStructuredResult(resp)
 				{{- else -}}
@@ -186,7 +186,7 @@ func Forward{{ .Name }}ToConnect(srv runtime.Server, client Connect{{ .Name }}Cl
 					return runtime.RPCError(err)
 				}
 				{{ if .ResultSummary -}}
-				return runtime.ProtoSummaryStructuredResult(resp.Msg, "{{ .ResultSummary }}")
+				return runtime.ProtoSummaryStructuredResult(resp.Msg, {{ str .ResultSummary }})
 				{{- else if .Structured -}}
 				return runtime.ProtoStructuredResult(resp.Msg)
 				{{- else -}}
@@ -201,11 +201,11 @@ func Forward{{ .Name }}ToConnect(srv runtime.Server, client Connect{{ .Name }}Cl
 
 {{- define "toolDef" -}}
 runtime.Tool{
-			Name:        "{{ .ToolName }}",
-			Description: "{{ .Description }}",
-			InputSchema: json.RawMessage(`{{ .InputSchema }}`),
+			Name:        {{ str .ToolName }},
+			Description: {{ str .Description }},
+			InputSchema: json.RawMessage({{ raw .InputSchema }}),
 			{{- if .OutputSchema }}
-			OutputSchema: json.RawMessage(`{{ .OutputSchema }}`),
+			OutputSchema: json.RawMessage({{ raw .OutputSchema }}),
 			{{- end }}
 			{{- if .Timeout }}
 			Timeout:     {{ .Timeout }},
@@ -227,10 +227,10 @@ func Register{{ .Name }}MCPResources(srv runtime.Server, impl {{ .Name }}MCPReso
 {{- range .Resources }}
 	{{- if .IsTemplate }}
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
-			URITemplate: "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			Description: "{{ .Description }}",
-			MimeType:    "{{ .MimeType }}",
+			URITemplate: {{ str .URI }},
+			Name:        {{ str .Name }},
+			Description: {{ str .Description }},
+			MimeType:    {{ str .MimeType }},
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				if err := runtime.BindParams(params, &in); err != nil {
@@ -240,27 +240,27 @@ func Register{{ .Name }}MCPResources(srv runtime.Server, impl {{ .Name }}MCPReso
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource template %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource template %q: %w", {{ str .URI }}, err)
 		}
 	{{- else }}
 		if err := srv.AddResource(runtime.Resource{
-			URI:         "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			MimeType:    "{{ .MimeType }}",
-			Description: "{{ .Description }}",
+			URI:         {{ str .URI }},
+			Name:        {{ str .Name }},
+			MimeType:    {{ str .MimeType }},
+			Description: {{ str .Description }},
 			Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				resp, err := impl.{{ .MethodName }}(ctx, &in)
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource %q: %w", {{ str .URI }}, err)
 		}
 	{{- end }}
 {{- end }}
@@ -283,10 +283,10 @@ func Forward{{ .Name }}ResourcesToGRPC(srv runtime.Server, client {{ .Name }}Res
 {{- range .Resources }}
 	{{- if .IsTemplate }}
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
-			URITemplate: "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			Description: "{{ .Description }}",
-			MimeType:    "{{ .MimeType }}",
+			URITemplate: {{ str .URI }},
+			Name:        {{ str .Name }},
+			Description: {{ str .Description }},
+			MimeType:    {{ str .MimeType }},
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				if err := runtime.BindParams(params, &in); err != nil {
@@ -296,27 +296,27 @@ func Forward{{ .Name }}ResourcesToGRPC(srv runtime.Server, client {{ .Name }}Res
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource template %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource template %q: %w", {{ str .URI }}, err)
 		}
 	{{- else }}
 		if err := srv.AddResource(runtime.Resource{
-			URI:         "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			MimeType:    "{{ .MimeType }}",
-			Description: "{{ .Description }}",
+			URI:         {{ str .URI }},
+			Name:        {{ str .Name }},
+			MimeType:    {{ str .MimeType }},
+			Description: {{ str .Description }},
 			Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				resp, err := client.{{ .MethodName }}(ctx, &in)
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource %q: %w", {{ str .URI }}, err)
 		}
 	{{- end }}
 {{- end }}
@@ -339,10 +339,10 @@ func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .
 {{- range .Resources }}
 	{{- if .IsTemplate }}
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
-			URITemplate: "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			Description: "{{ .Description }}",
-			MimeType:    "{{ .MimeType }}",
+			URITemplate: {{ str .URI }},
+			Name:        {{ str .Name }},
+			Description: {{ str .Description }},
+			MimeType:    {{ str .MimeType }},
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				if err := runtime.BindParams(params, &in); err != nil {
@@ -352,27 +352,27 @@ func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp.Msg, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp.Msg, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource template %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource template %q: %w", {{ str .URI }}, err)
 		}
 	{{- else }}
 		if err := srv.AddResource(runtime.Resource{
-			URI:         "{{ .URI }}",
-			Name:        "{{ .Name }}",
-			MimeType:    "{{ .MimeType }}",
-			Description: "{{ .Description }}",
+			URI:         {{ str .URI }},
+			Name:        {{ str .Name }},
+			MimeType:    {{ str .MimeType }},
+			Description: {{ str .Description }},
 			Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
 				resp, err := client.{{ .MethodName }}(ctx, connect.NewRequest(&in))
 				if err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp.Msg, uri, "{{ .MimeType }}")
+				return runtime.ProtoResourceResult(resp.Msg, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
-			return fmt.Errorf("resource %q: %w", "{{ .URI }}", err)
+			return fmt.Errorf("resource %q: %w", {{ str .URI }}, err)
 		}
 	{{- end }}
 {{- end }}
@@ -395,11 +395,11 @@ func Register{{ .Name }}MCPPrompts(srv runtime.Server, impl {{ .Name }}MCPPrompt
 	return runtime.AddPrompts(srv,
 {{- range .Prompts }}
 		runtime.Prompt{
-			Name:        "{{ .PromptName }}",
-			Description: "{{ .Description }}",
+			Name:        {{ str .PromptName }},
+			Description: {{ str .Description }},
 			Arguments: []runtime.PromptArgument{
 			{{- range .Arguments }}
-				{Name: "{{ .Name }}", Description: "{{ .Description }}", Required: {{ .Required }}},
+				{Name: {{ str .Name }}, Description: {{ str .Description }}, Required: {{ .Required }}},
 			{{- end }}
 			},
 			Handler: func(ctx context.Context, args map[string]any) (runtime.PromptResult, error) {
@@ -434,11 +434,11 @@ func Forward{{ .Name }}PromptsToGRPC(srv runtime.Server, client {{ .Name }}Promp
 	return runtime.AddPrompts(srv,
 {{- range .Prompts }}
 		runtime.Prompt{
-			Name:        "{{ .PromptName }}",
-			Description: "{{ .Description }}",
+			Name:        {{ str .PromptName }},
+			Description: {{ str .Description }},
 			Arguments: []runtime.PromptArgument{
 			{{- range .Arguments }}
-				{Name: "{{ .Name }}", Description: "{{ .Description }}", Required: {{ .Required }}},
+				{Name: {{ str .Name }}, Description: {{ str .Description }}, Required: {{ .Required }}},
 			{{- end }}
 			},
 			Handler: func(ctx context.Context, args map[string]any) (runtime.PromptResult, error) {
@@ -473,11 +473,11 @@ func Forward{{ .Name }}PromptsToConnect(srv runtime.Server, client Connect{{ .Na
 	return runtime.AddPrompts(srv,
 {{- range .Prompts }}
 		runtime.Prompt{
-			Name:        "{{ .PromptName }}",
-			Description: "{{ .Description }}",
+			Name:        {{ str .PromptName }},
+			Description: {{ str .Description }},
 			Arguments: []runtime.PromptArgument{
 			{{- range .Arguments }}
-				{Name: "{{ .Name }}", Description: "{{ .Description }}", Required: {{ .Required }}},
+				{Name: {{ str .Name }}, Description: {{ str .Description }}, Required: {{ .Required }}},
 			{{- end }}
 			},
 			Handler: func(ctx context.Context, args map[string]any) (runtime.PromptResult, error) {
@@ -511,12 +511,12 @@ type {{ .Name }}MCPCompleter interface {
 // Register{{ .Name }}MCPCompletions registers auto-completion handlers from {{ .Name }}.
 // It fails with runtime.ErrUnsupported when srv's library has no completion support.
 func Register{{ .Name }}MCPCompletions(srv runtime.Server, completer {{ .Name }}MCPCompleter) error {
-	return runtime.AddCompletions(srv, "{{ .Name }}",
+	return runtime.AddCompletions(srv, {{ str .Name }},
 {{- range .Completions }}
-		runtime.Completion{RefType: "{{ .RefType }}", RefName: "{{ .RefName }}", Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
+		runtime.Completion{RefType: {{ str .RefType }}, RefName: {{ str .RefName }}, Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
 		switch arg.Name {
 		{{- range .Fields }}
-		case "{{ .Name }}":
+		case {{ str .Name }}:
 			return completer.{{ .GoMethod }}(ctx, ref, arg)
 		{{- end }}
 		default:
@@ -538,7 +538,7 @@ func Register{{ .Name }}MCPCompletions(srv runtime.Server, completer {{ .Name }}
 func {{ .GoHelper }}(ctx context.Context, message string) (*{{ .SchemaType }}, string, error) {
 	result, err := runtime.Elicit(ctx, runtime.ElicitRequest{
 		Message:         message,
-		RequestedSchema: json.RawMessage(`{{ .SchemaJSON }}`),
+		RequestedSchema: json.RawMessage({{ raw .SchemaJSON }}),
 	})
 	if err != nil {
 		return nil, "", err
@@ -565,13 +565,13 @@ func {{ .GoHelper }}(ctx context.Context, messages []runtime.SamplingMessage) (r
 	return runtime.Sample(ctx, runtime.SamplingRequest{
 		Messages:       messages,
 		{{- if .SystemPrompt }}
-		SystemPrompt:   "{{ .SystemPrompt }}",
+		SystemPrompt:   {{ str .SystemPrompt }},
 		{{- end }}
 		{{- if .MaxTokens }}
 		MaxTokens:      {{ .MaxTokens }},
 		{{- end }}
 		{{- if .IncludeContext }}
-		IncludeContext:  "{{ .IncludeContext }}",
+		IncludeContext:  {{ str .IncludeContext }},
 		{{- end }}
 		{{- if or .IntelligencePriority .SpeedPriority .CostPriority }}
 		ModelPreferences: &runtime.ModelPreferences{

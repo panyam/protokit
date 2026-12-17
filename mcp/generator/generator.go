@@ -487,7 +487,7 @@ func collectElicit(method *protogen.Method, opts *mcpv1.MCPElicitOptions, file *
 
 	return elicitData{
 		ToolMethodName: method.GoName,
-		Message:        escapeString(opts.Message),
+		Message:        opts.Message,
 		SchemaType:     gf.QualifiedGoIdent(schemaMsg.GoIdent),
 		SchemaJSON:     string(schemaJSON),
 		GoHelper:       helperName,
@@ -499,7 +499,7 @@ func collectSampling(method *protogen.Method, opts *mcpv1.MCPSamplingOptions) sa
 	return samplingData{
 		ToolMethodName:       method.GoName,
 		GoHelper:             "SampleFor" + method.GoName,
-		SystemPrompt:         escapeString(opts.SystemPrompt),
+		SystemPrompt:         opts.SystemPrompt,
 		MaxTokens:            opts.MaxTokens,
 		IncludeContext:       opts.IncludeContext,
 		IntelligencePriority: opts.IntelligencePriority,
@@ -604,12 +604,4 @@ func completeMethodName(field string) string {
 		}
 	}
 	return b.String()
-}
-
-// escapeString escapes a string for use in a Go string literal.
-func escapeString(s string) string {
-	return strings.ReplaceAll(
-		strings.ReplaceAll(s, `\`, `\\`),
-		`"`, `\"`,
-	)
 }
