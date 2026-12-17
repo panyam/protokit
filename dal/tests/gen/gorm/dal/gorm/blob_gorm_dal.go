@@ -99,7 +99,7 @@ func (d *BlobGORMDAL) Save(ctx context.Context, db *gormlib.DB, obj *gorm.BlobGO
 // Returns (nil, nil) if the record is not found (not an error).
 func (d *BlobGORMDAL) Get(ctx context.Context, db *gormlib.DB, md5Sum string) (*gorm.BlobGORM, error) {
 	var out gorm.BlobGORM
-	err := d.db(db).First(&out, "md5sum = ?", md5Sum).Error
+	err := d.db(db).First(&out, "md5_sum = ?", md5Sum).Error
 	if err != nil {
 		if errors.Is(err, gormlib.ErrRecordNotFound) {
 			return nil, nil
@@ -111,7 +111,7 @@ func (d *BlobGORMDAL) Get(ctx context.Context, db *gormlib.DB, md5Sum string) (*
 
 // Delete removes a gorm.BlobGORM record by primary key.
 func (d *BlobGORMDAL) Delete(ctx context.Context, db *gormlib.DB, md5Sum string) error {
-	return d.db(db).Where("md5sum = ?", md5Sum).Delete(&gorm.BlobGORM{}).Error
+	return d.db(db).Where("md5_sum = ?", md5Sum).Delete(&gorm.BlobGORM{}).Error
 }
 
 // List retrieves multiple gorm.BlobGORM records using the provided query.
@@ -130,7 +130,7 @@ func (d *BlobGORMDAL) BatchGet(ctx context.Context, db *gormlib.DB, md5Sums []st
 	}
 
 	var out []*gorm.BlobGORM
-	err := d.db(db).Where("md5sum IN ?", md5Sums).Find(&out).Error
+	err := d.db(db).Where("md5_sum IN ?", md5Sums).Find(&out).Error
 	return out, err
 }
 
@@ -200,7 +200,7 @@ func (d *BlobRefGORMDAL) Save(ctx context.Context, db *gormlib.DB, obj *gorm.Blo
 
 	// Check if record exists by trying to fetch it
 	var existing gorm.BlobRefGORM
-	err := d.db(db).First(&existing, "blob_i_d = ?", obj.BlobID).Error
+	err := d.db(db).First(&existing, "blob_id = ?", obj.BlobID).Error
 
 	if err != nil {
 		if errors.Is(err, gormlib.ErrRecordNotFound) {
