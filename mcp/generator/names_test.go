@@ -78,30 +78,6 @@ func TestValidateAutoName(t *testing.T) {
 	}
 }
 
-func TestMethodToSnakeCase(t *testing.T) {
-	tests := []struct {
-		input string
-		want  string
-	}{
-		{"GetUser", "get_user"},
-		{"ListDecks", "list_decks"},
-		{"CreateDeckV2", "create_deck_v2"},
-		{"HTMLParser", "html_parser"},
-		{"getUser", "get_user"},
-		{"Get", "get"},
-		{"ID", "id"},
-		{"GetUserByID", "get_user_by_id"},
-		{"a", "a"},
-		{"ABC", "abc"},
-		{"OAuth2Token", "o_auth2_token"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.input, func(t *testing.T) {
-			assert.Equal(t, tt.want, MethodToSnakeCase(tt.input))
-		})
-	}
-}
-
 func TestDeriveToolName(t *testing.T) {
 	t.Run("short name", func(t *testing.T) {
 		got := DeriveToolName("users.v1.UserService.GetUser")

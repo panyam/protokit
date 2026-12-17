@@ -27,6 +27,7 @@ import (
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
+	"github.com/panyam/protokit/names"
 )
 
 // Config holds generation options.
@@ -221,7 +222,7 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 	}
 
 	for _, svc := range file.Services {
-		sd, err := collectServiceData(svc, file, gf)
+		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{})
 		if err != nil {
 			return fileData{}, err
 		}
@@ -233,7 +234,7 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 	return data, nil
 }
 
-func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile) (serviceData, error) {
+func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
 	sd := serviceData{
 		Name: svc.GoName,
 	}
@@ -306,7 +307,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 		}
 
 		if promptOpts != nil {
-			pd := collectPrompt(method, promptOpts, sd.Namespace, reqType, respType)
+			pd := collectPrompt(method, promptOpts, sd.Namespace, reqType, respType, caser)
 			sd.Prompts = append(sd.Prompts, pd)
 			// Collect completions for prompt arguments.
 			if len(promptOpts.CompletableFields) > 0 {
@@ -322,7 +323,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			continue
 		}
 
-		toolName, err := resolveToolName(sd.Namespace, method, toolOpts)
+		toolName, err := resolveToolName(sd.Namespace, method, toolOpts, caser)
 		if err != nil {
 			return sd, fmt.Errorf("method %s: %w", method.GoName, err)
 		}
@@ -451,8 +452,8 @@ func collectSampling(method *protogen.Method, opts *mcpv1.MCPSamplingOptions) sa
 	}
 }
 
-func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namespace, reqType, respType string) promptData {
-	name := MethodToSnakeCase(method.GoName)
+func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namespace, reqType, respType string, caser names.SnakeCaser) promptData {
+	name := caser.ToSnakeCase(method.GoName)
 	if opts.Name != "" {
 		name = opts.Name
 	}
@@ -516,7 +517,7 @@ func collectResource(method *protogen.Method, opts *mcpv1.MCPResourceOptions, re
 	}, nil
 }
 
-func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPToolOptions) (string, error) {
+func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPToolOptions, caser names.SnakeCaser) (string, error) {
 	var name string
 	if opts != nil && opts.Name != "" {
 		if err := ValidateToolName(opts.Name); err != nil {
@@ -524,7 +525,7 @@ func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPT
 		}
 		name = opts.Name
 	} else {
-		name = MethodToSnakeCase(method.GoName)
+		name = caser.ToSnakeCase(method.GoName)
 	}
 	return PrefixWithNamespace(namespace, name), nil
 }

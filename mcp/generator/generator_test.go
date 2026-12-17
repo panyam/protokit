@@ -11,6 +11,7 @@ import (
 
 	"github.com/panyam/protokit/mcp/annotations"
 	ptestutil "github.com/panyam/protokit/mcp/internal/testutil"
+	"github.com/panyam/protokit/names"
 )
 
 // buildExtensionBytes encodes annotation fields as raw proto bytes suitable
@@ -90,7 +91,7 @@ func collectTools(t *testing.T, svc ptestutil.Service) []toolData {
 	plugin := makePlugin(t, svc)
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 	return sd.Tools
 }
@@ -205,7 +206,7 @@ func TestAnnotationNamespace(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Tools, 1)
@@ -231,7 +232,7 @@ func TestAnnotationNamespaceWithToolName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Tools, 1)
@@ -255,7 +256,7 @@ func TestAnnotationInvalidToolName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "invalid mcp_tool.name")
 }
@@ -277,7 +278,7 @@ func TestAnnotationInvalidTimeout(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "invalid timeout")
 }
@@ -299,7 +300,7 @@ func collectResources(t *testing.T, svc ptestutil.Service) []resourceData {
 	plugin := makePlugin(t, svc)
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 	return sd.Resources
 }
@@ -393,7 +394,7 @@ func TestResourceNoURITemplate(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BadService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "uri_template is required")
 }
@@ -423,7 +424,7 @@ func TestResourceMutualExclusion(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BadService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cannot have multiple MCP annotations")
 }
@@ -454,7 +455,7 @@ func TestMixedToolAndResource(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "MixedService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	assert.Len(t, sd.Tools, 1, "should have 1 tool")
@@ -508,7 +509,7 @@ func TestPromptRegistration(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
@@ -542,7 +543,7 @@ func TestPromptDefaultName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
@@ -567,7 +568,7 @@ func TestPromptWithNamespace(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
@@ -633,7 +634,7 @@ func TestCompletionFromPrompt(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BookService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Completions, 1)
@@ -665,7 +666,7 @@ func TestCompletionFromResource(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BookService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Completions, 1)
@@ -718,7 +719,7 @@ func TestNoCompletions(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "SimpleService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	assert.Empty(t, sd.Completions)

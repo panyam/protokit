@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"unicode"
 )
 
 var (
@@ -61,30 +60,6 @@ func DeriveToolName(fullName string) string {
 		return mangleLongName(name)
 	}
 	return name
-}
-
-// MethodToSnakeCase converts a PascalCase method name to snake_case.
-// "GetUserProfile" → "get_user_profile"
-func MethodToSnakeCase(name string) string {
-	var result strings.Builder
-	for i, r := range name {
-		if unicode.IsUpper(r) {
-			if i > 0 {
-				prev := rune(name[i-1])
-				// Insert underscore before uppercase if previous char is lowercase,
-				// or if next char is lowercase (for runs like "HTMLParser" → "html_parser").
-				if unicode.IsLower(prev) {
-					result.WriteByte('_')
-				} else if i+1 < len(name) && unicode.IsLower(rune(name[i+1])) {
-					result.WriteByte('_')
-				}
-			}
-			result.WriteRune(unicode.ToLower(r))
-		} else {
-			result.WriteRune(r)
-		}
-	}
-	return result.String()
 }
 
 // PrefixWithNamespace prepends a namespace to a tool name.
