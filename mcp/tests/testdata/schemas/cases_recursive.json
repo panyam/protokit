@@ -1,0 +1,41 @@
+{
+  "$defs": {
+    "schemacases.v1.Node": {
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/schemacases.v1.Node"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subtree": {
+          "$ref": "#"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "properties": {
+    "root": {
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/schemacases.v1.Node"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subtree": {
+          "$ref": "#"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "type": "object"
+}

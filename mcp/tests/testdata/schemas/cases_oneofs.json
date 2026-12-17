@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "isbn": {
+      "description": "One of key: set at most one of isbn and title.",
+      "type": "string"
+    },
+    "json": {
+      "description": "One of format: set exactly one of json and text.",
+      "type": "boolean"
+    },
+    "text": {
+      "description": "One of format: set exactly one of text and json.",
+      "type": "boolean"
+    },
+    "title": {
+      "description": "One of key: set at most one of title and isbn.",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
