@@ -120,6 +120,8 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 		return
 	}
 	if len(data.Services) == 0 {
+		// protogen fails the whole run on a created file with nothing in it.
+		gf.Skip()
 		return
 	}
 
