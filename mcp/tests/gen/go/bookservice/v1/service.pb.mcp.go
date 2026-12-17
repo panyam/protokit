@@ -42,8 +42,8 @@ func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer) error
 		runtime.Tool{
 			Name:         "books_search",
 			Description:  "Search the book catalog",
-			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
-			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -59,7 +59,7 @@ func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer) error
 		runtime.Tool{
 			Name:        "books_review",
 			Description: "Generate an AI review of a book, with user approval",
-			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"required":["book_id"],"type":"object"}`),
+			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReviewBookRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -87,8 +87,8 @@ func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient) 
 		runtime.Tool{
 			Name:         "books_search",
 			Description:  "Search the book catalog",
-			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
-			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -104,7 +104,7 @@ func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient) 
 		runtime.Tool{
 			Name:        "books_review",
 			Description: "Generate an AI review of a book, with user approval",
-			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"required":["book_id"],"type":"object"}`),
+			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReviewBookRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -132,8 +132,8 @@ func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceCl
 		runtime.Tool{
 			Name:         "books_search",
 			Description:  "Search the book catalog",
-			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
-			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -149,7 +149,7 @@ func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceCl
 		runtime.Tool{
 			Name:        "books_review",
 			Description: "Generate an AI review of a book, with user approval",
-			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"required":["book_id"],"type":"object"}`),
+			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReviewBookRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -502,7 +502,7 @@ func RegisterBookServiceMCPCompletions(srv runtime.Server, completer BookService
 func ElicitReviewApproval(ctx context.Context, message string) (*ReviewApproval, string, error) {
 	result, err := runtime.Elicit(ctx, runtime.ElicitRequest{
 		Message:         message,
-		RequestedSchema: json.RawMessage(`{"properties":{"approved":{"type":"boolean"},"notes":{"type":"string"}},"required":["approved"],"type":"object"}`),
+		RequestedSchema: json.RawMessage(`{"properties":{"approved":{"type":"boolean"},"notes":{"type":"string"}},"type":"object"}`),
 	})
 	if err != nil {
 		return nil, "", err
