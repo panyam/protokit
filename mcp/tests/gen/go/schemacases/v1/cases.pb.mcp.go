@@ -562,3 +562,98 @@ func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient
 		},
 	)
 }
+
+// --- StrictCases ---
+
+// StrictCasesMCPServer is the interface that in-process implementations must satisfy.
+// Its methods match the gRPC server interface, so a gRPC implementation satisfies it.
+// runtime.Elicit, runtime.Sample and runtime.ReportProgress reach the MCP session
+// through ctx.
+type StrictCasesMCPServer interface {
+	Ingest(ctx context.Context, req *IngestRequest) (*Empty, error)
+}
+
+// RegisterStrictCasesMCP registers MCP tools from StrictCases with an in-process implementation.
+func RegisterStrictCasesMCP(srv runtime.Server, impl StrictCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Ingest(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// StrictCasesGRPCClient is the gRPC client interface for forwarding.
+type StrictCasesGRPCClient interface {
+	Ingest(ctx context.Context, req *IngestRequest, opts ...grpc.CallOption) (*Empty, error)
+}
+
+// ForwardStrictCasesToGRPC registers MCP tools that forward to a gRPC StrictCases client.
+func ForwardStrictCasesToGRPC(srv runtime.Server, client StrictCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Ingest(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// ConnectStrictCasesClient is the ConnectRPC client interface for forwarding.
+type ConnectStrictCasesClient interface {
+	Ingest(ctx context.Context, req *connect.Request[IngestRequest]) (*connect.Response[Empty], error)
+}
+
+// ForwardStrictCasesToConnect registers MCP tools that forward to a ConnectRPC StrictCases client.
+func ForwardStrictCasesToConnect(srv runtime.Server, client ConnectStrictCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Ingest(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+	)
+}
