@@ -78,27 +78,6 @@ func TestValidateAutoName(t *testing.T) {
 	}
 }
 
-func TestDeriveToolName(t *testing.T) {
-	t.Run("short name", func(t *testing.T) {
-		got := DeriveToolName("users.v1.UserService.GetUser")
-		assert.Equal(t, "users_v1_UserService_GetUser", got)
-	})
-
-	t.Run("long name gets mangled", func(t *testing.T) {
-		long := "very.long.package.name.with.many.segments.ServiceName.MethodNameThatIsAlsoVeryLong"
-		got := DeriveToolName(long)
-		assert.LessOrEqual(t, len(got), maxToolNameLen)
-		// Mangled name preserves the tail (most specific part).
-		assert.Contains(t, got, "MethodNameThatIsAlsoVeryLong")
-	})
-
-	t.Run("exact max length not mangled", func(t *testing.T) {
-		name := strings.Repeat("a.", 31) + "bb" // 31*2 + 2 = 64 after dot→underscore
-		got := DeriveToolName(name)
-		assert.LessOrEqual(t, len(got), maxToolNameLen)
-	})
-}
-
 func TestPrefixWithNamespace(t *testing.T) {
 	assert.Equal(t, "users_get", PrefixWithNamespace("users", "get"))
 	assert.Equal(t, "get", PrefixWithNamespace("", "get"))

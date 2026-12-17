@@ -1,8 +1,6 @@
 package generator
 
 import (
-	"crypto/sha1"
-	"encoding/base32"
 	"fmt"
 	"regexp"
 	"strings"
@@ -52,16 +50,6 @@ func validateName(name string, strict bool) error {
 	return nil
 }
 
-// DeriveToolName generates a tool name from a proto method's fully qualified name.
-// If the name exceeds maxToolNameLen, it is mangled with a hash prefix.
-func DeriveToolName(fullName string) string {
-	name := strings.ReplaceAll(fullName, ".", "_")
-	if len(name) > maxToolNameLen {
-		return mangleLongName(name)
-	}
-	return name
-}
-
 // PrefixWithNamespace prepends a namespace to a tool name.
 // Returns the name unchanged if namespace is empty.
 func PrefixWithNamespace(namespace, name string) string {
@@ -69,22 +57,6 @@ func PrefixWithNamespace(namespace, name string) string {
 		return name
 	}
 	return namespace + "_" + name
-}
-
-// mangleLongName shortens a name that exceeds maxToolNameLen by replacing the
-// head with a hash prefix, preserving the most specific (tail) portion.
-func mangleLongName(name string) string {
-	hash := sha1.Sum([]byte(name))
-	prefix := base32.StdEncoding.EncodeToString(hash[:])[:6]
-	prefix = strings.ToLower(prefix)
-
-	available := maxToolNameLen - len(prefix) - 1 // -1 for underscore separator
-	if available <= 0 {
-		return prefix
-	}
-
-	tail := name[len(name)-available:]
-	return prefix + "_" + tail
 }
 
 // CleanComment strips leading/trailing whitespace and comment markers from proto comments.
