@@ -5,7 +5,8 @@
 #
 #   scripts/ci.sh go     buf build, go vet and go test in every Go module, then lean's checks:
 #                        rt has no requirements and imports only the standard library, and
-#                        generated lean code links no protobuf and builds for wasm
+#                        generated lean code links no protobuf and builds for wasm. mcp/runtime
+#                        imports only the standard library, protobuf and protokit's root packages
 #   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build
 #
 # The workflows check compares the Go, Node and pnpm versions the workflows set up with the
@@ -55,6 +56,9 @@ run_group() {
       # imports only the standard library. Anything else it imported would ship in every binary.
       step rt-no-requirements bash -c '! grep -q "^require" rt/go.mod'
       step rt-stdlib-only bash -c 'cd rt && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" . | grep -vx github.com/panyam/protokit/rt)"'
+      # Generated MCP code links mcp/runtime, so it imports only the standard library, protobuf and
+      # protokit's root packages. Any MCP library comes in through an adapter, never through here.
+      step mcp-runtime-deps bash -c 'cd mcp && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(fields|mcp/runtime)$)")"'
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
       step lean-no-protobuf bash -c 'cd lean/tests && ! go list -deps ./gen/go/fixtures/v1/lean | grep google.golang.org/protobuf'
       step lean-wasm bash -c 'cd lean/tests && GOOS=js GOARCH=wasm go build ./gen/go/fixtures/v1/lean'
