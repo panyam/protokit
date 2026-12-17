@@ -9,8 +9,10 @@ all: build test
 build:
 	@for m in $(MODULES); do echo "== build $$m"; (cd $$m && go build ./...) || exit 1; done
 
+# mcp/tests holds the generator's golden, fuzz-seed and round-trip tests, which go test
+# runs without buf.
 test:
-	@for m in $(MODULES); do echo "== test $$m"; (cd $$m && go test ./...) || exit 1; done
+	@for m in $(MODULES) mcp/tests; do echo "== test $$m"; (cd $$m && go test ./...) || exit 1; done
 
 lint:
 	@for m in $(MODULES); do echo "== vet $$m"; (cd $$m && go vet ./...) || exit 1; done
@@ -32,6 +34,11 @@ buf-push:
 # mcp's fixture regenerates with a freshly built protoc-gen-mcp, then runs the parity tests.
 test-mcp-integration:
 	cd mcp/tests && make buf && go test ./...
+
+# Fuzz the edgecases tools' argument decoding. go test runs only the seeds.
+FUZZTIME ?= 30s
+fuzz-mcp:
+	cd mcp/tests && go test -run '^$$' -fuzz '^FuzzToolArguments$$' -fuzztime $(FUZZTIME) .
 
 # lean's fixtures regenerate with a freshly built protoc-gen-lean, then run their round trips.
 test-lean-integration:
