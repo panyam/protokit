@@ -2,7 +2,10 @@ package generator
 
 import (
 	"encoding/json"
+	"go/ast"
 	"go/format"
+	"go/parser"
+	"go/token"
 	"strconv"
 	"strings"
 	"testing"
@@ -969,5 +972,25 @@ func TestNothingToGenerateWritesNoFile(t *testing.T) {
 		resp := plugin.Response()
 		assert.Equal(t, "", resp.GetError(), name)
 		assert.Len(t, resp.File, 0, name)
+	}
+}
+
+// TestOneImportBlock checks package_suffix output, where the message types come from another
+// package. protogen's imports and the template's used to make two blocks (#57).
+func TestOneImportBlock(t *testing.T) {
+	svc := ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{{
+		Name: "GetUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse",
+	}}}
+	for _, cfg := range []Config{{}, {PackageSuffix: "mcp"}, {PackageSuffix: "mcp", Variants: map[string]bool{"grpc": true, "connect": true}}} {
+		src := generate(t, svc, cfg)
+		f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.ImportsOnly)
+		require.NoError(t, err)
+		blocks := 0
+		for _, d := range f.Decls {
+			if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
+				blocks++
+			}
+		}
+		assert.Equal(t, 1, blocks, cfg)
 	}
 }

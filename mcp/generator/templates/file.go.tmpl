@@ -3,20 +3,6 @@
 
 package {{ .GoPackage }}{{ .PackageSuffix }}
 
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"time"
-{{ if .Connect }}
-	"connectrpc.com/connect"
-{{- end }}
-	"github.com/panyam/protokit/mcp/runtime"
-{{- if .GRPC }}
-	grpc "google.golang.org/grpc"
-{{- end }}
-)
-
 // Ensure imports are used.
 var (
 	_ context.Context
