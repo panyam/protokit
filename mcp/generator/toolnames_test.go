@@ -10,6 +10,7 @@ import (
 	ptestutil "github.com/panyam/protokit/mcp/internal/testutil"
 	"github.com/panyam/protokit/names"
 	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 // collectFile builds one test.proto holding svcs and runs collectFileData on it.
@@ -140,4 +141,30 @@ func TestFilterSkipsServicesAndMethods(t *testing.T) {
 	require.Len(t, data.Services, 1)
 	require.Len(t, data.Services[0].Tools, 1)
 	assert.Equal(t, "get_user", data.Services[0].Tools[0].ToolName)
+}
+
+// TestToolHints checks mcp_tool's hints, and their defaults from idempotency_level.
+func TestToolHints(t *testing.T) {
+	noSideEffects := methodOptionsWithTool(map[protowire.Number]any{})
+	noSideEffects.IdempotencyLevel = descriptorpb.MethodOptions_NO_SIDE_EFFECTS.Enum()
+	idempotent := methodOptionsWithTool(map[protowire.Number]any{7: true})
+	idempotent.IdempotencyLevel = descriptorpb.MethodOptions_IDEMPOTENT.Enum()
+	overridden := methodOptionsWithTool(map[protowire.Number]any{6: false, 9: false})
+	overridden.IdempotencyLevel = descriptorpb.MethodOptions_NO_SIDE_EFFECTS.Enum()
+
+	data, err := collectFile(t, ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{
+		method("Plain"),
+		{Name: "Read", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", Options: noSideEffects},
+		{Name: "Upsert", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", Options: idempotent},
+		{Name: "Local", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", Options: overridden},
+	}})
+	require.NoError(t, err)
+	tools := data.Services[0].Tools
+	require.Len(t, tools, 4)
+	yes, no := true, false
+	assert.Nil(t, tools[0].Hints)
+	assert.Equal(t, &toolHints{ReadOnly: &yes, Idempotent: &yes}, tools[1].Hints)
+	assert.Equal(t, &toolHints{Destructive: &yes, Idempotent: &yes}, tools[2].Hints)
+	// An explicit hint wins over idempotency_level.
+	assert.Equal(t, &toolHints{ReadOnly: &no, Idempotent: &yes, OpenWorld: &no}, tools[3].Hints)
 }

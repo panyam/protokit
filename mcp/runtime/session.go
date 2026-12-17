@@ -57,6 +57,9 @@ type ModelPreferences struct {
 	CostPriority         *float64
 }
 
+// Bool returns a pointer to v, for the optional fields of [ToolAnnotations].
+func Bool(v bool) *bool { return &v }
+
 // Float64 returns a pointer to v, for the optional fields of [ModelPreferences].
 func Float64(v float64) *float64 { return &v }
 

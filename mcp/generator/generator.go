@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/panyam/protokit/core"
 	"github.com/panyam/protokit/filter"
@@ -257,6 +258,60 @@ type toolData struct {
 	ResponseType  string // qualified Go ident
 	InputSchema   string // JSON string of the input schema
 	OutputSchema  string // JSON string of the response schema; empty unless structured
+	Hints         *toolHints
+}
+
+// toolHints holds a tool's MCP hints. A nil field is unset.
+type toolHints struct {
+	ReadOnly, Destructive, Idempotent, OpenWorld *bool
+}
+
+// Literal returns the hints as a runtime.ToolAnnotations composite literal.
+func (h *toolHints) Literal() string {
+	var b strings.Builder
+	b.WriteString("&runtime.ToolAnnotations{")
+	for _, f := range []struct {
+		name string
+		v    *bool
+	}{{"ReadOnlyHint", h.ReadOnly}, {"DestructiveHint", h.Destructive}, {"IdempotentHint", h.Idempotent}, {"OpenWorldHint", h.OpenWorld}} {
+		if f.v != nil {
+			fmt.Fprintf(&b, "%s: runtime.Bool(%t), ", f.name, *f.v)
+		}
+	}
+	return strings.TrimSuffix(b.String(), ", ") + "}"
+}
+
+// collectHints reads the hints from mcp_tool, with read_only and idempotent defaulting from the
+// method's idempotency_level. It returns nil when no hint is set.
+func collectHints(method *protogen.Method, opts *mcpv1.MCPToolOptions) *toolHints {
+	h := &toolHints{}
+	yes := true
+	if mo, ok := method.Desc.Options().(*descriptorpb.MethodOptions); ok && mo != nil {
+		switch mo.GetIdempotencyLevel() {
+		case descriptorpb.MethodOptions_NO_SIDE_EFFECTS:
+			h.ReadOnly, h.Idempotent = &yes, &yes
+		case descriptorpb.MethodOptions_IDEMPOTENT:
+			h.Idempotent = &yes
+		}
+	}
+	if opts != nil {
+		if opts.ReadOnly != nil {
+			h.ReadOnly = opts.ReadOnly
+		}
+		if opts.Destructive != nil {
+			h.Destructive = opts.Destructive
+		}
+		if opts.Idempotent != nil {
+			h.Idempotent = opts.Idempotent
+		}
+		if opts.OpenWorld != nil {
+			h.OpenWorld = opts.OpenWorld
+		}
+	}
+	if h.ReadOnly == nil && h.Destructive == nil && h.Idempotent == nil && h.OpenWorld == nil {
+		return nil
+	}
+	return h
 }
 
 func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config) (fileData, error) {
@@ -456,6 +511,7 @@ func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *
 			ResponseType:  respType,
 			InputSchema:   string(schemaJSON),
 			OutputSchema:  outputSchema,
+			Hints:         collectHints(method, toolOpts),
 		})
 
 		// Collect elicitation helper (method-level overrides service-level).
