@@ -35,6 +35,9 @@ func Error(t T, err error, msg ...any) { t.Helper(); stop(t, assert.Error(t, err
 // True stops the test when v is false.
 func True(t T, v bool, msg ...any) { t.Helper(); stop(t, assert.True(t, v, msg...)) }
 
+// False stops the test when v is true.
+func False(t T, v bool, msg ...any) { t.Helper(); stop(t, assert.False(t, v, msg...)) }
+
 // NotNil stops the test when v is nil.
 func NotNil(t T, v any, msg ...any) { t.Helper(); stop(t, assert.NotNil(t, v, msg...)) }
 

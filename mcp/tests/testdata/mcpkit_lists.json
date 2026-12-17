@@ -1,0 +1,89 @@
+{
+  "_comment": "Captured from mcpkit's experimental/ext/protogen on 2026-12-17 (panyam/mcpkit 202ab777): the bookservice example's tools/list, resources/list, resources/templates/list and prompts/list results, with mcpkit's cache fields (ttlMs, cacheScope) dropped. The generator port must register the same definitions.",
+  "tools": [
+    {
+      "name": "books_search",
+      "description": "Search the book catalog",
+      "inputSchema": {
+        "properties": {
+          "genre": {
+            "type": "string"
+          },
+          "max_results": {
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "max_results",
+          "genre"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "books_review",
+      "description": "Generate an AI review of a book, with user approval",
+      "inputSchema": {
+        "properties": {
+          "book_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "book_id"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "resources": [],
+  "resourceTemplates": [
+    {
+      "uriTemplate": "book://{book_id}",
+      "name": "Book",
+      "mimeType": "application/json"
+    },
+    {
+      "uriTemplate": "author://{author_id}/books",
+      "name": "Author Books",
+      "mimeType": "application/json"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "books_summarize",
+      "description": "Generate a summary of a book",
+      "arguments": [
+        {
+          "name": "book_id",
+          "required": true
+        },
+        {
+          "name": "style"
+        }
+      ]
+    },
+    {
+      "name": "books_recommend_books",
+      "description": "Get personalized book recommendations",
+      "arguments": [
+        {
+          "name": "genre",
+          "required": true
+        },
+        {
+          "name": "mood",
+          "required": true
+        },
+        {
+          "name": "count",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
