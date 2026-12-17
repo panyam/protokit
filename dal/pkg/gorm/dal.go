@@ -38,7 +38,7 @@ type PrimaryKeyField struct {
 	Name       string // Go field name (e.g., "Id", "BookId")
 	ProtoName  string // Proto field name (e.g., "id", "book_id")
 	Type       string // Go type (e.g., "string", "int32")
-	ColumnName string // Database column name (from tags or snake_case of proto name)
+	ColumnName string // Database column name (from annotations, or common.GetColumnName's default)
 }
 
 // DALData holds the template data for DAL helper generation

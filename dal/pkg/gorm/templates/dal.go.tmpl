@@ -85,7 +85,7 @@ func (d *{{ .DALTypeName }}) Save(ctx context.Context, db *{{ $.GormAlias }}.DB,
 
 	// Check if record exists by trying to fetch it
 	var existing {{ $.EntityPrefix }}{{ .StructName }}
-	err := d.db(db).First(&existing, {{ range $i, $pk := .PrimaryKeys }}{{if $i}}, {{end}}"{{ snakeCase $pk.Name }} = ?"{{ end }}{{ range .PrimaryKeys }}, obj.{{ .Name }}{{ end }}).Error
+	err := d.db(db).First(&existing, {{ range $i, $pk := .PrimaryKeys }}{{if $i}}, {{end}}"{{ $pk.ColumnName }} = ?"{{ end }}{{ range .PrimaryKeys }}, obj.{{ .Name }}{{ end }}).Error
 
 	if err != nil {
 		if errors.Is(err, {{ $.GormAlias }}.ErrRecordNotFound) {
