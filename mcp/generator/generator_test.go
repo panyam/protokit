@@ -2,6 +2,7 @@ package generator
 
 import (
 	"encoding/json"
+	"go/format"
 	"strconv"
 	"strings"
 	"testing"
@@ -920,4 +921,27 @@ func TestRawString(t *testing.T) {
 	assert.Equal(t, "`{\"a\":\"b\\\"c\"}`", rawString(`{"a":"b\"c"}`))
 	assert.Equal(t, `"{\"d\":\"see `+"`x`"+`\"}"`, rawString("{\"d\":\"see `x`\"}"))
 	assert.Equal(t, `"a\rb"`, rawString("a\rb"))
+}
+
+// TestOutputGofmtClean checks every variant mix, since each one changes the import block.
+func TestOutputGofmtClean(t *testing.T) {
+	svc := ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{{
+			Name:       "GetUser",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+		}},
+	}
+	for _, variants := range []map[string]bool{
+		{"inprocess": true},
+		{"grpc": true},
+		{"connect": true},
+		{"grpc": true, "connect": true},
+	} {
+		src := generate(t, svc, Config{Variants: variants})
+		formatted, err := format.Source([]byte(src))
+		require.NoError(t, err)
+		assert.Equal(t, string(formatted), src, variants)
+	}
 }
