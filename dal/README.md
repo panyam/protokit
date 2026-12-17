@@ -395,6 +395,11 @@ string email = 2 [(protokit.dal.v1.column) = {
 }];
 ```
 
+**Column names**: a field's column is `column.name` if set, then a `column:` entry in
+`gorm_tags`. Otherwise it follows GORM's naming of the Go field, so a table AutoMigrate creates
+has the columns the DAL queries. A proto field `md5sum` has the Go field `Md5Sum` and the column
+`md5_sum`. `line2_name` keeps `line2_name`. protoc-gen-dal's SQL converters use the same rule.
+
 **Datastore tags**:
 ```protobuf
 string id = 1 [(protokit.dal.v1.column) = {
