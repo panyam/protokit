@@ -24,6 +24,7 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/core"
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
@@ -43,6 +44,7 @@ type Config struct {
 
 	// SnakeWords lists words to keep whole when a tool or prompt name comes from its method
 	// name, such as "OAuth2": with it, OAuth2Token becomes oauth2_token, not o_auth2_token.
+	// Generate adds the words the file's proto package declares in protokit.core.v1.file.
 	// See names.SnakeCaser for how a word matches. Default empty. A word added later renames
 	// every tool whose method name contains it.
 	SnakeWords []string
@@ -57,6 +59,27 @@ func (c Config) HasVariant(name string) bool {
 		return DefaultVariants[name]
 	}
 	return c.Variants[name]
+}
+
+// snakeWords merges the plugin's snake_word options with the snake_words file's proto package
+// declares in protokit.core.v1.file. Each word comes once. A word from the proto must pass the
+// same check as snake_word, and the error names it.
+func snakeWords(gen *protogen.Plugin, file *protogen.File, fromPlugin []string) ([]string, error) {
+	words := names.Words(append([]string(nil), fromPlugin...))
+	seen := map[string]bool{}
+	for _, w := range words {
+		seen[w] = true
+	}
+	for _, w := range core.SnakeWords(gen, file) {
+		if seen[w] {
+			continue
+		}
+		if err := words.Set(w); err != nil {
+			return nil, fmt.Errorf("protokit.core.v1.file snake_words in package %s: %w", file.Desc.Package(), err)
+		}
+		seen[w] = true
+	}
+	return words, nil
 }
 
 // Generate processes a proto file and emits MCP registration code.
@@ -76,6 +99,13 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 		file.GeneratedFilenamePrefix+".pb.mcp.go",
 		importPath,
 	)
+
+	words, err := snakeWords(gen, file, cfg.SnakeWords)
+	if err != nil {
+		gen.Error(fmt.Errorf("annotation error in %s: %w", file.Desc.Path(), err))
+		return
+	}
+	cfg.SnakeWords = words
 
 	data, err := collectFileData(file, gf, cfg)
 	if err != nil {

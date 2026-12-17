@@ -169,3 +169,49 @@ func TestIsFlat(t *testing.T) {
 		t.Error("IsFlat(nil) = true")
 	}
 }
+
+func snakeWords(words ...string) *descriptorpb.FileOptions {
+	o := &descriptorpb.FileOptions{}
+	proto.SetExtension(o, corev1.E_File, &corev1.FileOptions{SnakeWords: words})
+	return o
+}
+
+// TestSnakeWords checks that a package's words come from every file in it, once each, and that
+// another package's words stay out.
+func TestSnakeWords(t *testing.T) {
+	pt := []testutil.TestField{{Name: "x", Number: 1, TypeName: "int64"}}
+	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{
+		{Name: "auth/a.proto", Pkg: "auth", Options: snakeWords("OAuth2", "gRPC"), Messages: []testutil.TestMessage{{Name: "A", Fields: pt}}},
+		{Name: "auth/b.proto", Pkg: "auth", Messages: []testutil.TestMessage{{Name: "B", Fields: pt}}},
+		{Name: "auth/c.proto", Pkg: "auth", Options: snakeWords("IPv6", "OAuth2"), Messages: []testutil.TestMessage{{Name: "C", Fields: pt}}},
+		{Name: "geo/d.proto", Pkg: "geo", Options: snakeWords("S2"), Messages: []testutil.TestMessage{{Name: "D", Fields: pt}}},
+		{Name: "plain/e.proto", Pkg: "plain", Messages: []testutil.TestMessage{{Name: "E", Fields: pt}}},
+	}})
+	files := map[string]*protogen.File{}
+	for _, f := range plugin.Files {
+		files[f.Desc.Path()] = f
+	}
+
+	for _, name := range []string{"auth/a.proto", "auth/b.proto", "auth/c.proto"} {
+		got := SnakeWords(plugin, files[name])
+		want := []string{"OAuth2", "gRPC", "IPv6"}
+		if len(got) != len(want) {
+			t.Fatalf("SnakeWords(%s) = %v, want %v", name, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Errorf("SnakeWords(%s) = %v, want %v", name, got, want)
+				break
+			}
+		}
+	}
+	if got := SnakeWords(plugin, files["geo/d.proto"]); len(got) != 1 || got[0] != "S2" {
+		t.Errorf("SnakeWords(geo/d.proto) = %v, want [S2]", got)
+	}
+	if got := SnakeWords(plugin, files["plain/e.proto"]); len(got) != 0 {
+		t.Errorf("SnakeWords(plain/e.proto) = %v, want none", got)
+	}
+	if got := SnakeWords(nil, nil); got != nil {
+		t.Errorf("SnakeWords(nil, nil) = %v, want nil", got)
+	}
+}

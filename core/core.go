@@ -95,3 +95,40 @@ func IsFlat(oneof *protogen.Oneof) bool {
 	}
 	return false
 }
+
+// SnakeWords returns the snake_words that file's proto package declares, for a generator that
+// turns proto names into snake_case with names.SnakeCaser. Any file in the package can declare
+// words, and they apply to the whole package, so SnakeWords looks through every file plugin
+// has. A file in the package that the request doesn't hold isn't seen. buf generate sends every
+// file of a module, so this matters only for protoc runs that name a subset of the files.
+//
+// Words come back once each, in file order and then declaration order. SnakeWords doesn't
+// validate them: a generator that takes words from users checks them the way names.Words does.
+func SnakeWords(plugin *protogen.Plugin, file *protogen.File) []string {
+	if plugin == nil || file == nil {
+		return nil
+	}
+	pkg := file.Desc.Package()
+	var words []string
+	seen := map[string]bool{}
+	for _, f := range plugin.Files {
+		if f.Desc.Package() != pkg {
+			continue
+		}
+		opts, ok := f.Desc.Options().(*descriptorpb.FileOptions)
+		if !ok || opts == nil {
+			continue
+		}
+		fo, ok := proto.GetExtension(opts, corev1.E_File).(*corev1.FileOptions)
+		if !ok || fo == nil {
+			continue
+		}
+		for _, w := range fo.SnakeWords {
+			if !seen[w] {
+				seen[w] = true
+				words = append(words, w)
+			}
+		}
+	}
+	return words
+}
