@@ -33,8 +33,6 @@ var (
 	_ time.Duration
 )
 
-func floatPtr(v float64) *float64 { return &v }
-
 {{ range .Services }}
 // --- {{ .Name }} ---
 
@@ -572,13 +570,13 @@ func {{ .GoHelper }}(ctx context.Context, messages []runtime.SamplingMessage) (r
 		{{- if or .IntelligencePriority .SpeedPriority .CostPriority }}
 		ModelPreferences: &runtime.ModelPreferences{
 			{{- if .IntelligencePriority }}
-			IntelligencePriority: floatPtr({{ .IntelligencePriority }}),
+			IntelligencePriority: runtime.Float64({{ .IntelligencePriority }}),
 			{{- end }}
 			{{- if .SpeedPriority }}
-			SpeedPriority: floatPtr({{ .SpeedPriority }}),
+			SpeedPriority: runtime.Float64({{ .SpeedPriority }}),
 			{{- end }}
 			{{- if .CostPriority }}
-			CostPriority: floatPtr({{ .CostPriority }}),
+			CostPriority: runtime.Float64({{ .CostPriority }}),
 			{{- end }}
 		},
 		{{- end }}

@@ -57,6 +57,9 @@ type ModelPreferences struct {
 	CostPriority         *float64
 }
 
+// Float64 returns a pointer to v, for the optional fields of [ModelPreferences].
+func Float64(v float64) *float64 { return &v }
+
 // SamplingRequest asks the client's model for a message. IncludeContext is "", "none",
 // "thisServer" or "allServers".
 type SamplingRequest struct {
