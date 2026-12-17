@@ -41,9 +41,9 @@ func TestClassifyFields(t *testing.T) {
 			name:   "empty list",
 			fields: []*testFieldMapping{},
 			want: &ClassifiedFields[*testFieldMapping]{
-				ToTargetInline: []*testFieldMapping{},
-				ToTargetSetter: []*testFieldMapping{},
-				ToTargetLoop:   []*testFieldMapping{},
+				ToTargetInline:   []*testFieldMapping{},
+				ToTargetSetter:   []*testFieldMapping{},
+				ToTargetLoop:     []*testFieldMapping{},
 				FromTargetInline: []*testFieldMapping{},
 				FromTargetSetter: []*testFieldMapping{},
 				FromTargetLoop:   []*testFieldMapping{},
@@ -114,7 +114,7 @@ func TestClassifyFields(t *testing.T) {
 					{name: "withError", toTargetRenderStrategy: StrategySetterWithError, fromTargetRenderStrategy: StrategySetterWithError},
 					{name: "ignoreError", toTargetRenderStrategy: StrategySetterIgnoreError, fromTargetRenderStrategy: StrategySetterIgnoreError},
 				},
-				ToTargetLoop: []*testFieldMapping{},
+				ToTargetLoop:     []*testFieldMapping{},
 				FromTargetInline: []*testFieldMapping{},
 				FromTargetSetter: []*testFieldMapping{
 					{name: "simple", toTargetRenderStrategy: StrategySetterSimple, fromTargetRenderStrategy: StrategySetterSimple},

@@ -19,6 +19,7 @@ package generator
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -107,6 +108,11 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 		importPath,
 	)
 
+	if err := registerImports(gf, cfg); err != nil {
+		gen.Error(fmt.Errorf("%s: %w", file.Desc.Path(), err))
+		return
+	}
+
 	words, err := snakeWords(gen, file, cfg.SnakeWords)
 	if err != nil {
 		gen.Error(fmt.Errorf("annotation error in %s: %w", file.Desc.Path(), err))
@@ -120,12 +126,35 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 		return
 	}
 	if len(data.Services) == 0 {
+		// protogen fails the whole run on a created file with nothing in it.
+		gf.Skip()
 		return
 	}
 
 	if err := fileTpl.Execute(gf, data); err != nil {
 		gen.Error(fmt.Errorf("template execution failed for %s: %w", file.Desc.Path(), err))
 	}
+}
+
+// registerImports adds the packages the template names to gf's imports, before any message
+// type, so they get the names the template writes. protogen then writes one import block,
+// sorted as gofmt sorts it (#57). A message package with a clashing name gets a numbered name
+// instead, through QualifiedGoIdent.
+func registerImports(gf *protogen.GeneratedFile, cfg Config) error {
+	imports := []protogen.GoImportPath{"context", "encoding/json", "fmt", "time", "github.com/panyam/protokit/mcp/runtime"}
+	if cfg.HasVariant("grpc") {
+		imports = append(imports, "google.golang.org/grpc")
+	}
+	if cfg.HasVariant("connect") {
+		imports = append(imports, "connectrpc.com/connect")
+	}
+	for _, imp := range imports {
+		want := path.Base(string(imp)) + ".X"
+		if got := gf.QualifiedGoIdent(protogen.GoIdent{GoName: "X", GoImportPath: imp}); got != want {
+			return fmt.Errorf("import %s came out as %s, want %s", imp, got, want)
+		}
+	}
+	return nil
 }
 
 // fileData holds all data needed to render the template for one file.

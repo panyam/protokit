@@ -47,7 +47,7 @@ This separation enables:
 
 # Core Components
 
-GenerationConfig
+# GenerationConfig
 
 Shared configuration structure used by all generators:
 
@@ -56,7 +56,7 @@ Shared configuration structure used by all generators:
   - Generation control flags (clients, types, factories)
   - Build integration options
 
-GoDataBuilder
+# GoDataBuilder
 
 Builds template data for Go WASM wrapper generation:
 
@@ -65,7 +65,7 @@ Builds template data for Go WASM wrapper generation:
   - Builds ServiceData with Go-specific naming
   - Handles browser service detection
 
-TSDataBuilder
+# TSDataBuilder
 
 Builds template data for TypeScript client generation:
 
@@ -75,7 +75,7 @@ Builds template data for TypeScript client generation:
   - Handles cross-package imports
   - Generates factory and schema data
 
-PackageInfo
+# PackageInfo
 
 Metadata about a proto package:
 
@@ -88,7 +88,7 @@ Metadata about a proto package:
 
 Template data structures represent processed artifacts ready for rendering:
 
-ServiceData
+# ServiceData
 
 Represents a service ready for code generation:
 
@@ -97,7 +97,7 @@ Represents a service ready for code generation:
   - Browser service flag
   - Processed method list
 
-MethodData
+# MethodData
 
 Represents a method ready for code generation:
 
@@ -116,7 +116,7 @@ Represent types for TypeScript generation:
   - Field details (for messages)
   - Value details (for enums)
 
-ImportInfo
+# ImportInfo
 
 Represents an import statement:
 
@@ -186,12 +186,12 @@ File Metadata:
 
 File Planning Process:
 
-	1. Classify artifacts (services, messages, enums)
-	2. Decide file mapping strategy:
-	   - Go: One file per package (bundle all services)
-	   - TypeScript: Multiple files per package (clients, types, schemas)
-	3. Create FilePlanning with metadata for each file
-	4. Return to generator for rendering
+ 1. Classify artifacts (services, messages, enums)
+ 2. Decide file mapping strategy:
+    - Go: One file per package (bundle all services)
+    - TypeScript: Multiple files per package (clients, types, schemas)
+ 3. Create FilePlanning with metadata for each file
+ 4. Return to generator for rendering
 
 Example file planning:
 

@@ -80,8 +80,9 @@ func GetColumnName(field *protogen.Field) string {
 // GORM and Datastore generators to ensure custom converter packages are imported.
 //
 // Example:
-//   Field with: to_func: {package: "github.com/myapp/converters", function: "ToMillis"}
-//   Adds: ImportSpec{Path: "github.com/myapp/converters", Alias: "converters"}
+//
+//	Field with: to_func: {package: "github.com/myapp/converters", function: "ToMillis"}
+//	Adds: ImportSpec{Path: "github.com/myapp/converters", Alias: "converters"}
 func CollectCustomConverterImports(msg *protogen.Message, imports ImportMap) {
 	if msg == nil {
 		return
@@ -132,8 +133,9 @@ func CollectCustomConverterImports(msg *protogen.Message, imports ImportMap) {
 // Generic utility - works for any target (GORM, Datastore, etc.).
 //
 // Example:
-//   Field with: to_func: {package: "conv", alias: "c", function: "ToMillis"}
-//   Returns: toCode = "c.ToMillis(src.FieldName)", fromCode = ""
+//
+//	Field with: to_func: {package: "conv", alias: "c", function: "ToMillis"}
+//	Returns: toCode = "c.ToMillis(src.FieldName)", fromCode = ""
 func ExtractCustomConverters(field *protogen.Field, fieldName string) (toTargetCode, fromTargetCode string) {
 	opts := field.Desc.Options()
 	if opts == nil {

@@ -4,18 +4,14 @@
 package mcp_toolsv1
 
 import (
+	connect "connectrpc.com/connect"
+	context "context"
+	json "encoding/json"
+	fmt "fmt"
+	runtime "github.com/panyam/protokit/mcp/runtime"
 	v1alpha1 "google.golang.org/genproto/googleapis/api/expr/v1alpha1"
-)
-
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"time"
-
-	"connectrpc.com/connect"
-	"github.com/panyam/protokit/mcp/runtime"
 	grpc "google.golang.org/grpc"
+	time "time"
 )
 
 // Ensure imports are used.

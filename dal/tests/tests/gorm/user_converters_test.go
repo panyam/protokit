@@ -372,9 +372,9 @@ func TestBlogConversion_NilAuthor(t *testing.T) {
 func TestProductConversion_RepeatedAndMapFields(t *testing.T) {
 	// Create a source Product with all fields populated
 	src := &api.Product{
-		Id:   1,
-		Name: "Test Product",
-		Tags: []string{"electronics", "smartphone", "5G"},
+		Id:         1,
+		Name:       "Test Product",
+		Tags:       []string{"electronics", "smartphone", "5G"},
 		Categories: []string{"tech", "gadgets", "mobile"},
 		Metadata: map[string]string{
 			"color":   "black",
@@ -530,10 +530,10 @@ func TestProductConversion_EmptyCollections(t *testing.T) {
 	src := &api.Product{
 		Id:         3,
 		Name:       "Product with empty collections",
-		Tags:       []string{},           // empty slice
-		Categories: []string{},           // empty slice
+		Tags:       []string{},          // empty slice
+		Categories: []string{},          // empty slice
 		Metadata:   map[string]string{}, // empty map
-		Ratings:    []int32{},            // empty slice
+		Ratings:    []int32{},           // empty slice
 	}
 
 	gormProduct, err := gorm.ProductToProductGORM(src, nil, nil)

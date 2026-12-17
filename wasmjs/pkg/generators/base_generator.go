@@ -20,10 +20,10 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protokit/wasmjs/pkg/builders"
-	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/catalog"
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 

@@ -68,14 +68,14 @@ func TestPerServiceFileNaming(t *testing.T) {
 	}{
 		{
 			packageName:      "simple.v1",
-			packagePath:      "simple/v1", 
+			packagePath:      "simple/v1",
 			serviceName:      "UserService",
 			expectedFilename: "simple/v1/userServiceClient.ts",
 		},
 		{
 			packageName:      "presenter.v1",
 			packagePath:      "presenter/v1",
-			serviceName:      "PresenterService", 
+			serviceName:      "PresenterService",
 			expectedFilename: "presenter/v1/presenterServiceClient.ts",
 		},
 		{

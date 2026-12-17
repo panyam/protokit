@@ -51,7 +51,7 @@ func TestExactBug(t *testing.T) {
 		if buggyBaseName == correctModuleName {
 			t.Error("❌ TEST DESIGN ERROR: The bug should make these different!")
 		} else {
-			t.Logf("✅ BUG CONFIRMED: Line 223 produces '%s' but should produce '%s'", 
+			t.Logf("✅ BUG CONFIRMED: Line 223 produces '%s' but should produce '%s'",
 				buggyBaseName, correctModuleName)
 		}
 

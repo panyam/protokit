@@ -127,8 +127,8 @@ func TestTypedCallbacks_DuplicateImportHandling(t *testing.T) {
 					ShouldGenerate: true,
 				},
 				{
-					Name:           "Method2", 
-					RequestTSType:  "CommonRequest",  // Duplicate
+					Name:           "Method2",
+					RequestTSType:  "CommonRequest", // Duplicate
 					ResponseTSType: "UniqueResponse",
 					ShouldGenerate: true,
 				},
@@ -136,7 +136,7 @@ func TestTypedCallbacks_DuplicateImportHandling(t *testing.T) {
 		},
 		{
 			Name:   "Service2",
-			JSName: "service2", 
+			JSName: "service2",
 			Methods: []MethodData{
 				{
 					Name:           "Method3",
@@ -154,7 +154,7 @@ func TestTypedCallbacks_DuplicateImportHandling(t *testing.T) {
 	// Should deduplicate - only unique types
 	expectedUniqueTypes := []string{
 		"CommonRequest",
-		"CommonResponse", 
+		"CommonResponse",
 		"UniqueResponse",
 	}
 

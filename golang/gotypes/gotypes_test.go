@@ -94,7 +94,7 @@ func TestFieldType(t *testing.T) {
 		"statuses": "[]api.Status",
 		"created":  "time.Time",
 		"edits":    "[]time.Time",
-		"named":  "map[string]AuthorGORM",
+		"named":    "map[string]AuthorGORM",
 		"counts":   "map[int32]int64",
 		"stamps":   "map[string]StampGORM",
 		"data":     "[]byte",

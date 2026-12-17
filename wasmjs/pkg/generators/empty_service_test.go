@@ -44,7 +44,7 @@ message EmptyRequest {
   string placeholder = 1;
 }
 `
-		
+
 		// Create temporary proto file
 		tempDir := t.TempDir()
 		protoFile := filepath.Join(tempDir, "empty.proto")
@@ -52,17 +52,17 @@ message EmptyRequest {
 		if err != nil {
 			t.Fatalf("Failed to create test proto file: %v", err)
 		}
-		
+
 		// Test direct data building with empty service
 		t.Log("Testing empty service handling...")
-		
+
 		// This test verifies our validation logic and how we handle edge cases
 		// We can't easily run the full protoc pipeline in unit tests, but we can test
 		// the validation logic and data building components
-		
+
 		// Test: What happens when BuildServiceClientData gets empty methods?
 		testValidationWithEmptyMethods(t)
-		
+
 		// Test: What happens when templates receive empty service data?
 		testTemplateWithEmptyService(t)
 	})
@@ -76,27 +76,27 @@ func testValidationWithEmptyMethods(t *testing.T) {
 		JSName:  "emptyService",
 		Methods: []builders.MethodData{}, // No methods!
 	}
-	
+
 	templateData := &builders.TSTemplateData{
 		PackageName: "test.v1",
 		PackagePath: "test/v1",
 		Services:    []builders.ServiceData{serviceWithNoMethods},
 		ModuleName:  "test_module",
 	}
-	
+
 	// Test service client validation (should fail)
 	renderer := NewTSRenderer(nil)
 	err := renderer.ValidateTSTemplateData(templateData)
-	
+
 	if err != nil {
 		t.Errorf("Service client validation failed unexpectedly: %v", err)
 	} else {
 		t.Log("EXPECTED: Service client validation now allows empty services (will generate client with 0 methods)")
 	}
-	
+
 	// Test bundle validation (should pass with new validation)
 	bundleErr := renderer.ValidateBundleTemplateData(templateData)
-	
+
 	if bundleErr != nil {
 		t.Errorf("Bundle validation failed unexpectedly: %v", bundleErr)
 	} else {
@@ -114,24 +114,24 @@ func testTemplateWithEmptyService(t *testing.T) {
 			{Name: "dummy", JSName: "dummy", ShouldGenerate: false}, // Dummy method
 		},
 	}
-	
+
 	templateData := &builders.TSTemplateData{
 		PackageName: "test.v1",
 		PackagePath: "test/v1",
 		Services:    []builders.ServiceData{serviceWithDummyMethod},
 		ModuleName:  "test_module",
 	}
-	
+
 	// Test what the bundle template would generate
 	t.Log("Testing bundle template with service that has dummy method...")
-	
+
 	// The bundle template iterates over .Services but doesn't use .Methods
 	// So it should work fine even with dummy methods
 	if len(templateData.Services) > 0 {
 		service := templateData.Services[0]
 		t.Logf("Bundle would generate: public readonly %s: %sServiceClient;", service.JSName, service.Name)
 		t.Logf("Bundle would initialize: this.%s = new %sServiceClient(this._wasmBundle);", service.JSName, service.Name)
-		
+
 		// Check if any methods would be generated
 		hasRealMethods := false
 		for _, method := range service.Methods {
@@ -140,7 +140,7 @@ func testTemplateWithEmptyService(t *testing.T) {
 				break
 			}
 		}
-		
+
 		if !hasRealMethods {
 			t.Log("NOTE: Service client would be generated but have no callable methods")
 		}
@@ -161,29 +161,29 @@ func (tr *TSRenderer) ValidateTSTemplateData(data *builders.TSTemplateData) erro
 	if data == nil {
 		return nil
 	}
-	
+
 	// Basic validation
 	if data.PackageName == "" {
 		return fmt.Errorf("TSTemplateData.PackageName cannot be empty")
 	}
-	
+
 	if data.PackagePath == "" {
-		return fmt.Errorf("TSTemplateData.PackagePath cannot be empty") 
+		return fmt.Errorf("TSTemplateData.PackagePath cannot be empty")
 	}
-	
+
 	// Validate services have proper names (methods are optional now)
 	for _, service := range data.Services {
 		if service.Name == "" {
 			return fmt.Errorf("service has empty Name")
 		}
-		
+
 		if service.JSName == "" {
 			return fmt.Errorf("service %s has empty JSName", service.Name)
 		}
-		
+
 		// Note: We now allow services with 0 methods (e.g., browser services with no RPCs)
 	}
-	
+
 	return nil
 }
 
@@ -192,27 +192,27 @@ func (tr *TSRenderer) ValidateBundleTemplateData(data *builders.TSTemplateData) 
 	if data == nil {
 		return nil
 	}
-	
+
 	// Basic validation (same as regular validation)
 	if data.PackageName == "" {
 		return fmt.Errorf("TSTemplateData.PackageName cannot be empty")
 	}
-	
+
 	if data.PackagePath == "" {
 		return fmt.Errorf("TSTemplateData.PackagePath cannot be empty")
 	}
-	
+
 	// For bundles, we don't validate that services have methods
 	// Services are just used for import/property generation
 	for _, service := range data.Services {
 		if service.Name == "" {
 			return fmt.Errorf("service has empty Name")
 		}
-		
+
 		if service.JSName == "" {
 			return fmt.Errorf("service %s has empty JSName", service.Name)
 		}
 	}
-	
+
 	return nil
 }

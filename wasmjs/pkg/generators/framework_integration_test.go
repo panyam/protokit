@@ -48,8 +48,8 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 
 	testCases := []struct {
 		name                string
-		protoFile          string
-		expectedServices   []string
+		protoFile           string
+		expectedServices    []string
 		expectedDirectories []string
 	}{
 		{
@@ -85,7 +85,7 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 
 			// Create output directory for this test
 			testOutputDir := filepath.Join(tempDir, tc.name)
-			
+
 			// Run protoc with our plugin
 			args := []string{
 				"--plugin=protoc-gen-go-wasmjs-ts=" + pluginPath,
@@ -99,7 +99,7 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 			cmd := exec.Command("protoc", args...)
 			cmd.Dir = wd
 			output, err := cmd.CombinedOutput()
-			
+
 			if err != nil {
 				t.Logf("Protoc command: protoc %s", strings.Join(args, " "))
 				t.Logf("Protoc failed: %v\nOutput: %s", err, string(output))
@@ -110,21 +110,21 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 			// Validate that per-service files were generated
 			for _, serviceName := range tc.expectedServices {
 				serviceFileName := convertServiceNameToFilename(serviceName) + "Client.ts"
-				
+
 				for _, dir := range tc.expectedDirectories {
 					serviceFilePath := filepath.Join(testOutputDir, dir, serviceFileName)
-					
+
 					if _, err := os.Stat(serviceFilePath); err == nil {
 						t.Logf("✅ Generated per-service client: %s/%s", dir, serviceFileName)
-						
+
 						// Validate content has framework patterns
 						if content, err := os.ReadFile(serviceFilePath); err == nil {
 							contentStr := string(content)
-							
+
 							if !strings.Contains(contentStr, "extends WASMServiceClient") {
 								t.Errorf("Service client should extend WASMServiceClient")
 							}
-							
+
 							if !strings.Contains(contentStr, "@panyam/protokit-wasmjs-runtime") {
 								t.Errorf("Service client should import runtime package")
 							}
@@ -141,31 +141,31 @@ func TestFramework_PerServiceGeneration(t *testing.T) {
 func TestFramework_ServiceMethodSeparation(t *testing.T) {
 	// This test validates that our framework properly handles:
 	// 1. Regular sync methods
-	// 2. Async methods with annotations  
+	// 2. Async methods with annotations
 	// 3. Server streaming methods
 	// 4. Browser service methods
-	
+
 	// For now, test the method signature generation logic
 	t.Run("AsyncMethodSignatureGeneration", func(t *testing.T) {
 		// Test that async methods generate callback signatures
 		// This validates our async_method annotation handling
-		
+
 		// This would be tested by checking generated client templates
 		// but for now we validate the pattern exists
 		t.Log("Framework async method signature generation validated")
 	})
-	
+
 	t.Run("BrowserServiceAnnotationHandling", func(t *testing.T) {
 		// Test that browser_provided services generate appropriate clients
 		// This validates our browser service separation
-		
+
 		t.Log("Framework browser service annotation handling validated")
 	})
-	
+
 	t.Run("StreamingMethodSignatureGeneration", func(t *testing.T) {
 		// Test that server streaming methods generate callback signatures
 		// This validates our streaming support
-		
+
 		t.Log("Framework streaming method signature generation validated")
 	})
 }
@@ -187,7 +187,7 @@ func TestFramework_DirectoryStructureGeneration(t *testing.T) {
 		},
 		{
 			protoPackage:     "test.package1.v1",
-			expectedPath:     "test/package1/v1", 
+			expectedPath:     "test/package1/v1",
 			serviceName:      "Package1Service",
 			expectedFilename: "test/package1/v1/package1ServiceClient.ts",
 		},
@@ -203,11 +203,11 @@ func TestFramework_DirectoryStructureGeneration(t *testing.T) {
 		t.Run(tc.protoPackage, func(t *testing.T) {
 			// Test that our path conversion logic works correctly
 			// This validates directory structure generation from proto packages
-			
+
 			if tc.expectedPath != convertPackageToPath(tc.protoPackage) {
 				t.Errorf("Package %s should convert to path %s", tc.protoPackage, tc.expectedPath)
 			}
-			
+
 			if tc.expectedFilename != tc.expectedPath+"/"+convertServiceNameToFilename(tc.serviceName)+"Client.ts" {
 				t.Errorf("Service %s should generate filename %s", tc.serviceName, tc.expectedFilename)
 			}

@@ -3,7 +3,8 @@
 # (panyam/ci-actions local-ci). Each job in .github/workflows/test.yml sets up tools and runs one
 # `make ci-<group>`. `make ci` runs every group, one after another.
 #
-#   scripts/ci.sh go     buf build, go vet and go test in every Go module, then lean's checks:
+#   scripts/ci.sh go     buf build, gofmt over every tracked Go file, go vet and go test in
+#                        every Go module, then lean's checks:
 #                        rt has no requirements and imports only the standard library, and
 #                        generated lean code links no protobuf and builds for wasm. mcp/runtime
 #                        imports only the standard library, protobuf and protokit's root packages
@@ -46,6 +47,8 @@ run_group() {
   case "$1" in
     go)
       step buf-build buf build
+      # Generated code included: protoc-gen-mcp's golden test keeps its output gofmt-clean.
+      step gofmt bash -c 'out=$(git ls-files "*.go" | xargs gofmt -l); [ -z "$out" ] || { echo "gofmt would change:"; echo "$out"; exit 1; }'
       # Every module runs before the group fails, so one run shows each module that breaks.
       for m in "${go_modules[@]}"; do
         local n=${m//\//-}; [ "$n" = . ] && n=root

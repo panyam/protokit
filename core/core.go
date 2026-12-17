@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 // Package core reads the protokit.core.v1 annotations, which describe the data itself rather
 // than one generator's output.
 package core

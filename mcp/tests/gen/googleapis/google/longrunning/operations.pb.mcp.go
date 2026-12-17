@@ -5,18 +5,14 @@ package longrunningpbmcp
 
 import (
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
-)
-
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"time"
-
-	"connectrpc.com/connect"
-	"github.com/panyam/protokit/mcp/runtime"
+	connect "connectrpc.com/connect"
+	context "context"
+	json "encoding/json"
+	fmt "fmt"
+	runtime "github.com/panyam/protokit/mcp/runtime"
 	grpc "google.golang.org/grpc"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	time "time"
 )
 
 // Ensure imports are used.

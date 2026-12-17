@@ -27,9 +27,9 @@ import (
 
 func TestCollectCustomConverterImports(t *testing.T) {
 	tests := []struct {
-		name     string
-		fields   []*protogen.Field
-		want     []ImportSpec
+		name   string
+		fields []*protogen.Field
+		want   []ImportSpec
 	}{
 		{
 			name:   "no custom converters",
@@ -266,33 +266,33 @@ func (m *mockFieldDescriptor) Options() protoreflect.ProtoMessage {
 }
 
 // Implement the minimal required methods for FieldDescriptor
-func (m *mockFieldDescriptor) Name() protoreflect.Name                         { return "" }
-func (m *mockFieldDescriptor) FullName() protoreflect.FullName                 { return "" }
-func (m *mockFieldDescriptor) Index() int                                      { return 0 }
-func (m *mockFieldDescriptor) Syntax() protoreflect.Syntax                     { return protoreflect.Proto3 }
-func (m *mockFieldDescriptor) IsExtension() bool                               { return false }
-func (m *mockFieldDescriptor) IsWeak() bool                                    { return false }
-func (m *mockFieldDescriptor) IsPacked() bool                                  { return false }
-func (m *mockFieldDescriptor) IsList() bool                                    { return false }
-func (m *mockFieldDescriptor) IsMap() bool                                     { return false }
-func (m *mockFieldDescriptor) MapKey() protoreflect.FieldDescriptor            { return nil }
-func (m *mockFieldDescriptor) MapValue() protoreflect.FieldDescriptor          { return nil }
-func (m *mockFieldDescriptor) HasDefault() bool                                { return false }
-func (m *mockFieldDescriptor) Default() protoreflect.Value                     { return protoreflect.Value{} }
+func (m *mockFieldDescriptor) Name() protoreflect.Name                            { return "" }
+func (m *mockFieldDescriptor) FullName() protoreflect.FullName                    { return "" }
+func (m *mockFieldDescriptor) Index() int                                         { return 0 }
+func (m *mockFieldDescriptor) Syntax() protoreflect.Syntax                        { return protoreflect.Proto3 }
+func (m *mockFieldDescriptor) IsExtension() bool                                  { return false }
+func (m *mockFieldDescriptor) IsWeak() bool                                       { return false }
+func (m *mockFieldDescriptor) IsPacked() bool                                     { return false }
+func (m *mockFieldDescriptor) IsList() bool                                       { return false }
+func (m *mockFieldDescriptor) IsMap() bool                                        { return false }
+func (m *mockFieldDescriptor) MapKey() protoreflect.FieldDescriptor               { return nil }
+func (m *mockFieldDescriptor) MapValue() protoreflect.FieldDescriptor             { return nil }
+func (m *mockFieldDescriptor) HasDefault() bool                                   { return false }
+func (m *mockFieldDescriptor) Default() protoreflect.Value                        { return protoreflect.Value{} }
 func (m *mockFieldDescriptor) DefaultEnumValue() protoreflect.EnumValueDescriptor { return nil }
-func (m *mockFieldDescriptor) ContainingOneof() protoreflect.OneofDescriptor   { return nil }
-func (m *mockFieldDescriptor) ContainingMessage() protoreflect.MessageDescriptor { return nil }
-func (m *mockFieldDescriptor) Enum() protoreflect.EnumDescriptor               { return nil }
-func (m *mockFieldDescriptor) Message() protoreflect.MessageDescriptor         { return nil }
-func (m *mockFieldDescriptor) Number() protoreflect.FieldNumber                { return 1 }
-func (m *mockFieldDescriptor) Cardinality() protoreflect.Cardinality           { return protoreflect.Optional }
-func (m *mockFieldDescriptor) Kind() protoreflect.Kind                         { return protoreflect.Int64Kind }
-func (m *mockFieldDescriptor) HasJSONName() bool                               { return false }
-func (m *mockFieldDescriptor) JSONName() string                                { return "" }
-func (m *mockFieldDescriptor) TextName() string                                { return "" }
-func (m *mockFieldDescriptor) HasPresence() bool                               { return false }
-func (m *mockFieldDescriptor) HasOptionalKeyword() bool                        { return false }
-func (m *mockFieldDescriptor) ProtoType(protoreflect.FieldDescriptor) {}
+func (m *mockFieldDescriptor) ContainingOneof() protoreflect.OneofDescriptor      { return nil }
+func (m *mockFieldDescriptor) ContainingMessage() protoreflect.MessageDescriptor  { return nil }
+func (m *mockFieldDescriptor) Enum() protoreflect.EnumDescriptor                  { return nil }
+func (m *mockFieldDescriptor) Message() protoreflect.MessageDescriptor            { return nil }
+func (m *mockFieldDescriptor) Number() protoreflect.FieldNumber                   { return 1 }
+func (m *mockFieldDescriptor) Cardinality() protoreflect.Cardinality              { return protoreflect.Optional }
+func (m *mockFieldDescriptor) Kind() protoreflect.Kind                            { return protoreflect.Int64Kind }
+func (m *mockFieldDescriptor) HasJSONName() bool                                  { return false }
+func (m *mockFieldDescriptor) JSONName() string                                   { return "" }
+func (m *mockFieldDescriptor) TextName() string                                   { return "" }
+func (m *mockFieldDescriptor) HasPresence() bool                                  { return false }
+func (m *mockFieldDescriptor) HasOptionalKeyword() bool                           { return false }
+func (m *mockFieldDescriptor) ProtoType(protoreflect.FieldDescriptor)             {}
 
 // Helper to create a proto field with custom converter options
 func createFieldWithCustomConverter(toFunc, fromFunc *dalv1.ConverterFunc) *protogen.Field {

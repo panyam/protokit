@@ -24,10 +24,10 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/panyam/protokit/names"
-	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/catalog"
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/names"
+	"github.com/panyam/protokit/wasmjs/pkg/core"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -47,13 +47,13 @@ type TSTemplateData struct {
 	SourcePath  string // Primary source proto file (for comment generation)
 
 	// Content data - using TypeScript-specific structures
-	Services []ServiceData    // Services for client generation
+	Services []ServiceData   // Services for client generation
 	Messages []TSMessageInfo // Messages for interface generation (enriched)
 	Enums    []TSEnumInfo    // Enums for type generation (enriched)
 
 	// TypeScript type imports for client generation
-	TypeImports      []string        // DEPRECATED: Use ImportGroups instead
-	ImportGroups     []TSImportGroup // Grouped imports by file path
+	TypeImports  []string        // DEPRECATED: Use ImportGroups instead
+	ImportGroups []TSImportGroup // Grouped imports by file path
 
 	// TypeScript-specific configuration
 	ImportBasePath string // Base path for imports (e.g., "./library/v1")
@@ -62,10 +62,10 @@ type TSTemplateData struct {
 	ExternalImports []ExternalImport // Imports from other packages
 
 	// Additional template-specific fields
-	BaseName           string // Base name for files (e.g., "library_v1")
-	DeserializerName   string // Deserializer class name
-	FactoryName        string // Factory class name
-	SchemaRegistryName string // Schema registry name
+	BaseName           string         // Base name for files (e.g., "library_v1")
+	DeserializerName   string         // Deserializer class name
+	FactoryName        string         // Factory class name
+	SchemaRegistryName string         // Schema registry name
 	SchemaImports      []SchemaImport // Schema registry imports for package-level consolidation
 
 	// Computed flags for template conditionals
@@ -131,13 +131,13 @@ type TSFieldInfo struct {
 
 // TSEnumInfo extends basic enum info with TypeScript-specific fields
 type TSEnumInfo struct {
-	Name               string          // Original proto enum name
-	TSName             string          // TypeScript enum name
-	PackageName        string          // Proto package name
-	FullyQualifiedName string          // Full proto name
-	ProtoFile          string          // Source proto file
-	Comment            string          // Leading comment
-	Values             []TSEnumValue   // TypeScript enum values
+	Name               string        // Original proto enum name
+	TSName             string        // TypeScript enum name
+	PackageName        string        // Proto package name
+	FullyQualifiedName string        // Full proto name
+	ProtoFile          string        // Source proto file
+	Comment            string        // Leading comment
+	Values             []TSEnumValue // TypeScript enum values
 }
 
 // TSEnumValue represents an enum value in TypeScript
@@ -157,12 +157,12 @@ type ExternalImport struct {
 // TSDataBuilder builds template data structures specifically for TypeScript generation.
 // This focuses on TypeScript-specific concerns like interfaces, type imports, and client generation.
 type TSDataBuilder struct {
-	analyzer         *core.ProtoAnalyzer
-	pathCalc         *core.PathCalculator
-	nameConv         *core.NameConverter
-	serviceFilter    *filters.ServiceFilter
-	methodFilter     *filters.MethodFilter
-	wellKnownMapper  *core.WellKnownTypesMapper
+	analyzer        *core.ProtoAnalyzer
+	pathCalc        *core.PathCalculator
+	nameConv        *core.NameConverter
+	serviceFilter   *filters.ServiceFilter
+	methodFilter    *filters.MethodFilter
+	wellKnownMapper *core.WellKnownTypesMapper
 }
 
 // NewTSDataBuilder creates a new TypeScript data builder with all necessary dependencies.
@@ -174,12 +174,12 @@ func NewTSDataBuilder(
 	methodFilter *filters.MethodFilter,
 ) *TSDataBuilder {
 	return &TSDataBuilder{
-		analyzer:         analyzer,
-		pathCalc:         pathCalc,
-		nameConv:         nameConv,
-		serviceFilter:    serviceFilter,
-		methodFilter:     methodFilter,
-		wellKnownMapper:  core.NewWellKnownTypesMapper(),
+		analyzer:        analyzer,
+		pathCalc:        pathCalc,
+		nameConv:        nameConv,
+		serviceFilter:   serviceFilter,
+		methodFilter:    methodFilter,
+		wellKnownMapper: core.NewWellKnownTypesMapper(),
 	}
 }
 
@@ -191,10 +191,10 @@ func (tb *TSDataBuilder) BuildServiceClientData(
 	criteria *filter.Criteria,
 	config *GenerationConfig,
 ) (*TSTemplateData, error) {
-	
+
 	// Build context
 	context := NewBuildContext(nil, config, packageInfo)
-	
+
 	// Find the file containing this service
 	var serviceFile *protogen.File
 	for _, file := range packageInfo.Files {
@@ -208,20 +208,20 @@ func (tb *TSDataBuilder) BuildServiceClientData(
 			break
 		}
 	}
-	
+
 	if serviceFile == nil {
 		return nil, fmt.Errorf("could not find file containing service %s", service.GoName)
 	}
-	
+
 	// Build service result for this service
 	serviceResult := tb.serviceFilter.ShouldIncludeService(service, criteria)
-	
+
 	// Build service data for this single service
 	serviceData, err := tb.buildServiceDataForTS(service, serviceFile, serviceResult, criteria, context)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build service data: %w", err)
 	}
-	
+
 	services := []ServiceData{*serviceData}
 
 	log.Printf("TS BuildServiceClientData: Service %s has %d methods", service.GoName, len(serviceData.Methods))
@@ -366,13 +366,13 @@ func (tb *TSDataBuilder) collectServiceTypeImports(services []ServiceData) []str
 			}
 		}
 	}
-	
+
 	// Convert set to sorted slice
 	var imports []string
 	for importType := range importSet {
 		imports = append(imports, importType)
 	}
-	
+
 	// Sort for consistent output
 	// Note: using simple append for now, could add sorting if needed
 	return imports
@@ -381,9 +381,9 @@ func (tb *TSDataBuilder) collectServiceTypeImports(services []ServiceData) []str
 // BuildClientData creates TypeScript client template data for services.
 // This builds the data needed for generating TypeScript client classes that call WASM.
 func (tb *TSDataBuilder) BuildClientData(
-    packageInfo *PackageInfo,
-    criteria *filter.Criteria,
-    config *GenerationConfig,
+	packageInfo *PackageInfo,
+	criteria *filter.Criteria,
+	config *GenerationConfig,
 ) (*TSTemplateData, error) {
 
 	// Build context
@@ -411,7 +411,7 @@ func (tb *TSDataBuilder) BuildClientData(
 
 	// Collect TypeScript imports needed for typed method signatures
 	requiredImports := tb.collectServiceTypeImports(services)
-	
+
 	// Generate names for TypeScript artifacts
 	baseName := strings.ReplaceAll(packageInfo.Name, ".", "_")
 
@@ -892,21 +892,21 @@ func (tb *TSDataBuilder) transformMessages(messages []catalog.MessageInfo, proto
 // buildProtoMessageMap creates a lookup map of protogen.Message by fully qualified name
 func (tb *TSDataBuilder) buildProtoMessageMap(protoFiles []*protogen.File) map[string]*protogen.Message {
 	messageMap := make(map[string]*protogen.Message)
-	
+
 	for _, file := range protoFiles {
 		packageName := string(file.Desc.Package())
-		
+
 		// Add top-level messages
 		for _, msg := range file.Messages {
 			messageName := string(msg.Desc.Name())
 			fullyQualifiedName := packageName + "." + messageName
 			messageMap[fullyQualifiedName] = msg
-			
+
 			// Add nested messages recursively
 			tb.addNestedMessages(messageMap, msg, packageName)
 		}
 	}
-	
+
 	return messageMap
 }
 
@@ -917,7 +917,7 @@ func (tb *TSDataBuilder) addNestedMessages(messageMap map[string]*protogen.Messa
 		nestedName := string(nestedMsg.Desc.Name())
 		fullyQualifiedName := packageName + "." + parentName + "." + nestedName
 		messageMap[fullyQualifiedName] = nestedMsg
-		
+
 		// Recursively add nested messages
 		tb.addNestedMessages(messageMap, nestedMsg, packageName)
 	}
@@ -928,9 +928,9 @@ func (tb *TSDataBuilder) extractFieldInfo(protoMessage *protogen.Message) []TSFi
 	if protoMessage == nil {
 		return []TSFieldInfo{}
 	}
-	
+
 	fields := make([]TSFieldInfo, 0, len(protoMessage.Fields))
-	
+
 	for _, field := range protoMessage.Fields {
 		fieldNumber := int32(field.Desc.Number())
 		fieldInfo := TSFieldInfo{
@@ -942,13 +942,13 @@ func (tb *TSDataBuilder) extractFieldInfo(protoMessage *protogen.Message) []TSFi
 			IsOptional:   field.Desc.HasOptionalKeyword(),
 			Comment:      strings.TrimSpace(string(field.Comments.Leading)),
 		}
-		
+
 		// Handle oneof fields
 		if field.Oneof != nil {
 			fieldInfo.IsOneof = true
 			fieldInfo.OneofGroup = string(field.Oneof.Desc.Name())
 		}
-		
+
 		// Determine field type and TypeScript type
 		kind := field.Desc.Kind()
 		switch kind.String() {
@@ -973,15 +973,15 @@ func (tb *TSDataBuilder) extractFieldInfo(protoMessage *protogen.Message) []TSFi
 					if len(mapFields) >= 2 {
 						keyField := mapFields[0]   // Key field
 						valueField := mapFields[1] // Value field
-						
+
 						keyType := tb.protoKindToTSType(keyField.Desc.Kind())
 						valueType := tb.protoKindToTSType(valueField.Desc.Kind())
-						
+
 						// Handle message value types
 						if valueField.Desc.Kind().String() == "message" && valueField.Message != nil {
 							valueType = string(valueField.Message.Desc.Name())
 						}
-						
+
 						fieldInfo.TSType = fmt.Sprintf("Record<%s, %s>", keyType, valueType)
 						fieldInfo.DefaultValue = "{}"
 					} else {
@@ -1036,21 +1036,21 @@ func (tb *TSDataBuilder) extractFieldInfo(protoMessage *protogen.Message) []TSFi
 			fieldInfo.TSType = "any"
 			fieldInfo.DefaultValue = "undefined"
 		}
-		
+
 		// Handle repeated fields
 		if fieldInfo.IsRepeated {
 			fieldInfo.TSType = fieldInfo.TSType + "[]"
 			fieldInfo.DefaultValue = "[]"
 		}
-		
+
 		// Handle optional fields
 		if fieldInfo.IsOptional {
 			fieldInfo.TSType = fieldInfo.TSType + " | undefined"
 		}
-		
+
 		fields = append(fields, fieldInfo)
 	}
-	
+
 	return fields
 }
 
@@ -1059,21 +1059,21 @@ func (tb *TSDataBuilder) extractOneofGroups(protoMessage *protogen.Message) []st
 	if protoMessage == nil {
 		return []string{}
 	}
-	
+
 	oneofMap := make(map[string]bool)
-	
+
 	for _, field := range protoMessage.Fields {
 		if field.Oneof != nil {
 			oneofName := string(field.Oneof.Desc.Name())
 			oneofMap[oneofName] = true
 		}
 	}
-	
+
 	groups := make([]string, 0, len(oneofMap))
 	for group := range oneofMap {
 		groups = append(groups, group)
 	}
-	
+
 	return groups
 }
 

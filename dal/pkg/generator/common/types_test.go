@@ -20,21 +20,21 @@ import (
 
 func TestGetWellKnownTypeMapping(t *testing.T) {
 	tests := []struct {
-		name          string
-		protoFullName string
-		expectExists  bool
+		name           string
+		protoFullName  string
+		expectExists   bool
 		expectedGoType string
 	}{
 		{
-			name:          "Timestamp",
-			protoFullName: "google.protobuf.Timestamp",
-			expectExists:  true,
+			name:           "Timestamp",
+			protoFullName:  "google.protobuf.Timestamp",
+			expectExists:   true,
 			expectedGoType: "time.Time",
 		},
 		{
-			name:          "Any",
-			protoFullName: "google.protobuf.Any",
-			expectExists:  true,
+			name:           "Any",
+			protoFullName:  "google.protobuf.Any",
+			expectExists:   true,
 			expectedGoType: "[]byte",
 		},
 		{

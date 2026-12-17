@@ -34,7 +34,7 @@ The core package follows these principles:
 
 The package provides three main utility types:
 
-NameConverter
+# NameConverter
 
 Handles naming convention transformations between different languages:
 
@@ -43,7 +43,7 @@ Handles naming convention transformations between different languages:
   - Go naming → TypeScript naming
   - Special cases: acronyms, reserved words, flattening
 
-PathCalculator
+# PathCalculator
 
 Calculates import paths and file paths:
 
@@ -52,7 +52,7 @@ Calculates import paths and file paths:
   - Relative path resolution
   - TypeScript import path generation
 
-ProtoAnalyzer
+# ProtoAnalyzer
 
 Analyzes protobuf definitions for generation decisions:
 
@@ -62,7 +62,7 @@ Analyzes protobuf definitions for generation decisions:
   - Annotation inspection
   - Well-known type detection
 
-WellKnownTypes
+# WellKnownTypes
 
 Handles Google's well-known protobuf types:
 

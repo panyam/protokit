@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/panyam/protokit/dal/tests/gen/go/api"
-	gormgen "github.com/panyam/protokit/dal/tests/gen/gorm/gorm"
 	"github.com/panyam/protokit/dal/tests/gen/gorm/dal/gorm"
+	gormgen "github.com/panyam/protokit/dal/tests/gen/gorm/gorm"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -721,9 +721,9 @@ func TestTestRecord1WithEnums(t *testing.T) {
 
 	// Create a record with all enum field types
 	record := &gormgen.TestRecord1GORM{
-		TimeField:   time.Now().Truncate(time.Second),
-		ExtraData:   []byte("test data"),
-		AnEnum:      api.SampleEnum_SAMPLE_ENUM_B,
+		TimeField: time.Now().Truncate(time.Second),
+		ExtraData: []byte("test data"),
+		AnEnum:    api.SampleEnum_SAMPLE_ENUM_B,
 		ListOfEnums: []api.SampleEnum{
 			api.SampleEnum_SAMPLE_ENUM_A,
 			api.SampleEnum_SAMPLE_ENUM_B,
@@ -785,9 +785,9 @@ func TestTestRecord1EnumRoundTrip(t *testing.T) {
 	// Create via API -> GORM conversion (using the test from testany_converters_test.go pattern)
 	// Note: This tests that the GORM struct can be stored and retrieved correctly
 	gormRecord := &gormgen.TestRecord1GORM{
-		TimeField:   time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC),
-		ExtraData:   []byte("test extra data"),
-		AnEnum:      api.SampleEnum_SAMPLE_ENUM_C,
+		TimeField: time.Date(2024, 6, 15, 10, 30, 0, 0, time.UTC),
+		ExtraData: []byte("test extra data"),
+		AnEnum:    api.SampleEnum_SAMPLE_ENUM_C,
 		ListOfEnums: []api.SampleEnum{
 			api.SampleEnum_SAMPLE_ENUM_UNSPECIFIED,
 			api.SampleEnum_SAMPLE_ENUM_A,

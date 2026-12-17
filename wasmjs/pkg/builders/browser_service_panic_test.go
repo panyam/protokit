@@ -24,9 +24,11 @@ import (
 )
 
 // TestBrowserServicePanic reproduces the exact nil pointer panic scenario:
-// service TestService {
-//    option (protokit.wasmjs.v1.browser_provided) = true;
-// }
+//
+//	service TestService {
+//	   option (protokit.wasmjs.v1.browser_provided) = true;
+//	}
+//
 // (Service with browser_provided option but no RPC methods)
 func TestBrowserServicePanic(t *testing.T) {
 	t.Run("BrowserServiceWithNoMethods", func(t *testing.T) {
@@ -35,26 +37,26 @@ func TestBrowserServicePanic(t *testing.T) {
 			GoName:  "TestService",
 			Methods: []*protogen.Method{}, // No methods - this causes the panic
 		}
-		
+
 		// Create minimal package info
 		packageInfo := &PackageInfo{
 			Name: "test.v1",
 			Path: "test/v1",
 		}
-		
+
 		// Create TSDataBuilder
 		dataBuilder := createMockTSDataBuilder()
-		
+
 		// Create filter criteria
 		criteria := &filter.Criteria{}
-		
+
 		// Create generation config
 		config := &GenerationConfig{
 			JSStructure: "namespaced",
 			JSNamespace: "testApp",
 			ModuleName:  "test_module",
 		}
-		
+
 		// This should reproduce the panic: BuildServiceClientData calls buildServiceDataForTS
 		// which returns nil for services with no methods, then line 206 does *serviceData (panic!)
 		defer func() {
@@ -63,10 +65,10 @@ func TestBrowserServicePanic(t *testing.T) {
 				t.Log("This confirms the nil pointer dereference bug when buildServiceDataForTS returns nil")
 			}
 		}()
-		
+
 		// Call the method that causes the panic
 		result, err := dataBuilder.BuildServiceClientData(packageInfo, mockService, criteria, config)
-		
+
 		if err != nil {
 			t.Logf("BuildServiceClientData failed with error: %v", err)
 		} else if result == nil {
@@ -82,26 +84,26 @@ func TestBrowserServicePanicFixed(t *testing.T) {
 	t.Run("BrowserServiceWithNoMethodsFixed", func(t *testing.T) {
 		// Same setup as panic test
 		mockService := &protogen.Service{
-			GoName:  "TestService", 
+			GoName:  "TestService",
 			Methods: []*protogen.Method{},
 		}
-		
+
 		packageInfo := &PackageInfo{
 			Name: "test.v1",
 			Path: "test/v1",
 		}
-		
+
 		dataBuilder := createMockTSDataBuilder()
 		criteria := &filter.Criteria{}
 		config := &GenerationConfig{
 			JSStructure: "namespaced",
-			JSNamespace: "testApp", 
+			JSNamespace: "testApp",
 			ModuleName:  "test_module",
 		}
-		
+
 		// This should NOT panic after the fix
 		result, err := dataBuilder.BuildServiceClientData(packageInfo, mockService, criteria, config)
-		
+
 		if err != nil {
 			t.Logf("BuildServiceClientData failed gracefully: %v", err)
 		} else if result == nil {
@@ -109,7 +111,7 @@ func TestBrowserServicePanicFixed(t *testing.T) {
 		} else {
 			t.Errorf("Unexpected success for service with no methods")
 		}
-		
+
 		t.Log("SUCCESS: No panic occurred - fix is working")
 	})
 }

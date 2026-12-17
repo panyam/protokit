@@ -2,7 +2,10 @@ package generator
 
 import (
 	"encoding/json"
+	"go/ast"
 	"go/format"
+	"go/parser"
+	"go/token"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,6 +16,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/types/descriptorpb"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/mcp/annotations"
 	ptestutil "github.com/panyam/protokit/mcp/internal/testutil"
 	"github.com/panyam/protokit/names"
@@ -943,5 +947,50 @@ func TestOutputGofmtClean(t *testing.T) {
 		formatted, err := format.Source([]byte(src))
 		require.NoError(t, err)
 		assert.Equal(t, string(formatted), src, variants)
+	}
+}
+
+// TestNothingToGenerateWritesNoFile checks files whose services yield no tools, resources or
+// prompts. protogen fails the whole run on a file it created but nothing was written to.
+func TestNothingToGenerateWritesNoFile(t *testing.T) {
+	excluded := filter.NewCriteria()
+	excluded.ServicesSet["OtherService"] = true
+	for name, tt := range map[string]struct {
+		svc ptestutil.Service
+		cfg Config
+	}{
+		"filtered out": {ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{{
+			Name: "GetUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse",
+		}}}, Config{Filter: excluded}},
+		"only streaming": {ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{{
+			Name: "WatchUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", ServerStreaming: true,
+		}}}, Config{}},
+	} {
+		plugin := makePlugin(t, tt.svc)
+		_, file := ptestutil.FindServiceFile(t, plugin, tt.svc.Name)
+		Generate(plugin, file, tt.cfg)
+		resp := plugin.Response()
+		assert.Equal(t, "", resp.GetError(), name)
+		assert.Len(t, resp.File, 0, name)
+	}
+}
+
+// TestOneImportBlock checks package_suffix output, where the message types come from another
+// package. protogen's imports and the template's used to make two blocks (#57).
+func TestOneImportBlock(t *testing.T) {
+	svc := ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{{
+		Name: "GetUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse",
+	}}}
+	for _, cfg := range []Config{{}, {PackageSuffix: "mcp"}, {PackageSuffix: "mcp", Variants: map[string]bool{"grpc": true, "connect": true}}} {
+		src := generate(t, svc, cfg)
+		f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.ImportsOnly)
+		require.NoError(t, err)
+		blocks := 0
+		for _, d := range f.Decls {
+			if g, ok := d.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
+				blocks++
+			}
+		}
+		assert.Equal(t, 1, blocks, cfg)
 	}
 }

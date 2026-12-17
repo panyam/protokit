@@ -657,9 +657,9 @@ func TestRecord2Conversion_Int32ToMessage(t *testing.T) {
 	src := &api.TestRecord2{
 		Name: "test-record",
 		Int32ToMessage: map[int32]*api.MapValueMessage{
-			1:   {Label: "first", Count: 10},
-			42:  {Label: "answer", Count: 42},
-			-5:  {Label: "negative", Count: -5},
+			1:  {Label: "first", Count: 10},
+			42: {Label: "answer", Count: 42},
+			-5: {Label: "negative", Count: -5},
 		},
 	}
 
@@ -702,7 +702,7 @@ func TestRecord2Conversion_Int64ToMessage(t *testing.T) {
 	src := &api.TestRecord2{
 		Name: "int64-test",
 		Int64ToMessage: map[int64]*api.MapValueMessage{
-			9223372036854775807: {Label: "max-int64", Count: 1},
+			9223372036854775807:  {Label: "max-int64", Count: 1},
 			-9223372036854775808: {Label: "min-int64", Count: 2},
 		},
 	}

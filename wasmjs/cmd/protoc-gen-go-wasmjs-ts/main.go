@@ -306,11 +306,11 @@ TypeScript implementation:
 
 The generator uses a layered architecture:
 
-  1. TSGenerator (pkg/generators/ts_generator.go): Top-level orchestrator
-  2. BaseGenerator: Artifact collection and classification
-  3. TSDataBuilder: Template data construction
-  4. TSRenderer: Template rendering
-  5. Filters: Service/method filtering
+ 1. TSGenerator (pkg/generators/ts_generator.go): Top-level orchestrator
+ 2. BaseGenerator: Artifact collection and classification
+ 3. TSDataBuilder: Template data construction
+ 4. TSRenderer: Template rendering
+ 5. Filters: Service/method filtering
 
 This separation enables:
 
@@ -428,7 +428,7 @@ func main() {
 	// JavaScript API structure
 	jsStructure := flagSet.String("js_structure", "namespaced", "JavaScript API structure (namespaced|flat|service_based)")
 	jsNamespace := flagSet.String("js_namespace", "", "Global JavaScript namespace (default: lowercase package name)")
-	
+
 	// TypeScript-specific options
 	moduleName := flagSet.String("module_name", "", "TypeScript module name (default: package_services)")
 
@@ -440,7 +440,7 @@ func main() {
 	protogen.Options{
 		ParamFunc: flagSet.Set,
 	}.Run(func(gen *protogen.Plugin) error {
-		
+
 		// Create generation configuration
 		config := &builders.GenerationConfig{
 			TSExportPath:      *tsExportPath,
