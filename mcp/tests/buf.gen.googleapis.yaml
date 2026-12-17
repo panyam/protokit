@@ -1,0 +1,12 @@
+# Captures protoc-gen-mcp's request for googleapis' service files, for the golden test. Run
+# `make buf`. It reads googleapis at the commit buf.lock pins.
+version: v2
+plugins:
+  - local: [go, run, ./internal/protoc-gen-request]
+    out: testdata/requests
+    strategy: all
+    opt:
+      - out=googleapis.json
+      - paths=source_relative
+      - variants=grpc
+      - variants=connect
