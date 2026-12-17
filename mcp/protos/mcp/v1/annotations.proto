@@ -52,6 +52,21 @@ message MCPToolOptions {
   // When set, the text content uses this rendered summary instead of raw JSON.
   // Only used when structured_output is true (structured content carries the data).
   string result_summary = 5;
+
+  // MCP tool hints. Clients use them to decide, for example, whether a call needs
+  // the user's approval. Unset hints take the spec's defaults: not read-only,
+  // destructive, not idempotent, open-world.
+  // read_only and idempotent default from the method's idempotency_level:
+  // NO_SIDE_EFFECTS sets both, IDEMPOTENT sets idempotent.
+
+  // The tool doesn't change its environment.
+  optional bool read_only = 6;
+  // The tool may destroy or overwrite data. Meaningful only when not read-only.
+  optional bool destructive = 7;
+  // Calling the tool again with the same arguments has no further effect.
+  optional bool idempotent = 8;
+  // The tool reaches outside systems, such as the web, rather than a closed domain.
+  optional bool open_world = 9;
 }
 
 // MCPResourceOptions exposes a gRPC method as an MCP resource or resource template.
