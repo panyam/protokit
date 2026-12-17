@@ -226,6 +226,7 @@ func Register{{ .Name }}MCPResources(srv runtime.Server, impl {{ .Name }}MCPReso
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 			URITemplate: "{{ .URI }}",
 			Name:        "{{ .Name }}",
+			Description: "{{ .Description }}",
 			MimeType:    "{{ .MimeType }}",
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
@@ -281,6 +282,7 @@ func Forward{{ .Name }}ResourcesToGRPC(srv runtime.Server, client {{ .Name }}Res
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 			URITemplate: "{{ .URI }}",
 			Name:        "{{ .Name }}",
+			Description: "{{ .Description }}",
 			MimeType:    "{{ .MimeType }}",
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
@@ -336,6 +338,7 @@ func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .
 		if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 			URITemplate: "{{ .URI }}",
 			Name:        "{{ .Name }}",
+			Description: "{{ .Description }}",
 			MimeType:    "{{ .MimeType }}",
 			Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}

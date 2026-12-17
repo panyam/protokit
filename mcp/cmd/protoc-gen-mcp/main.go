@@ -2,8 +2,8 @@
 // annotated proto service definitions.
 //
 // It reads mcp_tool, mcp_resource, and mcp_prompt annotations from proto
-// methods and generates typed registration functions (in-process, gRPC
-// forwarding, ConnectRPC forwarding). The generated code registers through
+// methods and generates typed registration functions: in-process always, and
+// gRPC or ConnectRPC forwarding on request. The generated code registers through
 // github.com/panyam/protokit/mcp/runtime, so it works with any MCP library
 // that has a runtime adapter.
 //
@@ -19,16 +19,21 @@
 //	    out: gen
 //	    opt:
 //	      - paths=source_relative
-//	      - variants=inprocess       # omit grpc/connect deps
+//	      - variants=inprocess       # no forwarders, so no grpc/connect deps
 //
 // Options:
 //   - package_suffix: Go package name suffix (default empty). Generates
 //     into the same package as protoc-gen-go output. Set to "mcp" for a
 //     separate sub-package.
-//   - variants: a registration variant to emit: inprocess, grpc or connect.
-//     Repeat the option for more than one (variants=inprocess,variants=grpc).
-//     protoc splits plugin options on commas, so one option can't hold a
-//     list. Default: inprocess and grpc.
+//   - variants: a forwarder to emit: grpc or connect. Repeat the option for
+//     both (variants=grpc,variants=connect). protoc splits plugin options on
+//     commas, so one option can't hold a list. In-process registration always
+//     comes out. variants=inprocess names no forwarder, so on its own it turns
+//     off the default. Default: grpc.
+//   - snake_word: a word to keep whole when a tool or prompt name comes from
+//     its method name. snake_word=OAuth2 turns OAuth2Token into oauth2_token
+//     rather than o_auth2_token. Repeat the option for more words. Default:
+//     none.
 package main
 
 import (
@@ -39,6 +44,7 @@ import (
 	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/panyam/protokit/mcp/generator"
+	"github.com/panyam/protokit/names"
 )
 
 // options holds the plugin's flags. protogen calls flags.Set once per option.
@@ -46,6 +52,7 @@ type options struct {
 	flags         flag.FlagSet
 	packageSuffix *string
 	variants      variantSet
+	snakeWords    names.Words
 }
 
 func newOptions() *options {
@@ -53,12 +60,14 @@ func newOptions() *options {
 	o.packageSuffix = o.flags.String("package_suffix", "",
 		"Suffix for the generated Go package name. Default empty generates into the same package as pb.go.")
 	o.flags.Var(&o.variants, "variants",
-		"A registration variant to generate: inprocess, grpc or connect. Repeat for more. Default: inprocess and grpc.")
+		"A forwarder to generate: grpc or connect. Repeat for both. inprocess alone turns forwarders off. In-process registration always comes out. Default: grpc.")
+	o.flags.Var(&o.snakeWords, "snake_word",
+		"A word to keep whole in tool and prompt names, such as OAuth2. Repeat for more.")
 	return o
 }
 
 func (o *options) config() generator.Config {
-	cfg := generator.Config{PackageSuffix: *o.packageSuffix}
+	cfg := generator.Config{PackageSuffix: *o.packageSuffix, SnakeWords: o.snakeWords}
 	if len(o.variants) > 0 {
 		cfg.Variants = map[string]bool(o.variants)
 	}

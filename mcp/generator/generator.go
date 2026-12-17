@@ -4,9 +4,9 @@
 // protokit/mcp/runtime, so it works with any MCP library that has a runtime
 // adapter.
 //
-// The generator supports three forwarding variants (in-process, gRPC,
-// ConnectRPC), configurable via [Config.Variants]. Templates are loaded
-// from embedded .tmpl files via go:embed.
+// The generator always emits in-process registration. [Config.Variants] adds
+// forwarders to a gRPC or ConnectRPC client. Templates are loaded from
+// embedded .tmpl files via go:embed.
 //
 // Tool annotations support custom names, descriptions, timeouts,
 // structured output with result summary templates, and namespace prefixing.
@@ -27,6 +27,7 @@ import (
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
+	"github.com/panyam/protokit/names"
 )
 
 // Config holds generation options.
@@ -34,14 +35,21 @@ type Config struct {
 	// PackageSuffix is appended to the Go package name. Default: "mcp".
 	PackageSuffix string
 
-	// Variants controls which registration flavors to generate.
-	// Valid values: "inprocess", "grpc", "connect".
-	// Default (nil or empty): all three.
+	// Variants picks the forwarders to generate: "grpc" adds Forward<Svc>ToGRPC and "connect"
+	// adds Forward<Svc>ToConnect. In-process registration (Register<Svc>MCP) always comes out.
+	// "inprocess" selects no forwarder, so a set holding only "inprocess" turns off the default.
+	// Default (nil or empty): [DefaultVariants].
 	Variants map[string]bool
+
+	// SnakeWords lists words to keep whole when a tool or prompt name comes from its method
+	// name, such as "OAuth2": with it, OAuth2Token becomes oauth2_token, not o_auth2_token.
+	// See names.SnakeCaser for how a word matches. Default empty. A word added later renames
+	// every tool whose method name contains it.
+	SnakeWords []string
 }
 
-// DefaultVariants are emitted when no explicit variants are configured.
-var DefaultVariants = map[string]bool{"inprocess": true, "grpc": true}
+// DefaultVariants are the forwarders emitted when Config.Variants is empty.
+var DefaultVariants = map[string]bool{"grpc": true}
 
 // HasVariant reports whether a variant should be generated.
 func (c Config) HasVariant(name string) bool {
@@ -221,7 +229,7 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 	}
 
 	for _, svc := range file.Services {
-		sd, err := collectServiceData(svc, file, gf)
+		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords})
 		if err != nil {
 			return fileData{}, err
 		}
@@ -233,7 +241,7 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 	return data, nil
 }
 
-func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile) (serviceData, error) {
+func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
 	sd := serviceData{
 		Name: svc.GoName,
 	}
@@ -306,7 +314,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 		}
 
 		if promptOpts != nil {
-			pd := collectPrompt(method, promptOpts, sd.Namespace, reqType, respType)
+			pd := collectPrompt(method, promptOpts, sd.Namespace, reqType, respType, caser)
 			sd.Prompts = append(sd.Prompts, pd)
 			// Collect completions for prompt arguments.
 			if len(promptOpts.CompletableFields) > 0 {
@@ -322,7 +330,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			continue
 		}
 
-		toolName, err := resolveToolName(sd.Namespace, method, toolOpts)
+		toolName, err := resolveToolName(sd.Namespace, method, toolOpts, caser)
 		if err != nil {
 			return sd, fmt.Errorf("method %s: %w", method.GoName, err)
 		}
@@ -451,8 +459,8 @@ func collectSampling(method *protogen.Method, opts *mcpv1.MCPSamplingOptions) sa
 	}
 }
 
-func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namespace, reqType, respType string) promptData {
-	name := MethodToSnakeCase(method.GoName)
+func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namespace, reqType, respType string, caser names.SnakeCaser) promptData {
+	name := caser.ToSnakeCase(method.GoName)
 	if opts.Name != "" {
 		name = opts.Name
 	}
@@ -516,7 +524,7 @@ func collectResource(method *protogen.Method, opts *mcpv1.MCPResourceOptions, re
 	}, nil
 }
 
-func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPToolOptions) (string, error) {
+func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPToolOptions, caser names.SnakeCaser) (string, error) {
 	var name string
 	if opts != nil && opts.Name != "" {
 		if err := ValidateToolName(opts.Name); err != nil {
@@ -524,7 +532,7 @@ func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPT
 		}
 		name = opts.Name
 	} else {
-		name = MethodToSnakeCase(method.GoName)
+		name = caser.ToSnakeCase(method.GoName)
 	}
 	return PrefixWithNamespace(namespace, name), nil
 }

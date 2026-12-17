@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/panyam/protokit/mcp/internal/assert"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/panyam/protokit/mcp/annotations"
 	ptestutil "github.com/panyam/protokit/mcp/internal/testutil"
+	"github.com/panyam/protokit/names"
 )
 
 // buildExtensionBytes encodes annotation fields as raw proto bytes suitable
@@ -90,7 +92,7 @@ func collectTools(t *testing.T, svc ptestutil.Service) []toolData {
 	plugin := makePlugin(t, svc)
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 	return sd.Tools
 }
@@ -205,7 +207,7 @@ func TestAnnotationNamespace(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Tools, 1)
@@ -231,7 +233,7 @@ func TestAnnotationNamespaceWithToolName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Tools, 1)
@@ -255,7 +257,7 @@ func TestAnnotationInvalidToolName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "invalid mcp_tool.name")
 }
@@ -277,7 +279,7 @@ func TestAnnotationInvalidTimeout(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "UserService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "invalid timeout")
 }
@@ -299,7 +301,7 @@ func collectResources(t *testing.T, svc ptestutil.Service) []resourceData {
 	plugin := makePlugin(t, svc)
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 	return sd.Resources
 }
@@ -393,7 +395,7 @@ func TestResourceNoURITemplate(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BadService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "uri_template is required")
 }
@@ -423,7 +425,7 @@ func TestResourceMutualExclusion(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BadService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	_, err := collectServiceData(protoSvc, protoFile, gf)
+	_, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cannot have multiple MCP annotations")
 }
@@ -454,7 +456,7 @@ func TestMixedToolAndResource(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "MixedService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	assert.Len(t, sd.Tools, 1, "should have 1 tool")
@@ -508,7 +510,7 @@ func TestPromptRegistration(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
@@ -542,11 +544,46 @@ func TestPromptDefaultName(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
 	assert.Equal(t, "summarize_document", sd.Prompts[0].PromptName)
+}
+
+// TestSnakeWordsReachNames checks that Config.SnakeWords reaches the names derived from
+// method names, for tools and prompts both.
+func TestSnakeWordsReachNames(t *testing.T) {
+	plugin := makePlugin(t, ptestutil.Service{
+		Name: "AuthService",
+		Methods: []ptestutil.Method{{
+			Name:       "RefreshOAuth2Token",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+		}, {
+			Name:       "ExplainOAuth2",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+			Options: methodOptionsWithPrompt(map[protowire.Number]any{
+				2: "Explain", // description only, no custom name
+			}),
+		}},
+	})
+	_, protoFile := ptestutil.FindServiceFile(t, plugin, "AuthService")
+	gf := plugin.NewGeneratedFile("_test.go", "")
+
+	data, err := collectFileData(protoFile, gf, Config{})
+	require.NoError(t, err)
+	require.Len(t, data.Services, 1)
+	require.Len(t, data.Services[0].Tools, 1)
+	require.Len(t, data.Services[0].Prompts, 1)
+	assert.Equal(t, "refresh_o_auth2_token", data.Services[0].Tools[0].ToolName)
+	assert.Equal(t, "explain_o_auth2", data.Services[0].Prompts[0].PromptName)
+
+	data, err = collectFileData(protoFile, gf, Config{SnakeWords: []string{"OAuth2"}})
+	require.NoError(t, err)
+	assert.Equal(t, "refresh_oauth2_token", data.Services[0].Tools[0].ToolName)
+	assert.Equal(t, "explain_oauth2", data.Services[0].Prompts[0].PromptName)
 }
 
 // TestPromptWithNamespace verifies that mcp_service.namespace prefixes
@@ -567,7 +604,7 @@ func TestPromptWithNamespace(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "DocService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Prompts, 1)
@@ -633,7 +670,7 @@ func TestCompletionFromPrompt(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BookService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Completions, 1)
@@ -665,7 +702,7 @@ func TestCompletionFromResource(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "BookService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	require.Len(t, sd.Completions, 1)
@@ -718,7 +755,7 @@ func TestNoCompletions(t *testing.T) {
 
 	protoSvc, protoFile := ptestutil.FindServiceFile(t, plugin, "SimpleService")
 	gf := plugin.NewGeneratedFile("_test.go", "")
-	sd, err := collectServiceData(protoSvc, protoFile, gf)
+	sd, err := collectServiceData(protoSvc, protoFile, gf, names.SnakeCaser{})
 	require.NoError(t, err)
 
 	assert.Empty(t, sd.Completions)
@@ -734,5 +771,44 @@ func TestCompleteMethodName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		assert.Equal(t, tt.want, completeMethodName(tt.field), "field=%q", tt.field)
+	}
+}
+
+// generate runs Generate on the test file and returns the generated Go source.
+func generate(t *testing.T, svc ptestutil.Service, cfg Config) string {
+	t.Helper()
+	plugin := makePlugin(t, svc)
+	_, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
+	Generate(plugin, protoFile, cfg)
+	resp := plugin.Response()
+	require.Equal(t, "", resp.GetError())
+	require.Len(t, resp.File, 1)
+	return resp.File[0].GetContent()
+}
+
+// TestVariantsAlwaysEmitInProcess checks that the in-process Register function comes out
+// whatever variants a config names. grpc and connect only add forwarders.
+func TestVariantsAlwaysEmitInProcess(t *testing.T) {
+	svc := ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{{
+			Name:       "GetUser",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+		}},
+	}
+	for _, tt := range []struct {
+		variants      map[string]bool
+		grpc, connect bool
+	}{
+		{nil, true, false},
+		{map[string]bool{"grpc": true}, true, false},
+		{map[string]bool{"connect": true}, false, true},
+		{map[string]bool{"inprocess": true}, false, false},
+	} {
+		src := generate(t, svc, Config{Variants: tt.variants})
+		assert.Contains(t, src, "func RegisterUserServiceMCP(", tt.variants)
+		assert.Equal(t, tt.grpc, strings.Contains(src, "func ForwardUserServiceToGRPC("), tt.variants)
+		assert.Equal(t, tt.connect, strings.Contains(src, "func ForwardUserServiceToConnect("), tt.variants)
 	}
 }
