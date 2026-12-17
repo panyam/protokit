@@ -347,3 +347,218 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 	)
 }
+
+// --- HintCases ---
+
+// HintCasesMCPServer is the interface that in-process implementations must satisfy.
+// Its methods match the gRPC server interface, so a gRPC implementation satisfies it.
+// runtime.Elicit, runtime.Sample and runtime.ReportProgress reach the MCP session
+// through ctx.
+type HintCasesMCPServer interface {
+	Lookup(ctx context.Context, req *Empty) (*Empty, error)
+	Purge(ctx context.Context, req *Empty) (*Empty, error)
+	Plain(ctx context.Context, req *Empty) (*Empty, error)
+}
+
+// RegisterHintCasesMCP registers MCP tools from HintCases with an in-process implementation.
+func RegisterHintCasesMCP(srv runtime.Server, impl HintCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Lookup(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Purge(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Plain(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// HintCasesGRPCClient is the gRPC client interface for forwarding.
+type HintCasesGRPCClient interface {
+	Lookup(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+	Purge(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+	Plain(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+}
+
+// ForwardHintCasesToGRPC registers MCP tools that forward to a gRPC HintCases client.
+func ForwardHintCasesToGRPC(srv runtime.Server, client HintCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Lookup(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Purge(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Plain(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// ConnectHintCasesClient is the ConnectRPC client interface for forwarding.
+type ConnectHintCasesClient interface {
+	Lookup(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+	Purge(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+	Plain(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+}
+
+// ForwardHintCasesToConnect registers MCP tools that forward to a ConnectRPC HintCases client.
+func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Lookup(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Purge(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Plain(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+	)
+}

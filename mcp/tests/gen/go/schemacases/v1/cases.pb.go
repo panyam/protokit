@@ -687,7 +687,12 @@ const file_schemacases_v1_cases_proto_rawDesc = "" +
 	"\bRequired\x12\x1f.schemacases.v1.RequiredRequest\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x12>\n" +
 	"\tRecursive\x12\x14.schemacases.v1.Tree\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x12D\n" +
 	"\x06Oneofs\x12\x1d.schemacases.v1.OneofsRequest\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x1a\v\x92\xf4\x18\a\n" +
-	"\x05casesB\xc3\x01\n" +
+	"\x05cases2\xd9\x01\n" +
+	"\tHintCases\x12A\n" +
+	"\x06Lookup\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\t\xca\xf3\x18\x02H\x00\x90\x02\x01\x12?\n" +
+	"\x05Purge\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\b\xca\xf3\x18\x048\x01@\x01\x12;\n" +
+	"\x05Plain\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x1a\v\x92\xf4\x18\a\n" +
+	"\x05hintsB\xc3\x01\n" +
 	"\x12com.schemacases.v1B\n" +
 	"CasesProtoP\x01ZHgithub.com/panyam/protokit/mcp/tests/gen/go/schemacases/v1;schemacasesv1\xa2\x02\x03SXX\xaa\x02\x0eSchemacases.V1\xca\x02\x0eSchemacases\\V1\xe2\x02\x1aSchemacases\\V1\\GPBMetadata\xea\x02\x0fSchemacases::V1b\x06proto3"
 
@@ -727,13 +732,19 @@ var file_schemacases_v1_cases_proto_depIdxs = []int32{
 	4,  // 7: schemacases.v1.SchemaCases.Required:input_type -> schemacases.v1.RequiredRequest
 	5,  // 8: schemacases.v1.SchemaCases.Recursive:input_type -> schemacases.v1.Tree
 	7,  // 9: schemacases.v1.SchemaCases.Oneofs:input_type -> schemacases.v1.OneofsRequest
-	1,  // 10: schemacases.v1.SchemaCases.Comments:output_type -> schemacases.v1.Empty
-	1,  // 11: schemacases.v1.SchemaCases.Validated:output_type -> schemacases.v1.Empty
-	1,  // 12: schemacases.v1.SchemaCases.Required:output_type -> schemacases.v1.Empty
-	1,  // 13: schemacases.v1.SchemaCases.Recursive:output_type -> schemacases.v1.Empty
-	1,  // 14: schemacases.v1.SchemaCases.Oneofs:output_type -> schemacases.v1.Empty
-	10, // [10:15] is the sub-list for method output_type
-	5,  // [5:10] is the sub-list for method input_type
+	1,  // 10: schemacases.v1.HintCases.Lookup:input_type -> schemacases.v1.Empty
+	1,  // 11: schemacases.v1.HintCases.Purge:input_type -> schemacases.v1.Empty
+	1,  // 12: schemacases.v1.HintCases.Plain:input_type -> schemacases.v1.Empty
+	1,  // 13: schemacases.v1.SchemaCases.Comments:output_type -> schemacases.v1.Empty
+	1,  // 14: schemacases.v1.SchemaCases.Validated:output_type -> schemacases.v1.Empty
+	1,  // 15: schemacases.v1.SchemaCases.Required:output_type -> schemacases.v1.Empty
+	1,  // 16: schemacases.v1.SchemaCases.Recursive:output_type -> schemacases.v1.Empty
+	1,  // 17: schemacases.v1.SchemaCases.Oneofs:output_type -> schemacases.v1.Empty
+	1,  // 18: schemacases.v1.HintCases.Lookup:output_type -> schemacases.v1.Empty
+	1,  // 19: schemacases.v1.HintCases.Purge:output_type -> schemacases.v1.Empty
+	1,  // 20: schemacases.v1.HintCases.Plain:output_type -> schemacases.v1.Empty
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -759,7 +770,7 @@ func file_schemacases_v1_cases_proto_init() {
 			NumEnums:      1,
 			NumMessages:   8,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_schemacases_v1_cases_proto_goTypes,
 		DependencyIndexes: file_schemacases_v1_cases_proto_depIdxs,
