@@ -34,6 +34,13 @@
 //     its method name. snake_word=OAuth2 turns OAuth2Token into oauth2_token
 //     rather than o_auth2_token. Repeat the option for more words. Default:
 //     none.
+//   - service: a service to generate, by short name. Repeat for more.
+//     Default: every service.
+//   - include_method, exclude_method: globs over method short names, such as
+//     Get* or *Internal. With any include_method, only matching methods
+//     generate. exclude_method wins. Repeat either for more. A server can
+//     also filter at registration with runtime.IncludeMethods and
+//     runtime.ExcludeMethods.
 package main
 
 import (
@@ -43,6 +50,7 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/types/pluginpb"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/mcp/generator"
 	"github.com/panyam/protokit/names"
 )
@@ -53,6 +61,9 @@ type options struct {
 	packageSuffix *string
 	variants      variantSet
 	snakeWords    names.Words
+	services      stringList
+	includes      stringList
+	excludes      stringList
 }
 
 func newOptions() *options {
@@ -63,15 +74,41 @@ func newOptions() *options {
 		"A forwarder to generate: grpc or connect. Repeat for both. inprocess alone turns forwarders off. In-process registration always comes out. Default: grpc.")
 	o.flags.Var(&o.snakeWords, "snake_word",
 		"A word to keep whole in tool and prompt names, such as OAuth2. Repeat for more.")
+	o.flags.Var(&o.services, "service",
+		"A service to generate, by short name. Repeat for more. Default: every service.")
+	o.flags.Var(&o.includes, "include_method",
+		"A glob over method short names, such as Get*. With any, only matching methods generate. Repeat for more.")
+	o.flags.Var(&o.excludes, "exclude_method",
+		"A glob over method short names to skip, such as *Internal. Wins over include_method. Repeat for more.")
 	return o
 }
 
 func (o *options) config() generator.Config {
 	cfg := generator.Config{PackageSuffix: *o.packageSuffix, SnakeWords: o.snakeWords}
+	if len(o.services)+len(o.includes)+len(o.excludes) > 0 {
+		c := filter.NewCriteria()
+		for _, s := range o.services {
+			c.ServicesSet[s] = true
+		}
+		c.MethodIncludes = o.includes
+		c.MethodExcludes = o.excludes
+		cfg.Filter = c
+	}
 	if len(o.variants) > 0 {
 		cfg.Variants = map[string]bool(o.variants)
 	}
 	return cfg
+}
+
+// stringList is a flag.Value that adds one string per Set. protoc splits plugin options on
+// commas, so a list is a repeated option.
+type stringList []string
+
+func (l *stringList) String() string { return fmt.Sprint([]string(*l)) }
+
+func (l *stringList) Set(v string) error {
+	*l = append(*l, v)
+	return nil
 }
 
 // variantSet is a flag.Value that adds one variant per Set.

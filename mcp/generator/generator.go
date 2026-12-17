@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/compiler/protogen"
 
 	"github.com/panyam/protokit/core"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
@@ -48,6 +49,11 @@ type Config struct {
 	// See names.SnakeCaser for how a word matches. Default empty. A word added later renames
 	// every tool whose method name contains it.
 	SnakeWords []string
+
+	// Filter picks the services and methods to generate, through protokit's filter package:
+	// a set of service names, and method globs matched against the method's short name.
+	// Generation skips an excluded method as if it had no annotation. Nil generates everything.
+	Filter *filter.Criteria
 }
 
 // DefaultVariants are the forwarders emitted when Config.Variants is empty.
@@ -263,8 +269,15 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 		Timestamp:     time.Now().UTC().Format(time.RFC3339),
 	}
 
+	criteria := cfg.Filter
+	if criteria == nil {
+		criteria = filter.NewCriteria()
+	}
 	for _, svc := range file.Services {
-		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords})
+		if !filter.Service(svc, criteria, filter.Hooks{}).Include {
+			continue
+		}
+		sd, err := collectServiceDataFiltered(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords}, criteria)
 		if err != nil {
 			return fileData{}, err
 		}
@@ -296,6 +309,10 @@ func checkUniqueToolNames(services []serviceData) error {
 }
 
 func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
+	return collectServiceDataFiltered(svc, file, gf, caser, filter.NewCriteria())
+}
+
+func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser, criteria *filter.Criteria) (serviceData, error) {
 	sd := serviceData{
 		Name: svc.GoName,
 	}
@@ -312,6 +329,9 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 	for _, method := range svc.Methods {
 		// Skip streaming methods — MCP tools are request-response.
 		if method.Desc.IsStreamingClient() || method.Desc.IsStreamingServer() {
+			continue
+		}
+		if !filter.Method(method, criteria, filter.Hooks{}).Include {
 			continue
 		}
 
