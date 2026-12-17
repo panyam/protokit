@@ -45,7 +45,16 @@ const (
 type FileOptions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Make every message in the file a value, unless the message sets value = false.
-	ValueDefault  bool `protobuf:"varint,1,opt,name=value_default,json=valueDefault,proto3" json:"value_default,omitempty"`
+	ValueDefault bool `protobuf:"varint,1,opt,name=value_default,json=valueDefault,proto3" json:"value_default,omitempty"`
+	// Words to keep whole when a generator turns a proto name into snake_case, such as "OAuth2"
+	// or "gRPC". With "OAuth2", a method RefreshOAuth2Token becomes refresh_oauth2_token rather
+	// than refresh_o_auth2_token. The words apply to every file in the same proto package, so one
+	// file can declare them for all. See names.SnakeCaser in protokit for how a word matches.
+	//
+	// protoc-gen-mcp reads them for tool and prompt names, together with its snake_word option.
+	// dal ignores them: GORM names columns itself and knows nothing about the words. Adding a word
+	// renames every derived name that contains it.
+	SnakeWords    []string `protobuf:"bytes,2,rep,name=snake_words,json=snakeWords,proto3" json:"snake_words,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -85,6 +94,13 @@ func (x *FileOptions) GetValueDefault() bool {
 		return x.ValueDefault
 	}
 	return false
+}
+
+func (x *FileOptions) GetSnakeWords() []string {
+	if x != nil {
+		return x.SnakeWords
+	}
+	return nil
 }
 
 // MessageOptions describes one message.
@@ -324,9 +340,11 @@ var File_protokit_core_v1_options_proto protoreflect.FileDescriptor
 
 const file_protokit_core_v1_options_proto_rawDesc = "" +
 	"\n" +
-	"\x1eprotokit/core/v1/options.proto\x12\x10protokit.core.v1\x1a google/protobuf/descriptor.proto\"2\n" +
+	"\x1eprotokit/core/v1/options.proto\x12\x10protokit.core.v1\x1a google/protobuf/descriptor.proto\"S\n" +
 	"\vFileOptions\x12#\n" +
-	"\rvalue_default\x18\x01 \x01(\bR\fvalueDefault\"X\n" +
+	"\rvalue_default\x18\x01 \x01(\bR\fvalueDefault\x12\x1f\n" +
+	"\vsnake_words\x18\x02 \x03(\tR\n" +
+	"snakeWords\"X\n" +
 	"\x0eMessageOptions\x12\x19\n" +
 	"\x05value\x18\x01 \x01(\bH\x00R\x05value\x88\x01\x01\x12!\n" +
 	"\fkeep_unknown\x18\x02 \x01(\bR\vkeepUnknownB\b\n" +
