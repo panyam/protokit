@@ -25,6 +25,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // Server is the part of an MCP library that generated code registers with. Every adapter
@@ -67,6 +69,26 @@ type Tool struct {
 	OutputSchema json.RawMessage
 	Timeout      time.Duration
 	Handler      ToolHandler
+
+	// Method is the rpc's full name, such as "books.v1.BookService.SearchBooks". Registration
+	// options match it, and it is empty for a tool written by hand.
+	Method string
+	// Input describes the request message. Strict schema profiles need it to rewrite the
+	// schema and to read arguments back. It is nil for a tool written by hand.
+	Input protoreflect.MessageDescriptor
+	// Annotations holds the spec's tool hints, or nil when the proto sets none.
+	Annotations *ToolAnnotations
+	// Meta is the tool's _meta. An adapter passes it to the client as it is.
+	Meta map[string]any
+}
+
+// ToolAnnotations holds MCP's tool hints. A nil field is unset, and the client applies the
+// spec's default: not read-only, destructive, not idempotent, open-world.
+type ToolAnnotations struct {
+	ReadOnlyHint    *bool
+	DestructiveHint *bool
+	IdempotentHint  *bool
+	OpenWorldHint   *bool
 }
 
 // ToolResult is the result of one tools/call. StructuredContent is nil when the tool returns
@@ -87,6 +109,7 @@ type Resource struct {
 	Description string
 	MimeType    string
 	Handler     ResourceHandler
+	Method      string // the rpc's full name, as on Tool
 }
 
 // ResourceTemplateHandler reads a resource that matched a URI template. params maps each
@@ -100,6 +123,7 @@ type ResourceTemplate struct {
 	Description string
 	MimeType    string
 	Handler     ResourceTemplateHandler
+	Method      string // the rpc's full name, as on Tool
 }
 
 // ResourceContent is one item of a resources/read result.
@@ -131,6 +155,7 @@ type Prompt struct {
 	Description string
 	Arguments   []PromptArgument
 	Handler     PromptHandler
+	Method      string // the rpc's full name, as on Tool
 }
 
 // PromptMessage is one message of a prompts/get result.
@@ -176,6 +201,7 @@ type Completion struct {
 	RefType string
 	RefName string
 	Handler CompletionHandler
+	Method  string // the full name of the rpc behind the prompt or template
 }
 
 // AddTools adds each tool to srv, in order, and stops at the first error. The error names the
