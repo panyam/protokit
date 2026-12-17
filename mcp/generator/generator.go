@@ -23,8 +23,10 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/panyam/protokit/core"
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
@@ -48,6 +50,11 @@ type Config struct {
 	// See names.SnakeCaser for how a word matches. Default empty. A word added later renames
 	// every tool whose method name contains it.
 	SnakeWords []string
+
+	// Filter picks the services and methods to generate, through protokit's filter package:
+	// a set of service names, and method globs matched against the method's short name.
+	// Generation skips an excluded method as if it had no annotation. Nil generates everything.
+	Filter *filter.Criteria
 }
 
 // DefaultVariants are the forwarders emitted when Config.Variants is empty.
@@ -169,6 +176,7 @@ func (sd serviceData) CompleterMethods() []completerMethod {
 type completionData struct {
 	RefType string            // "ref/prompt" or "ref/resource"
 	RefName string            // prompt name or resource URI template
+	Method  string            // full name of the rpc behind the prompt or template
 	Fields  []completionField // fields that support completion
 }
 
@@ -187,6 +195,7 @@ type completerMethod struct {
 // resourceData holds data for one MCP resource generated from a unary RPC.
 type resourceData struct {
 	MethodName   string // Go method name (e.g. "GetUserProfile")
+	FullName     string // proto full name (e.g. "users.v1.UserService.GetUserProfile")
 	URI          string // URI or URI template from mcp_resource.uri_template
 	Name         string // display name
 	MimeType     string // content MIME type (default: "application/json")
@@ -200,6 +209,7 @@ type resourceData struct {
 // promptData holds data for one MCP prompt generated from a unary RPC.
 type promptData struct {
 	MethodName   string // Go method name
+	FullName     string // proto full name
 	PromptName   string // MCP prompt name (snake_case)
 	Description  string
 	Arguments    []promptArg // derived from request message fields
@@ -248,6 +258,60 @@ type toolData struct {
 	ResponseType  string // qualified Go ident
 	InputSchema   string // JSON string of the input schema
 	OutputSchema  string // JSON string of the response schema; empty unless structured
+	Hints         *toolHints
+}
+
+// toolHints holds a tool's MCP hints. A nil field is unset.
+type toolHints struct {
+	ReadOnly, Destructive, Idempotent, OpenWorld *bool
+}
+
+// Literal returns the hints as a runtime.ToolAnnotations composite literal.
+func (h *toolHints) Literal() string {
+	var b strings.Builder
+	b.WriteString("&runtime.ToolAnnotations{")
+	for _, f := range []struct {
+		name string
+		v    *bool
+	}{{"ReadOnlyHint", h.ReadOnly}, {"DestructiveHint", h.Destructive}, {"IdempotentHint", h.Idempotent}, {"OpenWorldHint", h.OpenWorld}} {
+		if f.v != nil {
+			fmt.Fprintf(&b, "%s: runtime.Bool(%t), ", f.name, *f.v)
+		}
+	}
+	return strings.TrimSuffix(b.String(), ", ") + "}"
+}
+
+// collectHints reads the hints from mcp_tool, with read_only and idempotent defaulting from the
+// method's idempotency_level. It returns nil when no hint is set.
+func collectHints(method *protogen.Method, opts *mcpv1.MCPToolOptions) *toolHints {
+	h := &toolHints{}
+	yes := true
+	if mo, ok := method.Desc.Options().(*descriptorpb.MethodOptions); ok && mo != nil {
+		switch mo.GetIdempotencyLevel() {
+		case descriptorpb.MethodOptions_NO_SIDE_EFFECTS:
+			h.ReadOnly, h.Idempotent = &yes, &yes
+		case descriptorpb.MethodOptions_IDEMPOTENT:
+			h.Idempotent = &yes
+		}
+	}
+	if opts != nil {
+		if opts.ReadOnly != nil {
+			h.ReadOnly = opts.ReadOnly
+		}
+		if opts.Destructive != nil {
+			h.Destructive = opts.Destructive
+		}
+		if opts.Idempotent != nil {
+			h.Idempotent = opts.Idempotent
+		}
+		if opts.OpenWorld != nil {
+			h.OpenWorld = opts.OpenWorld
+		}
+	}
+	if h.ReadOnly == nil && h.Destructive == nil && h.Idempotent == nil && h.OpenWorld == nil {
+		return nil
+	}
+	return h
 }
 
 func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config) (fileData, error) {
@@ -260,8 +324,15 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 		Timestamp:     time.Now().UTC().Format(time.RFC3339),
 	}
 
+	criteria := cfg.Filter
+	if criteria == nil {
+		criteria = filter.NewCriteria()
+	}
 	for _, svc := range file.Services {
-		sd, err := collectServiceData(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords})
+		if !filter.Service(svc, criteria, filter.Hooks{}).Include {
+			continue
+		}
+		sd, err := collectServiceDataFiltered(svc, file, gf, names.SnakeCaser{Words: cfg.SnakeWords}, criteria)
 		if err != nil {
 			return fileData{}, err
 		}
@@ -293,6 +364,10 @@ func checkUniqueToolNames(services []serviceData) error {
 }
 
 func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
+	return collectServiceDataFiltered(svc, file, gf, caser, filter.NewCriteria())
+}
+
+func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser, criteria *filter.Criteria) (serviceData, error) {
 	sd := serviceData{
 		Name: svc.GoName,
 	}
@@ -309,6 +384,9 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 	for _, method := range svc.Methods {
 		// Skip streaming methods — MCP tools are request-response.
 		if method.Desc.IsStreamingClient() || method.Desc.IsStreamingServer() {
+			continue
+		}
+		if !filter.Method(method, criteria, filter.Hooks{}).Include {
 			continue
 		}
 
@@ -350,7 +428,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			sd.Resources = append(sd.Resources, rd)
 			// Collect completions for resource template params.
 			if len(resOpts.CompletableFields) > 0 {
-				cd := completionData{RefType: "ref/resource", RefName: rd.URI}
+				cd := completionData{RefType: "ref/resource", RefName: rd.URI, Method: rd.FullName}
 				for _, field := range resOpts.CompletableFields {
 					cd.Fields = append(cd.Fields, completionField{
 						Name:     field,
@@ -367,7 +445,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			sd.Prompts = append(sd.Prompts, pd)
 			// Collect completions for prompt arguments.
 			if len(promptOpts.CompletableFields) > 0 {
-				cd := completionData{RefType: "ref/prompt", RefName: pd.PromptName}
+				cd := completionData{RefType: "ref/prompt", RefName: pd.PromptName, Method: pd.FullName}
 				for _, field := range promptOpts.CompletableFields {
 					cd.Fields = append(cd.Fields, completionField{
 						Name:     field,
@@ -433,6 +511,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			ResponseType:  respType,
 			InputSchema:   string(schemaJSON),
 			OutputSchema:  outputSchema,
+			Hints:         collectHints(method, toolOpts),
 		})
 
 		// Collect elicitation helper (method-level overrides service-level).
@@ -534,6 +613,7 @@ func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namesp
 	}
 
 	return promptData{
+		FullName:     string(method.Desc.FullName()),
 		MethodName:   method.GoName,
 		PromptName:   name,
 		Description:  desc,
@@ -561,6 +641,7 @@ func collectResource(method *protogen.Method, opts *mcpv1.MCPResourceOptions, re
 	params := uriTemplateVars(opts.UriTemplate)
 
 	return resourceData{
+		FullName:     string(method.Desc.FullName()),
 		MethodName:   method.GoName,
 		URI:          opts.UriTemplate,
 		Name:         opts.Name,

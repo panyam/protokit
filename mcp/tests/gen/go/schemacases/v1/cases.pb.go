@@ -12,6 +12,8 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	structpb "google.golang.org/protobuf/types/known/structpb"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -623,11 +625,131 @@ func (*OneofsRequest_Json) isOneofsRequest_Format() {}
 
 func (*OneofsRequest_Text) isOneofsRequest_Format() {}
 
+type IngestRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The record's name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Counts by label.
+	Counts map[string]int32 `protobuf:"bytes,2,rep,name=counts,proto3" json:"counts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
+	// Free-form attributes.
+	Attributes *structpb.Struct `protobuf:"bytes,3,opt,name=attributes,proto3" json:"attributes,omitempty"`
+	Extra      *structpb.Value  `protobuf:"bytes,4,opt,name=extra,proto3" json:"extra,omitempty"`
+	// The record's tree of parts.
+	Parts         *Node                   `protobuf:"bytes,5,opt,name=parts,proto3" json:"parts,omitempty"`
+	Note          *string                 `protobuf:"bytes,6,opt,name=note,proto3,oneof" json:"note,omitempty"`
+	Status        Status                  `protobuf:"varint,7,opt,name=status,proto3,enum=schemacases.v1.Status" json:"status,omitempty"`
+	Alias         *wrapperspb.StringValue `protobuf:"bytes,8,opt,name=alias,proto3" json:"alias,omitempty"`
+	Tags          []string                `protobuf:"bytes,9,rep,name=tags,proto3" json:"tags,omitempty"`
+	Priority      int32                   `protobuf:"varint,10,opt,name=priority,proto3" json:"priority,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestRequest) Reset() {
+	*x = IngestRequest{}
+	mi := &file_schemacases_v1_cases_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestRequest) ProtoMessage() {}
+
+func (x *IngestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_schemacases_v1_cases_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestRequest.ProtoReflect.Descriptor instead.
+func (*IngestRequest) Descriptor() ([]byte, []int) {
+	return file_schemacases_v1_cases_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *IngestRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *IngestRequest) GetCounts() map[string]int32 {
+	if x != nil {
+		return x.Counts
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetAttributes() *structpb.Struct {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetExtra() *structpb.Value {
+	if x != nil {
+		return x.Extra
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetParts() *Node {
+	if x != nil {
+		return x.Parts
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetNote() string {
+	if x != nil && x.Note != nil {
+		return *x.Note
+	}
+	return ""
+}
+
+func (x *IngestRequest) GetStatus() Status {
+	if x != nil {
+		return x.Status
+	}
+	return Status_STATUS_UNSPECIFIED
+}
+
+func (x *IngestRequest) GetAlias() *wrapperspb.StringValue {
+	if x != nil {
+		return x.Alias
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetTags() []string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+func (x *IngestRequest) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
 var File_schemacases_v1_cases_proto protoreflect.FileDescriptor
 
 const file_schemacases_v1_cases_proto_rawDesc = "" +
 	"\n" +
-	"\x1aschemacases/v1/cases.proto\x12\x0eschemacases.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x18mcp/v1/annotations.proto\"\a\n" +
+	"\x1aschemacases/v1/cases.proto\x12\x0eschemacases.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x18mcp/v1/annotations.proto\"\a\n" +
 	"\x05Empty\"\x83\x01\n" +
 	"\x0fCommentsRequest\x12\x18\n" +
 	"\acountry\x18\x01 \x01(\tR\acountry\x12\x12\n" +
@@ -676,7 +798,25 @@ const file_schemacases_v1_cases_proto_rawDesc = "" +
 	"\x04json\x18\x04 \x01(\bH\x01R\x04json\x12\x14\n" +
 	"\x04text\x18\x05 \x01(\bH\x01R\x04textB\x05\n" +
 	"\x03keyB\x0f\n" +
-	"\x06format\x12\x05\xbaH\x02\b\x01*D\n" +
+	"\x06format\x12\x05\xbaH\x02\b\x01\"\x92\x04\n" +
+	"\rIngestRequest\x12\x1d\n" +
+	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x03\x18 R\x04name\x12A\n" +
+	"\x06counts\x18\x02 \x03(\v2).schemacases.v1.IngestRequest.CountsEntryR\x06counts\x127\n" +
+	"\n" +
+	"attributes\x18\x03 \x01(\v2\x17.google.protobuf.StructR\n" +
+	"attributes\x12,\n" +
+	"\x05extra\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\x05extra\x12*\n" +
+	"\x05parts\x18\x05 \x01(\v2\x14.schemacases.v1.NodeR\x05parts\x12\x17\n" +
+	"\x04note\x18\x06 \x01(\tH\x00R\x04note\x88\x01\x01\x12.\n" +
+	"\x06status\x18\a \x01(\x0e2\x16.schemacases.v1.StatusR\x06status\x122\n" +
+	"\x05alias\x18\b \x01(\v2\x1c.google.protobuf.StringValueR\x05alias\x12 \n" +
+	"\x04tags\x18\t \x03(\tB\f\xbaH\t\x92\x01\x06\b\x02\x10\x05\x18\x01R\x04tags\x12)\n" +
+	"\bpriority\x18\n" +
+	" \x01(\x05B\r\xe2A\x01\x02\xbaH\x06\x1a\x04\x18\x05(\x01R\bpriority\x1a9\n" +
+	"\vCountsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01B\a\n" +
+	"\x05_note*D\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATUS_ACTIVE\x10\x01\x12\x0f\n" +
@@ -687,7 +827,15 @@ const file_schemacases_v1_cases_proto_rawDesc = "" +
 	"\bRequired\x12\x1f.schemacases.v1.RequiredRequest\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x12>\n" +
 	"\tRecursive\x12\x14.schemacases.v1.Tree\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x12D\n" +
 	"\x06Oneofs\x12\x1d.schemacases.v1.OneofsRequest\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x1a\v\x92\xf4\x18\a\n" +
-	"\x05casesB\xc3\x01\n" +
+	"\x05cases2\xd9\x01\n" +
+	"\tHintCases\x12A\n" +
+	"\x06Lookup\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\t\xca\xf3\x18\x02H\x00\x90\x02\x01\x12?\n" +
+	"\x05Purge\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\b\xca\xf3\x18\x048\x01@\x01\x12;\n" +
+	"\x05Plain\x12\x15.schemacases.v1.Empty\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x1a\v\x92\xf4\x18\a\n" +
+	"\x05hints2a\n" +
+	"\vStrictCases\x12D\n" +
+	"\x06Ingest\x12\x1d.schemacases.v1.IngestRequest\x1a\x15.schemacases.v1.Empty\"\x04\xca\xf3\x18\x00\x1a\f\x92\xf4\x18\b\n" +
+	"\x06strictB\xc3\x01\n" +
 	"\x12com.schemacases.v1B\n" +
 	"CasesProtoP\x01ZHgithub.com/panyam/protokit/mcp/tests/gen/go/schemacases/v1;schemacasesv1\xa2\x02\x03SXX\xaa\x02\x0eSchemacases.V1\xca\x02\x0eSchemacases\\V1\xe2\x02\x1aSchemacases\\V1\\GPBMetadata\xea\x02\x0fSchemacases::V1b\x06proto3"
 
@@ -704,39 +852,58 @@ func file_schemacases_v1_cases_proto_rawDescGZIP() []byte {
 }
 
 var file_schemacases_v1_cases_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_schemacases_v1_cases_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_schemacases_v1_cases_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_schemacases_v1_cases_proto_goTypes = []any{
-	(Status)(0),              // 0: schemacases.v1.Status
-	(*Empty)(nil),            // 1: schemacases.v1.Empty
-	(*CommentsRequest)(nil),  // 2: schemacases.v1.CommentsRequest
-	(*ValidatedRequest)(nil), // 3: schemacases.v1.ValidatedRequest
-	(*RequiredRequest)(nil),  // 4: schemacases.v1.RequiredRequest
-	(*Tree)(nil),             // 5: schemacases.v1.Tree
-	(*Node)(nil),             // 6: schemacases.v1.Node
-	(*OneofsRequest)(nil),    // 7: schemacases.v1.OneofsRequest
-	nil,                      // 8: schemacases.v1.ValidatedRequest.LabelsEntry
+	(Status)(0),                    // 0: schemacases.v1.Status
+	(*Empty)(nil),                  // 1: schemacases.v1.Empty
+	(*CommentsRequest)(nil),        // 2: schemacases.v1.CommentsRequest
+	(*ValidatedRequest)(nil),       // 3: schemacases.v1.ValidatedRequest
+	(*RequiredRequest)(nil),        // 4: schemacases.v1.RequiredRequest
+	(*Tree)(nil),                   // 5: schemacases.v1.Tree
+	(*Node)(nil),                   // 6: schemacases.v1.Node
+	(*OneofsRequest)(nil),          // 7: schemacases.v1.OneofsRequest
+	(*IngestRequest)(nil),          // 8: schemacases.v1.IngestRequest
+	nil,                            // 9: schemacases.v1.ValidatedRequest.LabelsEntry
+	nil,                            // 10: schemacases.v1.IngestRequest.CountsEntry
+	(*structpb.Struct)(nil),        // 11: google.protobuf.Struct
+	(*structpb.Value)(nil),         // 12: google.protobuf.Value
+	(*wrapperspb.StringValue)(nil), // 13: google.protobuf.StringValue
 }
 var file_schemacases_v1_cases_proto_depIdxs = []int32{
-	8,  // 0: schemacases.v1.ValidatedRequest.labels:type_name -> schemacases.v1.ValidatedRequest.LabelsEntry
+	9,  // 0: schemacases.v1.ValidatedRequest.labels:type_name -> schemacases.v1.ValidatedRequest.LabelsEntry
 	0,  // 1: schemacases.v1.ValidatedRequest.status:type_name -> schemacases.v1.Status
 	6,  // 2: schemacases.v1.Tree.root:type_name -> schemacases.v1.Node
 	6,  // 3: schemacases.v1.Node.children:type_name -> schemacases.v1.Node
 	5,  // 4: schemacases.v1.Node.subtree:type_name -> schemacases.v1.Tree
-	2,  // 5: schemacases.v1.SchemaCases.Comments:input_type -> schemacases.v1.CommentsRequest
-	3,  // 6: schemacases.v1.SchemaCases.Validated:input_type -> schemacases.v1.ValidatedRequest
-	4,  // 7: schemacases.v1.SchemaCases.Required:input_type -> schemacases.v1.RequiredRequest
-	5,  // 8: schemacases.v1.SchemaCases.Recursive:input_type -> schemacases.v1.Tree
-	7,  // 9: schemacases.v1.SchemaCases.Oneofs:input_type -> schemacases.v1.OneofsRequest
-	1,  // 10: schemacases.v1.SchemaCases.Comments:output_type -> schemacases.v1.Empty
-	1,  // 11: schemacases.v1.SchemaCases.Validated:output_type -> schemacases.v1.Empty
-	1,  // 12: schemacases.v1.SchemaCases.Required:output_type -> schemacases.v1.Empty
-	1,  // 13: schemacases.v1.SchemaCases.Recursive:output_type -> schemacases.v1.Empty
-	1,  // 14: schemacases.v1.SchemaCases.Oneofs:output_type -> schemacases.v1.Empty
-	10, // [10:15] is the sub-list for method output_type
-	5,  // [5:10] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	10, // 5: schemacases.v1.IngestRequest.counts:type_name -> schemacases.v1.IngestRequest.CountsEntry
+	11, // 6: schemacases.v1.IngestRequest.attributes:type_name -> google.protobuf.Struct
+	12, // 7: schemacases.v1.IngestRequest.extra:type_name -> google.protobuf.Value
+	6,  // 8: schemacases.v1.IngestRequest.parts:type_name -> schemacases.v1.Node
+	0,  // 9: schemacases.v1.IngestRequest.status:type_name -> schemacases.v1.Status
+	13, // 10: schemacases.v1.IngestRequest.alias:type_name -> google.protobuf.StringValue
+	2,  // 11: schemacases.v1.SchemaCases.Comments:input_type -> schemacases.v1.CommentsRequest
+	3,  // 12: schemacases.v1.SchemaCases.Validated:input_type -> schemacases.v1.ValidatedRequest
+	4,  // 13: schemacases.v1.SchemaCases.Required:input_type -> schemacases.v1.RequiredRequest
+	5,  // 14: schemacases.v1.SchemaCases.Recursive:input_type -> schemacases.v1.Tree
+	7,  // 15: schemacases.v1.SchemaCases.Oneofs:input_type -> schemacases.v1.OneofsRequest
+	1,  // 16: schemacases.v1.HintCases.Lookup:input_type -> schemacases.v1.Empty
+	1,  // 17: schemacases.v1.HintCases.Purge:input_type -> schemacases.v1.Empty
+	1,  // 18: schemacases.v1.HintCases.Plain:input_type -> schemacases.v1.Empty
+	8,  // 19: schemacases.v1.StrictCases.Ingest:input_type -> schemacases.v1.IngestRequest
+	1,  // 20: schemacases.v1.SchemaCases.Comments:output_type -> schemacases.v1.Empty
+	1,  // 21: schemacases.v1.SchemaCases.Validated:output_type -> schemacases.v1.Empty
+	1,  // 22: schemacases.v1.SchemaCases.Required:output_type -> schemacases.v1.Empty
+	1,  // 23: schemacases.v1.SchemaCases.Recursive:output_type -> schemacases.v1.Empty
+	1,  // 24: schemacases.v1.SchemaCases.Oneofs:output_type -> schemacases.v1.Empty
+	1,  // 25: schemacases.v1.HintCases.Lookup:output_type -> schemacases.v1.Empty
+	1,  // 26: schemacases.v1.HintCases.Purge:output_type -> schemacases.v1.Empty
+	1,  // 27: schemacases.v1.HintCases.Plain:output_type -> schemacases.v1.Empty
+	1,  // 28: schemacases.v1.StrictCases.Ingest:output_type -> schemacases.v1.Empty
+	20, // [20:29] is the sub-list for method output_type
+	11, // [11:20] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_schemacases_v1_cases_proto_init() }
@@ -751,15 +918,16 @@ func file_schemacases_v1_cases_proto_init() {
 		(*OneofsRequest_Json)(nil),
 		(*OneofsRequest_Text)(nil),
 	}
+	file_schemacases_v1_cases_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_schemacases_v1_cases_proto_rawDesc), len(file_schemacases_v1_cases_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   3,
 		},
 		GoTypes:           file_schemacases_v1_cases_proto_goTypes,
 		DependencyIndexes: file_schemacases_v1_cases_proto_depIdxs,

@@ -67,6 +67,14 @@ type MCPToolOptions struct {
 	// When set, the text content uses this rendered summary instead of raw JSON.
 	// Only used when structured_output is true (structured content carries the data).
 	ResultSummary string `protobuf:"bytes,5,opt,name=result_summary,json=resultSummary,proto3" json:"result_summary,omitempty"`
+	// The tool doesn't change its environment.
+	ReadOnly *bool `protobuf:"varint,6,opt,name=read_only,json=readOnly,proto3,oneof" json:"read_only,omitempty"`
+	// The tool may destroy or overwrite data. Meaningful only when not read-only.
+	Destructive *bool `protobuf:"varint,7,opt,name=destructive,proto3,oneof" json:"destructive,omitempty"`
+	// Calling the tool again with the same arguments has no further effect.
+	Idempotent *bool `protobuf:"varint,8,opt,name=idempotent,proto3,oneof" json:"idempotent,omitempty"`
+	// The tool reaches outside systems, such as the web, rather than a closed domain.
+	OpenWorld     *bool `protobuf:"varint,9,opt,name=open_world,json=openWorld,proto3,oneof" json:"open_world,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -134,6 +142,34 @@ func (x *MCPToolOptions) GetResultSummary() string {
 		return x.ResultSummary
 	}
 	return ""
+}
+
+func (x *MCPToolOptions) GetReadOnly() bool {
+	if x != nil && x.ReadOnly != nil {
+		return *x.ReadOnly
+	}
+	return false
+}
+
+func (x *MCPToolOptions) GetDestructive() bool {
+	if x != nil && x.Destructive != nil {
+		return *x.Destructive
+	}
+	return false
+}
+
+func (x *MCPToolOptions) GetIdempotent() bool {
+	if x != nil && x.Idempotent != nil {
+		return *x.Idempotent
+	}
+	return false
+}
+
+func (x *MCPToolOptions) GetOpenWorld() bool {
+	if x != nil && x.OpenWorld != nil {
+		return *x.OpenWorld
+	}
+	return false
 }
 
 // MCPResourceOptions exposes a gRPC method as an MCP resource or resource template.
@@ -582,13 +618,25 @@ var File_mcp_v1_annotations_proto protoreflect.FileDescriptor
 
 const file_mcp_v1_annotations_proto_rawDesc = "" +
 	"\n" +
-	"\x18mcp/v1/annotations.proto\x12\x06mcp.v1\x1a google/protobuf/descriptor.proto\"\xb4\x01\n" +
+	"\x18mcp/v1/annotations.proto\x12\x06mcp.v1\x1a google/protobuf/descriptor.proto\"\x82\x03\n" +
 	"\x0eMCPToolOptions\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
 	"\atimeout\x18\x03 \x01(\tR\atimeout\x12+\n" +
 	"\x11structured_output\x18\x04 \x01(\bR\x10structuredOutput\x12%\n" +
-	"\x0eresult_summary\x18\x05 \x01(\tR\rresultSummary\"\xb9\x01\n" +
+	"\x0eresult_summary\x18\x05 \x01(\tR\rresultSummary\x12 \n" +
+	"\tread_only\x18\x06 \x01(\bH\x00R\breadOnly\x88\x01\x01\x12%\n" +
+	"\vdestructive\x18\a \x01(\bH\x01R\vdestructive\x88\x01\x01\x12#\n" +
+	"\n" +
+	"idempotent\x18\b \x01(\bH\x02R\n" +
+	"idempotent\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"open_world\x18\t \x01(\bH\x03R\topenWorld\x88\x01\x01B\f\n" +
+	"\n" +
+	"_read_onlyB\x0e\n" +
+	"\f_destructiveB\r\n" +
+	"\v_idempotentB\r\n" +
+	"\v_open_world\"\xb9\x01\n" +
 	"\x12MCPResourceOptions\x12!\n" +
 	"\furi_template\x18\x01 \x01(\tR\vuriTemplate\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
@@ -674,6 +722,7 @@ func file_mcp_v1_annotations_proto_init() {
 	if File_mcp_v1_annotations_proto != nil {
 		return
 	}
+	file_mcp_v1_annotations_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

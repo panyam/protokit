@@ -63,3 +63,15 @@ func TestSnakeWordRejects(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "OAuth-2")
 }
+
+// TestFilterOptions checks that repeated service, include_method and exclude_method options
+// become one filter.
+func TestFilterOptions(t *testing.T) {
+	cfg := parse(t, "service=BookService,service=AdminService,include_method=Get*,include_method=List*,exclude_method=*Internal").config()
+	require.NotNil(t, cfg.Filter)
+	assert.Equal(t, map[string]bool{"BookService": true, "AdminService": true}, cfg.Filter.ServicesSet)
+	assert.Equal(t, []string{"Get*", "List*"}, cfg.Filter.MethodIncludes)
+	assert.Equal(t, []string{"*Internal"}, cfg.Filter.MethodExcludes)
+
+	assert.Nil(t, parse(t, "variants=grpc").config().Filter)
+}

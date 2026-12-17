@@ -1,0 +1,207 @@
+{
+  "$defs": {
+    "schemacases.v1.Node": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/schemacases.v1.Node"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtree": {
+          "additionalProperties": false,
+          "properties": {
+            "root": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/schemacases.v1.Node"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "root"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "children",
+        "subtree"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alias": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attributes": {
+      "description": "Free-form attributes. A JSON-encoded JSON object.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "counts": {
+      "description": "Counts by label. Entries of a map, as {key, value} objects.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "extra": {
+      "description": "Any JSON value. A JSON-encoded JSON value.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "The record's name.",
+      "maxLength": 32,
+      "minLength": 3,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parts": {
+      "additionalProperties": false,
+      "description": "The record's tree of parts.",
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/schemacases.v1.Node"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtree": {
+          "additionalProperties": false,
+          "properties": {
+            "root": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/schemacases.v1.Node"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "root"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "children",
+        "subtree"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "priority": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "STATUS_UNSPECIFIED",
+        "STATUS_ACTIVE",
+        "STATUS_DONE",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tags": {
+      "description": "Constraints: uniqueItems true.",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 2,
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "counts",
+    "attributes",
+    "extra",
+    "parts",
+    "note",
+    "status",
+    "alias",
+    "tags",
+    "priority"
+  ],
+  "type": "object"
+}

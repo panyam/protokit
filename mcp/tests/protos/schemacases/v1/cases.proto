@@ -3,6 +3,8 @@ package schemacases.v1;
 
 import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/wrappers.proto";
 import "mcp/v1/annotations.proto";
 
 // SchemaCases holds one tool per schema case in panyam/protokit#45. Each tool's input schema
@@ -93,4 +95,48 @@ message OneofsRequest {
     bool json = 4;
     bool text = 5;
   }
+}
+
+// HintCases shows MCP tool hints, set directly and from idempotency_level.
+service HintCases {
+  option (mcp.v1.mcp_service) = { namespace: "hints" };
+
+  // Lookup changes nothing.
+  rpc Lookup(Empty) returns (Empty) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (mcp.v1.mcp_tool) = { open_world: false };
+  }
+
+  // Purge deletes data.
+  rpc Purge(Empty) returns (Empty) {
+    option (mcp.v1.mcp_tool) = { destructive: true idempotent: true };
+  }
+
+  // Plain sets no hint.
+  rpc Plain(Empty) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+}
+
+// StrictCases holds a request with every shape a strict profile rewrites.
+service StrictCases {
+  option (mcp.v1.mcp_service) = { namespace: "strict" };
+
+  // Ingest takes maps, dynamic JSON, recursion and optional fields.
+  rpc Ingest(IngestRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+}
+
+message IngestRequest {
+  // The record's name.
+  string name = 1 [(buf.validate.field).string = {min_len: 3, max_len: 32}];
+  // Counts by label.
+  map<string, int32> counts = 2;
+  // Free-form attributes.
+  google.protobuf.Struct attributes = 3;
+  google.protobuf.Value extra = 4;
+  // The record's tree of parts.
+  Node parts = 5;
+  optional string note = 6;
+  Status status = 7;
+  google.protobuf.StringValue alias = 8;
+  repeated string tags = 9 [(buf.validate.field).repeated = {min_items: 2, max_items: 5, unique: true}];
+  int32 priority = 10 [(google.api.field_behavior) = REQUIRED, (buf.validate.field).int32 = {gte: 1, lte: 5}];
 }

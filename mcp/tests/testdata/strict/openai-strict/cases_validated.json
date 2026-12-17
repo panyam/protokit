@@ -1,0 +1,115 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "country": {
+      "enum": [
+        "AU",
+        "NZ",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "description": "Where to send the receipt.",
+      "format": "email",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "handle": {
+      "maxLength": 32,
+      "minLength": 3,
+      "pattern": "^[a-z0-9_]+$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "format": "uuid",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "labels": {
+      "description": "Constraints: maxProperties 10. Entries of a map, as {key, value} objects.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "ratio": {
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "STATUS_ACTIVE",
+        "STATUS_DONE",
+        null
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tags": {
+      "description": "Constraints: uniqueItems true.",
+      "items": {
+        "minLength": 2,
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "email",
+    "handle",
+    "id",
+    "country",
+    "page_size",
+    "ratio",
+    "tags",
+    "labels",
+    "status"
+  ],
+  "type": "object"
+}

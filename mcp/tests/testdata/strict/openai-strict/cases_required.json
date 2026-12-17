@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "by_behavior": {
+      "type": "string"
+    },
+    "filter_a": {
+      "description": "Ten plain filters: none of them required.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "filter_b": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "filter_c": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "filter_d": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "output_only": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "validated": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "validated",
+    "by_behavior",
+    "output_only",
+    "filter_a",
+    "filter_b",
+    "filter_c",
+    "filter_d"
+  ],
+  "type": "object"
+}
