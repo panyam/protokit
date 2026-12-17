@@ -1,0 +1,443 @@
+{
+  "properties": {
+    "alias": {
+      "nullable": true,
+      "type": "string"
+    },
+    "attributes": {
+      "description": "Free-form attributes. A JSON-encoded JSON object.",
+      "nullable": true,
+      "type": "string"
+    },
+    "counts": {
+      "description": "Counts by label. Entries of a map, as {key, value} objects.",
+      "items": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "nullable": true,
+      "type": "array"
+    },
+    "extra": {
+      "description": "Any JSON value. A JSON-encoded JSON value.",
+      "nullable": true,
+      "type": "string"
+    },
+    "name": {
+      "description": "The record's name.",
+      "maxLength": 32,
+      "minLength": 3,
+      "nullable": true,
+      "type": "string"
+    },
+    "note": {
+      "nullable": true,
+      "type": "string"
+    },
+    "parts": {
+      "description": "The record's tree of parts.",
+      "nullable": true,
+      "properties": {
+        "children": {
+          "items": {
+            "properties": {
+              "children": {
+                "items": {
+                  "properties": {
+                    "children": {
+                      "items": {
+                        "properties": {
+                          "children": {
+                            "items": {
+                              "description": "A JSON-encoded Node object; nesting stops here.",
+                              "type": "string"
+                            },
+                            "nullable": true,
+                            "type": "array"
+                          },
+                          "name": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "subtree": {
+                            "nullable": true,
+                            "properties": {
+                              "root": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "nullable": true,
+                      "type": "array"
+                    },
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subtree": {
+                      "nullable": true,
+                      "properties": {
+                        "root": {
+                          "nullable": true,
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "nullable": true,
+                              "type": "array"
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "nullable": true,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "nullable": true,
+                "type": "array"
+              },
+              "name": {
+                "nullable": true,
+                "type": "string"
+              },
+              "subtree": {
+                "nullable": true,
+                "properties": {
+                  "root": {
+                    "nullable": true,
+                    "properties": {
+                      "children": {
+                        "items": {
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "nullable": true,
+                              "type": "array"
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "nullable": true,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "nullable": true,
+                        "type": "array"
+                      },
+                      "name": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "subtree": {
+                        "nullable": true,
+                        "properties": {
+                          "root": {
+                            "nullable": true,
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "nullable": true,
+                                "type": "array"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "nullable": true,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "nullable": true,
+          "type": "array"
+        },
+        "name": {
+          "nullable": true,
+          "type": "string"
+        },
+        "subtree": {
+          "nullable": true,
+          "properties": {
+            "root": {
+              "nullable": true,
+              "properties": {
+                "children": {
+                  "items": {
+                    "properties": {
+                      "children": {
+                        "items": {
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "nullable": true,
+                              "type": "array"
+                            },
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "nullable": true,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "nullable": true,
+                        "type": "array"
+                      },
+                      "name": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "subtree": {
+                        "nullable": true,
+                        "properties": {
+                          "root": {
+                            "nullable": true,
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "nullable": true,
+                                "type": "array"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "nullable": true,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "nullable": true,
+                  "type": "array"
+                },
+                "name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "subtree": {
+                  "nullable": true,
+                  "properties": {
+                    "root": {
+                      "nullable": true,
+                      "properties": {
+                        "children": {
+                          "items": {
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "nullable": true,
+                                "type": "array"
+                              },
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "nullable": true,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "nullable": true,
+                          "type": "array"
+                        },
+                        "name": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "subtree": {
+                          "nullable": true,
+                          "properties": {
+                            "root": {
+                              "nullable": true,
+                              "properties": {
+                                "children": {
+                                  "items": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "type": "string"
+                                  },
+                                  "nullable": true,
+                                  "type": "array"
+                                },
+                                "name": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "subtree": {
+                                  "nullable": true,
+                                  "properties": {
+                                    "root": {
+                                      "description": "A JSON-encoded Node object; nesting stops here.",
+                                      "nullable": true,
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "priority": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "STATUS_UNSPECIFIED",
+        "STATUS_ACTIVE",
+        "STATUS_DONE"
+      ],
+      "nullable": true,
+      "type": "string"
+    },
+    "tags": {
+      "description": "Constraints: uniqueItems true.",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 2,
+      "nullable": true,
+      "type": "array"
+    }
+  },
+  "required": [
+    "priority"
+  ],
+  "type": "object"
+}

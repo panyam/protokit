@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "city": {
+      "description": "Trailing comments count too.",
+      "nullable": true,
+      "type": "string"
+    },
+    "country": {
+      "description": "ISO 3166 country code, e.g. \"AU\".",
+      "nullable": true,
+      "type": "string"
+    },
+    "population": {
+      "description": "A comment can span two lines.",
+      "nullable": true,
+      "type": "integer"
+    },
+    "undocumented": {
+      "nullable": true,
+      "type": "string"
+    }
+  },
+  "type": "object"
+}

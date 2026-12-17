@@ -1,0 +1,71 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "country": {
+      "enum": [
+        "AU",
+        "NZ"
+      ],
+      "type": "string"
+    },
+    "email": {
+      "description": "Where to send the receipt.",
+      "format": "email",
+      "type": "string"
+    },
+    "handle": {
+      "description": "Constraints: maxLength 32, minLength 3.",
+      "pattern": "^[a-z0-9_]+$",
+      "type": "string"
+    },
+    "id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "labels": {
+      "description": "Constraints: maxProperties 10. Entries of a map, as {key, value} objects.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "page_size": {
+      "description": "Constraints: maximum 100, minimum 1.",
+      "type": "integer"
+    },
+    "ratio": {
+      "description": "Constraints: exclusiveMaximum 1, exclusiveMinimum 0.",
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "STATUS_ACTIVE",
+        "STATUS_DONE"
+      ],
+      "type": "string"
+    },
+    "tags": {
+      "description": "Constraints: maxItems 5, uniqueItems true.",
+      "items": {
+        "description": "Constraints: minLength 2.",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "type": "object"
+}

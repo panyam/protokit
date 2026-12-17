@@ -1,0 +1,36 @@
+{
+  "properties": {
+    "by_behavior": {
+      "type": "string"
+    },
+    "filter_a": {
+      "description": "Ten plain filters: none of them required.",
+      "nullable": true,
+      "type": "string"
+    },
+    "filter_b": {
+      "nullable": true,
+      "type": "integer"
+    },
+    "filter_c": {
+      "nullable": true,
+      "type": "boolean"
+    },
+    "filter_d": {
+      "nullable": true,
+      "type": "string"
+    },
+    "output_only": {
+      "nullable": true,
+      "type": "string"
+    },
+    "validated": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "validated",
+    "by_behavior"
+  ],
+  "type": "object"
+}
