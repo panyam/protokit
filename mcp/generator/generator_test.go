@@ -14,6 +14,8 @@ import (
 	"github.com/panyam/protokit/mcp/annotations"
 	ptestutil "github.com/panyam/protokit/mcp/internal/testutil"
 	"github.com/panyam/protokit/names"
+	corev1 "github.com/panyam/protokit/protos/gen/protokit/core/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // buildExtensionBytes encodes annotation fields as raw proto bytes suitable
@@ -833,4 +835,66 @@ func TestVariantsAlwaysEmitInProcess(t *testing.T) {
 		assert.Equal(t, tt.grpc, strings.Contains(src, "func ForwardUserServiceToGRPC("), tt.variants)
 		assert.Equal(t, tt.connect, strings.Contains(src, "func ForwardUserServiceToConnect("), tt.variants)
 	}
+}
+
+// pkgPlugin builds two files in package test.v1: test.proto holds svc, and words.proto declares
+// snake_words in protokit.core.v1.file.
+func pkgPlugin(t *testing.T, svc ptestutil.Service, words ...string) (*protogen.Plugin, *protogen.File) {
+	t.Helper()
+	opts := &descriptorpb.FileOptions{}
+	proto.SetExtension(opts, corev1.E_File, &corev1.FileOptions{SnakeWords: words})
+	plugin := ptestutil.CreatePlugin(t, &ptestutil.ProtoSet{
+		Files: []ptestutil.File{{
+			Name: "test.proto",
+			Pkg:  "test.v1",
+			Messages: []ptestutil.Message{
+				{Name: "GetUserRequest", Fields: []ptestutil.Field{{Name: "user_id", Number: 1, TypeName: "string"}}},
+				{Name: "GetUserResponse", Fields: []ptestutil.Field{{Name: "name", Number: 1, TypeName: "string"}}},
+			},
+			Services: []ptestutil.Service{svc},
+		}, {
+			Name:    "words.proto",
+			Pkg:     "test.v1",
+			Options: opts,
+		}},
+	})
+	_, file := ptestutil.FindServiceFile(t, plugin, svc.Name)
+	return plugin, file
+}
+
+var ipv6Service = ptestutil.Service{
+	Name: "AuthService",
+	Methods: []ptestutil.Method{{
+		Name:       "GetIPv6OAuth2Token",
+		InputType:  "test.v1.GetUserRequest",
+		OutputType: "test.v1.GetUserResponse",
+	}},
+}
+
+// TestPackageSnakeWords checks that words one file of a package declares name the tools of
+// another file in it, and that they add to the plugin's snake_word options.
+func TestPackageSnakeWords(t *testing.T) {
+	for _, tt := range []struct {
+		fromPlugin []string
+		want       string
+	}{
+		{nil, "get_i_pv6_oauth2_token"},
+		{[]string{"IPv6"}, "get_ipv6_oauth2_token"},
+		{[]string{"OAuth2"}, "get_i_pv6_oauth2_token"},
+	} {
+		plugin, file := pkgPlugin(t, ipv6Service, "OAuth2")
+		Generate(plugin, file, Config{SnakeWords: tt.fromPlugin})
+		resp := plugin.Response()
+		require.Equal(t, "", resp.GetError())
+		require.Len(t, resp.File, 1)
+		assert.Contains(t, resp.File[0].GetContent(), `Name:        "`+tt.want+`"`, tt.fromPlugin)
+	}
+}
+
+func TestPackageSnakeWordsRejectsBadWord(t *testing.T) {
+	plugin, file := pkgPlugin(t, ipv6Service, "OAuth-2")
+	Generate(plugin, file, Config{})
+	errText := plugin.Response().GetError()
+	assert.Contains(t, errText, "OAuth-2")
+	assert.Contains(t, errText, "test.v1")
 }
