@@ -40,10 +40,13 @@ type SchemaCasesMCPServer interface {
 }
 
 // RegisterSchemaCasesMCP registers MCP tools from SchemaCases with an in-process implementation.
-func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error {
+func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -60,6 +63,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -76,6 +81,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -92,6 +99,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -108,6 +117,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -135,10 +146,13 @@ type SchemaCasesGRPCClient interface {
 }
 
 // ForwardSchemaCasesToGRPC registers MCP tools that forward to a gRPC SchemaCases client.
-func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) error {
+func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -155,6 +169,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -171,6 +187,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -187,6 +205,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -203,6 +223,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -230,10 +252,13 @@ type ConnectSchemaCasesClient interface {
 }
 
 // ForwardSchemaCasesToConnect registers MCP tools that forward to a ConnectRPC SchemaCases client.
-func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesClient) error {
+func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -250,6 +275,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -266,6 +293,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -282,6 +311,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -298,6 +329,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {

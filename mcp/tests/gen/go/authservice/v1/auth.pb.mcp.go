@@ -36,10 +36,13 @@ type AuthServiceMCPServer interface {
 }
 
 // RegisterAuthServiceMCP registers MCP tools from AuthService with an in-process implementation.
-func RegisterAuthServiceMCP(srv runtime.Server, impl AuthServiceMCPServer) error {
+func RegisterAuthServiceMCP(srv runtime.Server, impl AuthServiceMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "auth_refresh_oauth2_token",
+			Method:      "authservice.v1.AuthService.RefreshOAuth2Token",
+			Input:       (*RefreshOAuth2TokenRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "RefreshOAuth2Token issues a new token.",
 			InputSchema: json.RawMessage(`{"properties":{"refresh_token":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -63,10 +66,13 @@ type AuthServiceGRPCClient interface {
 }
 
 // ForwardAuthServiceToGRPC registers MCP tools that forward to a gRPC AuthService client.
-func ForwardAuthServiceToGRPC(srv runtime.Server, client AuthServiceGRPCClient) error {
+func ForwardAuthServiceToGRPC(srv runtime.Server, client AuthServiceGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "auth_refresh_oauth2_token",
+			Method:      "authservice.v1.AuthService.RefreshOAuth2Token",
+			Input:       (*RefreshOAuth2TokenRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "RefreshOAuth2Token issues a new token.",
 			InputSchema: json.RawMessage(`{"properties":{"refresh_token":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -90,10 +96,13 @@ type ConnectAuthServiceClient interface {
 }
 
 // ForwardAuthServiceToConnect registers MCP tools that forward to a ConnectRPC AuthService client.
-func ForwardAuthServiceToConnect(srv runtime.Server, client ConnectAuthServiceClient) error {
+func ForwardAuthServiceToConnect(srv runtime.Server, client ConnectAuthServiceClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "auth_refresh_oauth2_token",
+			Method:      "authservice.v1.AuthService.RefreshOAuth2Token",
+			Input:       (*RefreshOAuth2TokenRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "RefreshOAuth2Token issues a new token.",
 			InputSchema: json.RawMessage(`{"properties":{"refresh_token":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
