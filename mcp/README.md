@@ -99,6 +99,22 @@ words come up often:
 Adding a word later renames every tool whose method name contains it. A client that calls the
 old name then fails. To rename one method, set `name` on its `mcp_tool` or `mcp_prompt`.
 
+Generation fails when a tool's final name, namespace included, breaks the rules many model
+providers share:
+
+- It starts with a letter and holds only letters, digits and `_`, with no `__` and no trailing `_`.
+- It has at most 64 characters. `inventory_management` plus a 50-character method name breaks this.
+- No other tool in the generated file has it. Say two services on one server both have `rpc Get`.
+  Give each one its own `mcp_service.namespace`, or the second `get` would replace the first.
+
+The error gives the method's full name. Shorten it with `mcp_tool.name`.
+
+## Structured output
+
+`mcp_tool.structured_output: true` returns the response message as `structuredContent`, and
+`tools/list` declares the message's JSON Schema as the tool's `outputSchema`. A client can then
+validate the result. `result_summary` sets the text that goes with it.
+
 ## Register
 
 For each service the generator writes interfaces and registration functions:

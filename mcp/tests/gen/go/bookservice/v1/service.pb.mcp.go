@@ -40,9 +40,10 @@ type BookServiceMCPServer interface {
 func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer) error {
 	return runtime.AddTools(srv,
 		runtime.Tool{
-			Name:        "books_search",
-			Description: "Search the book catalog",
-			InputSchema: json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			Name:         "books_search",
+			Description:  "Search the book catalog",
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -84,9 +85,10 @@ type BookServiceGRPCClient interface {
 func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient) error {
 	return runtime.AddTools(srv,
 		runtime.Tool{
-			Name:        "books_search",
-			Description: "Search the book catalog",
-			InputSchema: json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			Name:         "books_search",
+			Description:  "Search the book catalog",
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -128,9 +130,10 @@ type ConnectBookServiceClient interface {
 func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceClient) error {
 	return runtime.AddTools(srv,
 		runtime.Tool{
-			Name:        "books_search",
-			Description: "Search the book catalog",
-			InputSchema: json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			Name:         "books_search",
+			Description:  "Search the book catalog",
+			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"required":["query","max_results","genre"],"type":"object"}`),
+			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"required":["id","title","author","genre","year","synopsis","rating"],"type":"object"},"type":"array"},"total":{"type":"integer"}},"required":["total"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in SearchBooksRequest
 				if err := runtime.BindProto(args, &in); err != nil {

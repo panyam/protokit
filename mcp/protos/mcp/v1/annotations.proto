@@ -126,6 +126,8 @@ message MCPSamplingOptions {
 message MCPServiceOptions {
   // Namespace prefix for all tools in this service.
   // e.g. namespace="users" → tool "get" becomes "users_get".
+  // Two services on one server need distinct namespaces: generation fails on a
+  // duplicate tool name in one file.
   string namespace = 1;
 
   // Default sampling config for all tools in this service.

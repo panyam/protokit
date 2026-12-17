@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -190,6 +191,27 @@ func TestAnnotationStructuredOutput(t *testing.T) {
 
 	require.Len(t, tools, 1)
 	assert.True(t, tools[0].Structured)
+	// structured_output publishes the response message as the tool's outputSchema (#43).
+	var schema map[string]any
+	require.NoError(t, json.Unmarshal([]byte(tools[0].OutputSchema), &schema))
+	assert.Equal(t, "object", schema["type"])
+	assert.Contains(t, schema["properties"], "name")
+}
+
+// TestNoOutputSchemaWithoutStructuredOutput checks that a text-result tool declares no
+// outputSchema, since its result has no structuredContent to validate.
+func TestNoOutputSchemaWithoutStructuredOutput(t *testing.T) {
+	tools := collectTools(t, ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{{
+			Name:       "GetUser",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+			Options:    methodOptionsWithTool(map[protowire.Number]any{}),
+		}},
+	})
+	require.Len(t, tools, 1)
+	assert.Equal(t, "", tools[0].OutputSchema)
 }
 
 // TestAnnotationNamespace verifies that mcp_service.namespace prefixes

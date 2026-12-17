@@ -1,5 +1,5 @@
 {
-  "_comment": "Captured from mcpkit's experimental/ext/protogen on 2026-12-17 (panyam/mcpkit 202ab777): the bookservice example's tools/list, resources/list, resources/templates/list and prompts/list results, with mcpkit's cache fields (ttlMs, cacheScope) dropped. The generator port must register the same definitions, with one change: mcpkit drops a resource template's description, and the port keeps it (panyam/protokit#39).",
+  "_comment": "Captured from mcpkit's experimental/ext/protogen on 2026-12-17 (panyam/mcpkit 202ab777): the bookservice example's tools/list, resources/list, resources/templates/list and prompts/list results, with mcpkit's cache fields (ttlMs, cacheScope) dropped. The generator port must register the same definitions, with two changes: mcpkit drops a resource template's description, and the port keeps it (panyam/protokit#39); and a structured_output tool declares its response message as outputSchema, which mcpkit never emitted (panyam/protokit#43).",
   "tools": [
     {
       "name": "books_search",
@@ -20,6 +20,55 @@
           "query",
           "max_results",
           "genre"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "results": {
+            "items": {
+              "properties": {
+                "author": {
+                  "type": "string"
+                },
+                "genre": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "rating": {
+                  "type": "number"
+                },
+                "synopsis": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "year": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "author",
+                "genre",
+                "year",
+                "synopsis",
+                "rating"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total"
         ],
         "type": "object"
       }
