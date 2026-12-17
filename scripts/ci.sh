@@ -22,7 +22,7 @@ case " all ${groups_all[*]} " in *" $group "*) ;; *) echo "usage: $0 [all|${grou
 
 # Released modules, then the unreleased fixtures. wasmjs/examples is left out: it does not build
 # against the current generator (see the examples fix ticket).
-go_modules=(. dal wasmjs lean rt dal/tests lean/tests rt/conformance)
+go_modules=(. dal wasmjs lean rt mcp dal/tests lean/tests rt/conformance)
 
 log_dir=${LOCAL_CI_ARTIFACTS:-$(mktemp -d)}
 failed=0
