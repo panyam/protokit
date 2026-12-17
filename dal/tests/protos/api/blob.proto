@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package api;
+option go_package = "github.com/panyam/protokit/dal/tests/gen/go/api;testapi";
+
+// Blob is keyed by a field whose Go name puts a digit before a word: md5sum becomes Md5Sum.
+message Blob {
+  string md5sum = 1;
+  string name = 2;
+}
+
+// BlobRef is keyed by a field whose Go name ends in an initialism: blobID becomes BlobID.
+message BlobRef {
+  string blobID = 1;
+  string note = 2;
+}
