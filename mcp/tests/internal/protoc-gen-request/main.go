@@ -12,7 +12,7 @@ import (
 	"os"
 	"strings"
 
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/panyam/protokit/mcp/tests/internal/request"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/pluginpb"
 )
@@ -47,20 +47,24 @@ func run(r io.Reader, w io.Writer) error {
 		return fmt.Errorf("no out=<file> option")
 	}
 	req.Parameter = proto.String(strings.Join(params, ","))
-	// Comments become descriptions only in the files to generate. Imports keep theirs out of
-	// the saved request, which shrinks it to a fraction.
-	generate := map[string]bool{}
-	for _, f := range req.FileToGenerate {
-		generate[f] = true
-	}
+	// protogen reads only comments from source info, so locations without one go.
 	for _, f := range req.ProtoFile {
-		if !generate[f.GetName()] {
-			f.SourceCodeInfo = nil
+		if info := f.GetSourceCodeInfo(); info != nil {
+			kept := info.Location[:0]
+			for _, loc := range info.Location {
+				if loc.LeadingComments != nil || loc.TrailingComments != nil || len(loc.LeadingDetachedComments) > 0 {
+					kept = append(kept, loc)
+				}
+			}
+			info.Location = kept
 		}
 	}
+	// source_file_descriptors repeat the files to generate, with source-only options.
+	// protogen never reads them.
+	req.SourceFileDescriptors = nil
 	// The compiler version changes with each buf release and protoc-gen-mcp never reads it.
 	req.CompilerVersion = nil
-	data, err := protojson.MarshalOptions{Multiline: true}.Marshal(req)
+	data, err := request.Encode(req)
 	if err != nil {
 		return err
 	}
