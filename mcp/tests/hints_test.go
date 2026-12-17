@@ -12,9 +12,15 @@ import (
 
 type hintsImpl struct{}
 
-func (hintsImpl) Lookup(context.Context, *casesv1.Empty) (*casesv1.Empty, error) { return &casesv1.Empty{}, nil }
-func (hintsImpl) Purge(context.Context, *casesv1.Empty) (*casesv1.Empty, error)  { return &casesv1.Empty{}, nil }
-func (hintsImpl) Plain(context.Context, *casesv1.Empty) (*casesv1.Empty, error)  { return &casesv1.Empty{}, nil }
+func (hintsImpl) Lookup(context.Context, *casesv1.Empty) (*casesv1.Empty, error) {
+	return &casesv1.Empty{}, nil
+}
+func (hintsImpl) Purge(context.Context, *casesv1.Empty) (*casesv1.Empty, error) {
+	return &casesv1.Empty{}, nil
+}
+func (hintsImpl) Plain(context.Context, *casesv1.Empty) (*casesv1.Empty, error) {
+	return &casesv1.Empty{}, nil
+}
 
 // TestToolHintsReachTheRuntime checks generated tools carry mcp_tool's hints, with
 // idempotency_level filling read_only and idempotent.
