@@ -1,0 +1,146 @@
+syntax = "proto3";
+
+// A long package name, as googleapis packages have.
+package edgecases.a_rather_long.package_name_for.mcp_tools.v1;
+
+import "google/api/expr/v1alpha1/syntax.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "mcp/v1/annotations.proto";
+
+// EdgeCases holds one tool per shape that schemas and argument decoding have to survive
+// (panyam/protokit#47). The golden, fuzz and round-trip tests run against it.
+service EdgeCases {
+  option (mcp.v1.mcp_service) = { namespace: "edge" };
+
+  // Scalars takes every scalar type, optional ones included.
+  rpc Scalars(ScalarsRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Collections takes repeated fields and maps with each kind of key.
+  rpc Collections(CollectionsRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // WellKnown takes every well-known type.
+  rpc WellKnown(WellKnownRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Nested takes five levels of nested messages and a oneof.
+  rpc Nested(Level1) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Evaluate takes a request from another package, and google.api.expr's Expr recurses.
+  rpc Evaluate(google.api.expr.v1alpha1.Expr) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Hostile says "quoted", `ticked`, C:\back\slash, 100% {{ .Template }} */ and ünïcödé.
+  rpc Hostile(HostileRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+}
+
+message Empty {}
+
+enum Color {
+  COLOR_UNSPECIFIED = 0;
+  COLOR_RED = 1;
+  COLOR_GREEN = 2;
+}
+
+message ScalarsRequest {
+  double f_double = 1;
+  float f_float = 2;
+  int32 f_int32 = 3;
+  int64 f_int64 = 4;
+  uint32 f_uint32 = 5;
+  uint64 f_uint64 = 6;
+  sint32 f_sint32 = 7;
+  sint64 f_sint64 = 8;
+  fixed32 f_fixed32 = 9;
+  fixed64 f_fixed64 = 10;
+  sfixed32 f_sfixed32 = 11;
+  sfixed64 f_sfixed64 = 12;
+  bool f_bool = 13;
+  string f_string = 14;
+  bytes f_bytes = 15;
+  Color f_enum = 16;
+  optional int32 o_int32 = 17;
+  optional string o_string = 18;
+  optional Color o_enum = 19;
+}
+
+message Leaf {
+  string name = 1;
+  int64 count = 2;
+}
+
+message CollectionsRequest {
+  repeated int64 r_int64 = 1;
+  repeated string r_string = 2;
+  repeated bytes r_bytes = 3;
+  repeated Color r_enum = 4;
+  repeated Leaf r_leaf = 5;
+  repeated double r_double = 6;
+  map<int32, string> m_int32 = 7;
+  map<int64, Leaf> m_int64 = 8;
+  map<bool, int64> m_bool = 9;
+  map<uint32, bytes> m_uint32 = 10;
+  map<string, Color> m_enum = 11;
+  map<sint64, double> m_sint64 = 12;
+}
+
+message WellKnownRequest {
+  google.protobuf.Any any = 1;
+  google.protobuf.Struct struct = 2;
+  google.protobuf.Value value = 3;
+  google.protobuf.ListValue list = 4;
+  google.protobuf.Timestamp timestamp = 5;
+  google.protobuf.Duration duration = 6;
+  google.protobuf.FieldMask field_mask = 7;
+  google.protobuf.Empty empty = 8;
+  google.protobuf.DoubleValue w_double = 9;
+  google.protobuf.FloatValue w_float = 10;
+  google.protobuf.Int64Value w_int64 = 11;
+  google.protobuf.UInt64Value w_uint64 = 12;
+  google.protobuf.Int32Value w_int32 = 13;
+  google.protobuf.UInt32Value w_uint32 = 14;
+  google.protobuf.BoolValue w_bool = 15;
+  google.protobuf.StringValue w_string = 16;
+  google.protobuf.BytesValue w_bytes = 17;
+  repeated google.protobuf.Timestamp r_timestamp = 18;
+  map<string, google.protobuf.Value> m_value = 19;
+}
+
+message Level1 {
+  message Level2 {
+    message Level3 {
+      message Level4 {
+        message Level5 {
+          string leaf = 1;
+          repeated Level1 back = 2;
+        }
+        Level5 level5 = 1;
+        int32 depth = 2;
+      }
+      Level4 level4 = 1;
+      int32 depth = 2;
+    }
+    Level3 level3 = 1;
+    int32 depth = 2;
+  }
+  Level2 level2 = 1;
+  oneof choice {
+    string text = 2;
+    Leaf leaf = 3;
+    google.protobuf.Timestamp when = 4;
+  }
+}
+
+message HostileRequest {
+  // Says "double quotes" and `backticks`.
+  string quoted = 1;
+  // A Windows path, C:\Users\me, and a raw-string end: `.
+  string path = 2;
+  // Template syntax {{ .Name }} and printf verbs %s %v %%.
+  string template = 3;
+  // Unicode: ünïcödé, 日本語, emoji 🚀, and a comment end */.
+  string unicode = 4;
+}
