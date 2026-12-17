@@ -4,7 +4,7 @@
     "google/iam/v1/iam_policy.proto",
     "google/longrunning/operations.proto"
   ],
-  "parameter":  "paths=source_relative,variants=grpc,variants=connect",
+  "parameter":  "paths=source_relative,package_suffix=mcp,variants=grpc,variants=connect",
   "protoFile":  [
     {
       "name":  "google/bytestream/bytestream.proto",

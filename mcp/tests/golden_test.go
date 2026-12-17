@@ -18,12 +18,12 @@ import (
 	"google.golang.org/protobuf/types/pluginpb"
 )
 
-// goldenSets pairs each captured request with the folder its output is compared against. The
-// fixtures' output is the code the other tests compile. googleapis' output is only compared,
-// since its Go types live in genproto.
+// goldenSets pairs each captured request with the folder its output is compared against.
+// The other tests compile gen/go. googleapis' output is generated with package_suffix=mcp, so
+// gen/googleapis holds packages that import genproto's types, and go vet compiles them.
 var goldenSets = []struct{ request, dir string }{
 	{"testdata/requests/fixtures.json", "gen/go"},
-	{"testdata/requests/googleapis.json", "testdata/golden"},
+	{"testdata/requests/googleapis.json", "gen/googleapis"},
 }
 
 // TestGeneratedGoldens replays each request buf captured into a fresh protoc-gen-mcp and
