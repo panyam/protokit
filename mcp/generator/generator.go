@@ -208,6 +208,7 @@ type samplingData struct {
 // toolData holds data for one MCP tool generated from a unary RPC.
 type toolData struct {
 	MethodName    string // Go method name (e.g. "GetUser")
+	FullName      string // proto full name, for errors (e.g. "users.v1.UserService.GetUser")
 	ToolName      string // MCP tool name (e.g. "get_user")
 	Description   string
 	Timeout       string // Go duration literal, empty if not set
@@ -238,8 +239,27 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 			data.Services = append(data.Services, sd)
 		}
 	}
+	if err := checkUniqueToolNames(data.Services); err != nil {
+		return fileData{}, err
+	}
 
 	return data, nil
+}
+
+// checkUniqueToolNames fails on two tools with one name in a generated file. Registering both
+// would make the second replace the first, on any MCP library.
+func checkUniqueToolNames(services []serviceData) error {
+	seen := map[string]string{}
+	for _, sd := range services {
+		for _, td := range sd.Tools {
+			if first, ok := seen[td.ToolName]; ok {
+				return fmt.Errorf("duplicate tool name %q from %s and %s: give each service its own mcp_service.namespace, or set mcp_tool.name",
+					td.ToolName, first, td.FullName)
+			}
+			seen[td.ToolName] = td.FullName
+		}
+	}
+	return nil
 }
 
 func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
@@ -255,8 +275,6 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 		defaultSampling = svcOpts.DefaultSampling
 		defaultElicit = svcOpts.DefaultElicit
 	}
-
-	seenNames := map[string]*protogen.Method{}
 
 	for _, method := range svc.Methods {
 		// Skip streaming methods — MCP tools are request-response.
@@ -333,16 +351,8 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 
 		toolName, err := resolveToolName(sd.Namespace, method, toolOpts, caser)
 		if err != nil {
-			return sd, fmt.Errorf("method %s: %w", method.GoName, err)
+			return sd, fmt.Errorf("method %s: %w", method.Desc.FullName(), err)
 		}
-
-		// Check for duplicate tool names.
-		if existing, ok := seenNames[toolName]; ok {
-			fmt.Fprintf(gf, "// WARNING: duplicate tool name %q from methods %s and %s\n",
-				toolName, existing.GoName, method.GoName)
-			continue
-		}
-		seenNames[toolName] = method
 
 		// Description: annotation overrides comment.
 		desc := CleanComment(string(method.Comments.Leading))
@@ -383,6 +393,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 
 		sd.Tools = append(sd.Tools, toolData{
 			MethodName:    method.GoName,
+			FullName:      string(method.Desc.FullName()),
 			ToolName:      toolName,
 			Description:   desc,
 			Timeout:       timeout,
@@ -542,7 +553,13 @@ func resolveToolName(namespace string, method *protogen.Method, opts *mcpv1.MCPT
 	} else {
 		name = caser.ToSnakeCase(method.GoName)
 	}
-	return PrefixWithNamespace(namespace, name), nil
+	// Check the name the tool registers under. A derived name never had a check, and the
+	// namespace prefix can break a valid one, for example by passing 64 characters.
+	final := PrefixWithNamespace(namespace, name)
+	if err := ValidateAutoName(final); err != nil {
+		return "", fmt.Errorf("tool name: %w", err)
+	}
+	return final, nil
 }
 
 // completeMethodName converts a proto field name to a Go Completer method name.
