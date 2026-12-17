@@ -109,6 +109,30 @@ providers share:
 
 The error gives the method's full name. Shorten it with `mcp_tool.name`.
 
+## Schemas
+
+A model sees a tool's JSON Schema, never the proto. So the generator puts what the proto says
+about each field into the schema:
+
+| In the proto | In the schema |
+|---|---|
+| A field's leading or trailing comment | `description` |
+| `(buf.validate.field).required`, or `(google.api.field_behavior) = REQUIRED` | the field is in `required` |
+| Any other field, a proto3 scalar included | optional |
+| `buf.validate` string rules | `minLength`, `maxLength`, `pattern`, `enum`, `const`, `format` (email, uuid, uri, hostname, ipv4, ipv6) |
+| `buf.validate` rules for 32-bit numbers, floats and doubles | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, `const` |
+| `buf.validate` repeated and map rules | `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties` |
+| `buf.validate` enum `in` | `enum` narrowed to those names |
+| A oneof | one property per member, and each description lists the other members |
+| A recursive message | one entry in `$defs`, referenced with `$ref`; the root is `#` |
+
+64-bit integers are strings in protojson, so numeric rules on them add nothing. CEL rules and
+string `prefix`, `suffix` and `contains` have no JSON Schema form, and the schema leaves them
+out. The schema only tells the model the rules. The generated code doesn't run protovalidate, so
+an implementation that wants them enforced calls protovalidate itself.
+
+`tests/testdata/schemas` holds a golden schema for each case, from `tests/protos/schemacases`.
+
 ## Structured output
 
 `mcp_tool.structured_output: true` returns the response message as `structuredContent`, and

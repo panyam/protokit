@@ -66,9 +66,9 @@ func TestScalarFields(t *testing.T) {
 				assert.Equal(t, v, fs[k], "property %q", k)
 			}
 
-			// Scalar fields are required in proto3.
-			req := schema["required"].([]string)
-			assert.Contains(t, req, "field")
+			// A proto3 scalar has a zero value, so it is optional unless the proto says
+			// otherwise (#45).
+			assert.NotContains(t, schema, "required")
 		})
 	}
 }
@@ -77,7 +77,7 @@ func TestOptionalFieldNotRequired(t *testing.T) {
 	schema := msg(t, []testutil.Message{{
 		Name: "Msg",
 		Fields: []testutil.Field{
-			{Name: "required_field", Number: 1, TypeName: "string", OneofIndex: -1},
+			{Name: "required_field", Number: 1, TypeName: "string", OneofIndex: -1, Options: validateOpts(msgBytes(25, varint(1)))},
 			{Name: "optional_field", Number: 2, TypeName: "string", OneofIndex: -1, Optional: true},
 		},
 	}}, "Msg")
@@ -129,10 +129,8 @@ func TestNestedMessage(t *testing.T) {
 	innerProps := innerSchema["properties"].(map[string]any)
 	assert.Equal(t, "string", innerProps["value"].(map[string]any)["type"])
 
-	// Message fields are not required in proto3.
-	req := schema["required"].([]string)
-	assert.Contains(t, req, "name")
-	assert.NotContains(t, req, "inner")
+	// Neither field is marked required in the proto, so neither is required (#45).
+	assert.NotContains(t, schema, "required")
 }
 
 func TestEnumField(t *testing.T) {
@@ -254,22 +252,18 @@ func TestOneofField(t *testing.T) {
 		},
 	}}, "Msg")
 
-	// Oneof fields should not appear in top-level properties.
+	// Oneof members are flat properties, as protojson reads them, with no combinator. Each
+	// one names the members it excludes (#45).
 	props := schema["properties"].(map[string]any)
-	assert.Empty(t, props)
-
-	anyOf := schema["anyOf"].([]map[string]any)
-	require.Len(t, anyOf, 1)
-	oneOf := anyOf[0]["oneOf"].([]map[string]any)
-	require.Len(t, oneOf, 2)
-
-	alt1 := oneOf[0]["properties"].(map[string]any)
-	assert.Equal(t, "string", alt1["text"].(map[string]any)["type"])
-	assert.Equal(t, []string{"text"}, oneOf[0]["required"])
-
-	alt2 := oneOf[1]["properties"].(map[string]any)
-	assert.Equal(t, "integer", alt2["number"].(map[string]any)["type"])
-	assert.Equal(t, []string{"number"}, oneOf[1]["required"])
+	text := props["text"].(map[string]any)
+	number := props["number"].(map[string]any)
+	assert.Equal(t, "string", text["type"])
+	assert.Equal(t, "integer", number["type"])
+	assert.Equal(t, "One of value: set at most one of text and number.", text["description"])
+	assert.Equal(t, "One of value: set at most one of number and text.", number["description"])
+	assert.NotContains(t, schema, "anyOf")
+	assert.NotContains(t, schema, "oneOf")
+	assert.NotContains(t, schema, "required")
 }
 
 // --- Edge cases ---
@@ -311,20 +305,17 @@ func TestMixedFieldsRequiredness(t *testing.T) {
 	schema := msg(t, []testutil.Message{{
 		Name: "Mixed",
 		Fields: []testutil.Field{
-			{Name: "name", Number: 1, TypeName: "string", OneofIndex: -1},                     // required
-			{Name: "tags", Number: 2, TypeName: "string", Repeated: true, OneofIndex: -1},     // not required
-			{Name: "count", Number: 3, TypeName: "int32", OneofIndex: -1},                     // required
-			{Name: "child", Number: 4, TypeName: "test.Mixed", OneofIndex: -1},                // not required (message)
-			{Name: "nickname", Number: 5, TypeName: "string", Optional: true, OneofIndex: -1}, // not required (optional)
+			{Name: "name", Number: 1, TypeName: "string", OneofIndex: -1},
+			{Name: "tags", Number: 2, TypeName: "string", Repeated: true, OneofIndex: -1},
+			{Name: "count", Number: 3, TypeName: "int32", OneofIndex: -1},
+			{Name: "child", Number: 4, TypeName: "test.Mixed", OneofIndex: -1},
+			{Name: "nickname", Number: 5, TypeName: "string", Optional: true, OneofIndex: -1},
 		},
 	}}, "Mixed")
 
-	req := schema["required"].([]string)
-	assert.Contains(t, req, "name")
-	assert.Contains(t, req, "count")
-	assert.NotContains(t, req, "tags")
-	assert.NotContains(t, req, "child")
-	assert.NotContains(t, req, "nickname")
+	// Nothing in this proto marks a field required: scalars, lists, messages and optional
+	// fields are all optional (#45). TestRequiredFromAnnotations covers required.
+	assert.NotContains(t, schema, "required")
 }
 
 func TestDeeplyNestedMessage(t *testing.T) {
@@ -371,16 +362,12 @@ func TestMultipleOneofGroups(t *testing.T) {
 		},
 	}}, "Msg")
 
-	anyOf := schema["anyOf"].([]map[string]any)
-	require.Len(t, anyOf, 2)
-
-	// First group: identity (email | phone)
-	oneOf1 := anyOf[0]["oneOf"].([]map[string]any)
-	require.Len(t, oneOf1, 2)
-
-	// Second group: content (text | binary)
-	oneOf2 := anyOf[1]["oneOf"].([]map[string]any)
-	require.Len(t, oneOf2, 2)
+	// Each member names only the members of its own oneof.
+	props := schema["properties"].(map[string]any)
+	require.Len(t, props, 4)
+	assert.Equal(t, "One of identity: set at most one of email and phone.", props["email"].(map[string]any)["description"])
+	assert.Equal(t, "One of content: set at most one of binary and text.", props["binary"].(map[string]any)["description"])
+	assert.NotContains(t, schema, "anyOf")
 }
 
 func TestMixedOneofAndRegularFields(t *testing.T) {
@@ -394,17 +381,11 @@ func TestMixedOneofAndRegularFields(t *testing.T) {
 		},
 	}}, "Msg")
 
-	// Regular field in properties.
+	// Regular and oneof fields sit side by side, and only oneof members get the note.
 	props := schema["properties"].(map[string]any)
 	assert.Contains(t, props, "id")
-	assert.NotContains(t, props, "option_a")
-	assert.NotContains(t, props, "option_b")
-
-	// Oneof in anyOf.
-	anyOf := schema["anyOf"].([]map[string]any)
-	require.Len(t, anyOf, 1)
-
-	// Regular field is required.
-	req := schema["required"].([]string)
-	assert.Contains(t, req, "id")
+	assert.Contains(t, props, "option_a")
+	assert.Contains(t, props, "option_b")
+	assert.NotContains(t, props["id"].(map[string]any), "description")
+	assert.NotContains(t, schema, "anyOf")
 }

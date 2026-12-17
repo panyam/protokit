@@ -1,0 +1,96 @@
+syntax = "proto3";
+package schemacases.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+import "mcp/v1/annotations.proto";
+
+// SchemaCases holds one tool per schema case in panyam/protokit#45. Each tool's input schema
+// has a golden file in testdata/schemas.
+service SchemaCases {
+  option (mcp.v1.mcp_service) = { namespace: "cases" };
+
+  // Comments shows field comments becoming descriptions.
+  rpc Comments(CommentsRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Validated shows buf.validate rules becoming JSON Schema keywords.
+  rpc Validated(ValidatedRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Required shows which fields come out required.
+  rpc Required(RequiredRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Recursive shows a recursive message through $defs and $ref.
+  rpc Recursive(Tree) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+
+  // Oneofs shows oneof members as flat properties.
+  rpc Oneofs(OneofsRequest) returns (Empty) { option (mcp.v1.mcp_tool) = {}; }
+}
+
+message Empty {}
+
+message CommentsRequest {
+  // ISO 3166 country code, e.g. "AU".
+  string country = 1;
+
+  string city = 2; // Trailing comments count too.
+
+  // A comment can span
+  // two lines.
+  int32 population = 3;
+
+  string undocumented = 4;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+  STATUS_DONE = 2;
+}
+
+message ValidatedRequest {
+  // Where to send the receipt.
+  string email = 1 [(buf.validate.field).string.email = true];
+  string handle = 2 [(buf.validate.field).string = {min_len: 3, max_len: 32, pattern: "^[a-z0-9_]+$"}];
+  string id = 3 [(buf.validate.field).string.uuid = true];
+  string country = 4 [(buf.validate.field).string = {in: ["AU", "NZ"]}];
+  int32 page_size = 5 [(buf.validate.field).int32 = {gte: 1, lte: 100}];
+  double ratio = 6 [(buf.validate.field).double = {gt: 0, lt: 1}];
+  repeated string tags = 7 [(buf.validate.field).repeated = {min_items: 1, max_items: 5, unique: true, items: {string: {min_len: 2}}}];
+  map<string, string> labels = 8 [(buf.validate.field).map = {max_pairs: 10}];
+  Status status = 9 [(buf.validate.field).enum = {in: [1, 2]}];
+}
+
+message RequiredRequest {
+  string validated = 1 [(buf.validate.field).required = true];
+  string by_behavior = 2 [(google.api.field_behavior) = REQUIRED];
+  string output_only = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Ten plain filters: none of them required.
+  string filter_a = 4;
+  int32 filter_b = 5;
+  bool filter_c = 6;
+  optional string filter_d = 7;
+}
+
+// Tree has a recursive Node below the root.
+message Tree {
+  Node root = 1;
+}
+
+message Node {
+  string name = 1;
+  repeated Node children = 2;
+  Tree subtree = 3;
+}
+
+message OneofsRequest {
+  string id = 1;
+  oneof key {
+    string isbn = 2;
+    string title = 3;
+  }
+  oneof format {
+    option (buf.validate.oneof).required = true;
+    bool json = 4;
+    bool text = 5;
+  }
+}

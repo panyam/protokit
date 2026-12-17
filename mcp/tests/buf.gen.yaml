@@ -8,6 +8,8 @@ managed:
   enabled: true
   disable:
     - path: mcp
+    - module: buf.build/bufbuild/protovalidate
+    - module: buf.build/googleapis/googleapis
   override:
     - file_option: go_package_prefix
       value: github.com/panyam/protokit/mcp/tests/gen/go

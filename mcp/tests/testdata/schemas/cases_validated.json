@@ -1,0 +1,61 @@
+{
+  "properties": {
+    "country": {
+      "enum": [
+        "AU",
+        "NZ"
+      ],
+      "type": "string"
+    },
+    "email": {
+      "description": "Where to send the receipt.",
+      "format": "email",
+      "type": "string"
+    },
+    "handle": {
+      "maxLength": 32,
+      "minLength": 3,
+      "pattern": "^[a-z0-9_]+$",
+      "type": "string"
+    },
+    "id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "labels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 10,
+      "type": "object"
+    },
+    "page_size": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "ratio": {
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "status": {
+      "enum": [
+        "STATUS_ACTIVE",
+        "STATUS_DONE"
+      ],
+      "type": "string"
+    },
+    "tags": {
+      "items": {
+        "minLength": 2,
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "type": "object"
+}
