@@ -1,0 +1,145 @@
+# protoc-gen-mcp
+
+`protoc-gen-mcp` turns annotated proto services into MCP servers. Each rpc you annotate becomes
+an MCP tool, resource, resource template or prompt. The generated Go code calls
+`github.com/panyam/protokit/mcp/runtime`, never an MCP library. A small adapter connects the
+runtime to the library you use, so one generated package works with mcpkit, the official go-sdk
+or any other library with an adapter.
+
+The generator came from mcpkit's `experimental/ext/protogen`. panyam/protokit#37 has the plan for
+the move.
+
+## Annotate a service
+
+```proto
+import "mcp/v1/annotations.proto";
+
+service BookService {
+  option (mcp.v1.mcp_service) = { namespace: "books" };
+
+  // SearchBooks finds books matching a query.
+  rpc SearchBooks(SearchBooksRequest) returns (SearchBooksResponse) {
+    option (mcp.v1.mcp_tool) = {
+      name: "search"
+      structured_output: true
+      result_summary: "Found {total} books matching query"
+    };
+  }
+
+  rpc GetBook(GetBookRequest) returns (GetBookResponse) {
+    option (mcp.v1.mcp_resource) = {
+      uri_template: "book://{book_id}"
+      name: "Book"
+      completable_fields: "book_id"
+    };
+  }
+}
+```
+
+The annotations publish to `buf.build/protokit/mcp`, and their proto package is `mcp.v1`.
+`mcp/protos/mcp/v1/annotations.proto` documents every option: `mcp_tool`, `mcp_resource`,
+`mcp_prompt`, `mcp_elicit`, `mcp_sampling` and `mcp_service`.
+
+## Generate
+
+```yaml
+# buf.yaml
+deps:
+  - buf.build/protokit/mcp
+```
+
+```yaml
+# buf.gen.yaml
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen
+    opt: paths=source_relative
+  - local: protoc-gen-mcp
+    out: gen
+    opt:
+      - paths=source_relative
+      - variants=inprocess
+      - variants=grpc
+```
+
+Install the plugin with `go install github.com/panyam/protokit/mcp/cmd/protoc-gen-mcp@latest`.
+
+Options:
+
+- `variants`: one registration variant per option, from `inprocess`, `grpc` and `connect`.
+  Repeat it for more than one, since protoc splits plugin options on commas. The default is
+  `inprocess` and `grpc`.
+- `package_suffix`: generate into a sub-package, such as `mcp`. The default is the package of
+  the `.pb.go` file.
+
+## Register
+
+For each service the generator writes interfaces and registration functions:
+
+- `Register<Svc>MCP`, `Register<Svc>MCPResources`, `Register<Svc>MCPPrompts` and
+  `Register<Svc>MCPCompletions` take an in-process implementation.
+- `Forward<Svc>ToGRPC` and `Forward<Svc>ToConnect`, with matching resource and prompt variants,
+  forward each call to a client.
+- `Elicit<Msg>` and `SampleFor<Method>` helpers come from `mcp_elicit` and `mcp_sampling`.
+
+Each registration function takes a `runtime.Server` and returns an error. The implementation
+methods take a `context.Context`, so a gRPC server implementation satisfies the in-process
+interface as it is.
+
+```go
+srv := myadapter.New(mcpLibraryServer) // implements runtime.Server
+if err := booksv1.RegisterBookServiceMCP(srv, impl); err != nil {
+	log.Fatal(err)
+}
+```
+
+## The runtime and adapters
+
+`runtime.Server` has four methods: `AddTool`, `AddResource`, `AddResourceTemplate` and
+`AddPrompt`. Every adapter implements them. Extra features are optional interfaces:
+
+| Feature | Interface | Where |
+|---|---|---|
+| completion/complete | `runtime.CompletionServer` | the server |
+| elicitation | `runtime.Elicitor` | the session |
+| sampling | `runtime.Sampler` | the session |
+| progress | `runtime.ProgressReporter` | the session |
+
+An adapter puts its session in each handler's context with `runtime.WithSession`. Generated
+helpers call `runtime.Elicit`, `runtime.Sample` and `runtime.ReportProgress`. Each one returns
+`runtime.ErrUnsupported` when the session lacks the feature.
+`Register<Svc>MCPCompletions` fails with `runtime.ErrUnsupported` on a server without
+completion.
+
+The runtime package imports only the standard library, protobuf and protokit's root packages.
+CI checks that list. It maps gRPC status errors to structured tool errors without importing grpc.
+
+mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 of #37.
+
+## Moving from mcpkit's protogen
+
+- Import `github.com/panyam/protokit/mcp/runtime` in place of mcpkit's protogen runtime, and
+  install `protoc-gen-mcp` in place of `protoc-gen-go-mcp`.
+- Protos keep `import "mcp/v1/annotations.proto"` and the `mcp.v1` options. Take the
+  annotations from `buf.build/protokit/mcp` instead of `buf.build/mcpkit/protogen`.
+- Implementation methods take `context.Context` instead of `mcpcore.ToolContext`,
+  `ResourceContext` or `PromptContext`. Use `runtime.Elicit` and `runtime.Sample` in place of
+  `ctx.Elicit` and `ctx.Sample`.
+- Registration functions take a `runtime.Server` and return an error.
+- Write `variants=inprocess` and `variants=grpc` as two options. The old comma-separated form
+  never reached the plugin intact.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `protos/mcp/v1/` | The annotations, published to `buf.build/protokit/mcp` |
+| `annotations/` | Reads the annotations off proto options |
+| `schema/` | Proto message to JSON Schema |
+| `generator/`, `cmd/protoc-gen-mcp/` | The generator and the plugin |
+| `runtime/` | What generated code calls |
+| `tests/` | The bookservice fixture, generated with every variant, and its tests (not released) |
+
+`tests/testdata/mcpkit_lists.json` holds the `*/list` results of mcpkit's generator for the
+fixture. `TestListsMatchMCPKit` checks the port against them. Run `make test-mcp-integration`
+at the repo root to regenerate the fixture and test it.
