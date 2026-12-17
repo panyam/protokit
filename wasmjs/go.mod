@@ -3,7 +3,7 @@ module github.com/panyam/protokit/wasmjs
 go 1.24.6
 
 require (
-	github.com/panyam/protokit v0.5.0
+	github.com/panyam/protokit v0.5.1
 	google.golang.org/protobuf v1.36.11
 )
 

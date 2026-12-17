@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	cloud.google.com/go/datastore v1.21.0
-	github.com/panyam/protokit v0.5.0
-	github.com/panyam/protokit/dal v0.5.0
+	github.com/panyam/protokit v0.5.1
+	github.com/panyam/protokit/dal v0.5.1
 	google.golang.org/api v0.264.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/postgres v1.6.0
