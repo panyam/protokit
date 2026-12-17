@@ -15,8 +15,8 @@ func buildDynMsg(t *testing.T, msgs []testutil.TestMessage) (protoreflect.Messag
 	t.Helper()
 	plugin := testutil.CreateTestPlugin(t, &testutil.TestProtoSet{
 		Files: []testutil.TestFile{{
-			Name: "test.proto",
-			Pkg:  "test.v1",
+			Name:     "test.proto",
+			Pkg:      "test.v1",
 			Messages: msgs,
 		}},
 	})
@@ -367,4 +367,3 @@ func TestPopulateEnumByNumber(t *testing.T) {
 		t.Errorf("status = %d, want 1 (ACTIVE)", got)
 	}
 }
-

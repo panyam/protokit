@@ -18,8 +18,8 @@ import (
 	"testing"
 
 	"github.com/panyam/protokit/emit"
-	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
@@ -31,38 +31,38 @@ func TestTSGenerator_ServiceClientFilenameGeneration(t *testing.T) {
 	generator := &TSGenerator{}
 
 	testCases := []struct {
-		name            string
-		packageName     string
-		packagePath     string
-		serviceName     string
+		name             string
+		packageName      string
+		packagePath      string
+		serviceName      string
 		expectedFilename string
 	}{
 		{
-			name:            "Simple service",
-			packageName:     "test.simple.v1",
-			packagePath:     "test/simple/v1",
-			serviceName:     "UserService",
+			name:             "Simple service",
+			packageName:      "test.simple.v1",
+			packagePath:      "test/simple/v1",
+			serviceName:      "UserService",
 			expectedFilename: "test/simple/v1/userServiceClient.ts",
 		},
 		{
-			name:            "CamelCase conversion",
-			packageName:     "presenter.v1",
-			packagePath:     "presenter/v1",
-			serviceName:     "PresenterService",
+			name:             "CamelCase conversion",
+			packageName:      "presenter.v1",
+			packagePath:      "presenter/v1",
+			serviceName:      "PresenterService",
 			expectedFilename: "presenter/v1/presenterServiceClient.ts",
 		},
 		{
-			name:            "Deep nested package",
-			packageName:     "company.api.user.v2",
-			packagePath:     "company/api/user/v2",
-			serviceName:     "UserManager",
+			name:             "Deep nested package",
+			packageName:      "company.api.user.v2",
+			packagePath:      "company/api/user/v2",
+			serviceName:      "UserManager",
 			expectedFilename: "company/api/user/v2/userManagerClient.ts",
 		},
 		{
-			name:            "Browser API service",
-			packageName:     "browser.v1",
-			packagePath:     "browser/v1",
-			serviceName:     "BrowserAPI",
+			name:             "Browser API service",
+			packageName:      "browser.v1",
+			packagePath:      "browser/v1",
+			serviceName:      "BrowserAPI",
 			expectedFilename: "browser/v1/browserAPIClient.ts",
 		},
 	}
@@ -73,13 +73,13 @@ func TestTSGenerator_ServiceClientFilenameGeneration(t *testing.T) {
 				Name: tc.packageName,
 				Path: tc.packagePath,
 			}
-			
+
 			mockService := &protogen.Service{
 				GoName: tc.serviceName,
 			}
-			
+
 			config := &builders.GenerationConfig{}
-			
+
 			filename := generator.calculateServiceClientFilename(packageInfo, mockService, config)
 			if filename != tc.expectedFilename {
 				t.Errorf("Expected filename %s, got %s", tc.expectedFilename, filename)
@@ -113,8 +113,6 @@ func TestTSGenerator_ConvertToFileName(t *testing.T) {
 	}
 }
 
-
-
 // ========================================
 // INTEGRATION TESTS - Test with real plugin execution
 // ========================================
@@ -122,23 +120,23 @@ func TestTSGenerator_ConvertToFileName(t *testing.T) {
 func TestTSGenerator_FileSpecMetadata(t *testing.T) {
 	// Test that the Metadata field works correctly on FileSpec
 	spec := emit.FileSpec{
-		Name:     "test",
-		Type:     "service_client",
+		Name: "test",
+		Type: "service_client",
 		Metadata: map[string]interface{}{
 			"service": &protogen.Service{GoName: "TestService"},
 			"key":     "value",
 		},
 	}
-	
+
 	if spec.Metadata["key"] != "value" {
 		t.Error("FileSpec.Metadata field not working correctly")
 	}
-	
+
 	service, ok := spec.Metadata["service"].(*protogen.Service)
 	if !ok {
 		t.Error("Expected service in metadata")
 	}
-	
+
 	if service.GoName != "TestService" {
 		t.Errorf("Expected service name 'TestService', got %s", service.GoName)
 	}
@@ -149,9 +147,9 @@ func TestTSGenerator_FileStructureIntegration(t *testing.T) {
 		generator := &TSGenerator{}
 
 		testCases := []struct {
-			packageName     string
-			packagePath     string
-			serviceName     string
+			packageName      string
+			packagePath      string
+			serviceName      string
 			expectedFilename string
 		}{
 			{"presenter.v1", "presenter/v1", "PresenterService", "presenter/v1/presenterServiceClient.ts"},
@@ -180,11 +178,11 @@ func TestTSGenerator_FileStructureIntegration(t *testing.T) {
 
 func TestTSDataBuilder_BuildServiceClientData_InterfaceTest(t *testing.T) {
 	// Test that the BuildServiceClientData method exists with correct signature
-	
+
 	// Create minimal components
 	packageInfo := &builders.PackageInfo{
-		Name: "test.v1",
-		Path: "test/v1",
+		Name:  "test.v1",
+		Path:  "test/v1",
 		Files: []*protogen.File{},
 	}
 
@@ -198,12 +196,12 @@ func TestTSDataBuilder_BuildServiceClientData_InterfaceTest(t *testing.T) {
 
 	// Test that the method signature compiles (it will likely fail due to nil dependencies, but that's OK)
 	_, err := dataBuilder.BuildServiceClientData(packageInfo, testService, criteria, config)
-	
+
 	// We expect an error due to nil dependencies, but the method should exist and be callable
 	if err != nil {
 		t.Logf("Expected error due to minimal setup (this is OK): %v", err)
 	}
-	
+
 	// The important thing is that this compiles and the method signature is correct
 }
 
@@ -236,8 +234,6 @@ func TestTSGenerator_FileMetadataHandling(t *testing.T) {
 	}
 }
 
-
-
 func TestTSGenerator_GetFileSpec(t *testing.T) {
 	// Test the new GetFileSpec method
 	specs := []emit.FileSpec{
@@ -245,10 +241,10 @@ func TestTSGenerator_GetFileSpec(t *testing.T) {
 		{Name: "client2", Type: "service_client"},
 		{Name: "interfaces", Type: "interfaces"},
 	}
-	
+
 	filePlan := &emit.Plan{Specs: specs}
 	fileSet := &emit.FileSet{Plan: filePlan}
-	
+
 	// Test finding existing spec
 	spec := fileSet.Spec("client1")
 	if spec == nil {
@@ -256,7 +252,7 @@ func TestTSGenerator_GetFileSpec(t *testing.T) {
 	} else if spec.Name != "client1" {
 		t.Errorf("Expected spec name 'client1', got %s", spec.Name)
 	}
-	
+
 	// Test non-existent spec
 	spec = fileSet.Spec("nonexistent")
 	if spec != nil {
@@ -269,27 +265,27 @@ func TestTSGenerator_ComplexPackageFilenames(t *testing.T) {
 	generator := &TSGenerator{}
 
 	testCases := []struct {
-		packageName     string
-		packagePath     string
-		serviceName     string
+		packageName      string
+		packagePath      string
+		serviceName      string
 		expectedFilename string
 	}{
 		{
-			packageName:     "simple.v1",
-			packagePath:     "simple/v1",
-			serviceName:     "UserService",
+			packageName:      "simple.v1",
+			packagePath:      "simple/v1",
+			serviceName:      "UserService",
 			expectedFilename: "simple/v1/userServiceClient.ts",
 		},
 		{
-			packageName:     "company.api.user.v2",
-			packagePath:     "company/api/user/v2",
-			serviceName:     "UserManager",
+			packageName:      "company.api.user.v2",
+			packagePath:      "company/api/user/v2",
+			serviceName:      "UserManager",
 			expectedFilename: "company/api/user/v2/userManagerClient.ts",
 		},
 		{
-			packageName:     "deeply.nested.package.v3",
-			packagePath:     "deeply/nested/package/v3",
-			serviceName:     "ComplexService",
+			packageName:      "deeply.nested.package.v3",
+			packagePath:      "deeply/nested/package/v3",
+			serviceName:      "ComplexService",
 			expectedFilename: "deeply/nested/package/v3/complexServiceClient.ts",
 		},
 	}
@@ -300,13 +296,13 @@ func TestTSGenerator_ComplexPackageFilenames(t *testing.T) {
 				Name: tc.packageName,
 				Path: tc.packagePath,
 			}
-			
+
 			mockService := &protogen.Service{
 				GoName: tc.serviceName,
 			}
-			
+
 			config := &builders.GenerationConfig{}
-			
+
 			filename := generator.calculateServiceClientFilename(packageInfo, mockService, config)
 			if filename != tc.expectedFilename {
 				t.Errorf("Expected filename %s, got %s", tc.expectedFilename, filename)

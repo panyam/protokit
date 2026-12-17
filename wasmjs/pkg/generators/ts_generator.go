@@ -22,10 +22,10 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
-	"github.com/panyam/protokit/emit"
-	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/catalog"
+	"github.com/panyam/protokit/emit"
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/wasmjs/pkg/builders"
 	"github.com/panyam/protokit/wasmjs/pkg/renderers"
 )
 
@@ -63,11 +63,11 @@ func NewTSGenerator(plugin *protogen.Plugin) *TSGenerator {
 
 	// Create TypeScript-specific builder and renderer
 	dataBuilder := builders.NewTSDataBuilder(
-		baseGenerator.analyzer, 
-		baseGenerator.pathCalc, 
-		baseGenerator.nameConv, 
-		baseGenerator.serviceFilter, 
-		baseGenerator.methodFilter, 
+		baseGenerator.analyzer,
+		baseGenerator.pathCalc,
+		baseGenerator.nameConv,
+		baseGenerator.serviceFilter,
+		baseGenerator.methodFilter,
 	)
 	renderer := renderers.NewTSRenderer()
 
@@ -95,7 +95,7 @@ func (tg *TSGenerator) Generate(config *builders.GenerationConfig, filterCriteri
 
 	// Phase 2: Plan files based on artifacts (TypeScript-specific slice/dice/group logic)
 	filePlan := tg.planFilesFromCatalog(catalog, factories, config)
-	
+
 	if len(filePlan.Specs) == 0 {
 		return nil // No files to generate
 	}
@@ -284,7 +284,7 @@ func (tg *TSGenerator) planFilesFromCatalog(catalog *ArtifactCatalog, factories 
 		})
 	}
 
-	// Plan browser service client files  
+	// Plan browser service client files
 	for _, browserSvcArtifact := range catalog.BrowserServices {
 		serviceClientFilename := tg.calculateServiceClientFilename(browserSvcArtifact.Package, browserSvcArtifact.Service, config)
 		specs = append(specs, emit.FileSpec{
@@ -620,14 +620,14 @@ func (tg *TSGenerator) renderFilesFromCatalog(
 func (tg *TSGenerator) buildBundleDataFromCatalog(catalog *ArtifactCatalog, config *builders.GenerationConfig) (*builders.TSTemplateData, error) {
 	// Build minimal bundle template data - just module configuration
 	return &builders.TSTemplateData{
-		PackageName:  "module",                           // Module-level bundle
-		PackagePath:  ".",                                // Root level path
-		ModuleName:   tg.getModuleName("", config),       // Module-level name
-		APIStructure: config.JSStructure,                 // Pass-through configuration
-		JSNamespace:  config.JSNamespace,                 // Pass-through configuration
-		Services:     []builders.ServiceData{},           // No services needed for simple bundle
-		Messages:     []builders.TSMessageInfo{},         // No messages needed
-		Enums:        []builders.TSEnumInfo{},             // No enums needed
+		PackageName:  "module",                     // Module-level bundle
+		PackagePath:  ".",                          // Root level path
+		ModuleName:   tg.getModuleName("", config), // Module-level name
+		APIStructure: config.JSStructure,           // Pass-through configuration
+		JSNamespace:  config.JSNamespace,           // Pass-through configuration
+		Services:     []builders.ServiceData{},     // No services needed for simple bundle
+		Messages:     []builders.TSMessageInfo{},   // No messages needed
+		Enums:        []builders.TSEnumInfo{},      // No enums needed
 		// Minimal flags to satisfy validation
 		HasBrowserServices: false,
 		HasBrowserClients:  false,
@@ -688,7 +688,7 @@ func (tg *TSGenerator) planTSFiles(
 	if hasServices {
 		// Get filtered services for this package
 		filteredServices := tg.serviceFilter.GetIncludedServices(packageInfo.Files, criteria)
-		
+
 		for _, service := range filteredServices {
 			serviceClientFilename := tg.calculateServiceClientFilename(packageInfo, service, config)
 			specs = append(specs, emit.FileSpec{
@@ -932,8 +932,6 @@ func (tg *TSGenerator) hasTypesToGenerate(files []*protogen.File, criteria *filt
 }
 
 // File naming calculation methods - Generator controls all file naming decisions
-
-
 
 // calculateServiceClientFilename determines the output filename for a specific service client.
 func (tg *TSGenerator) calculateServiceClientFilename(packageInfo *builders.PackageInfo, service *protogen.Service, config *builders.GenerationConfig) string {

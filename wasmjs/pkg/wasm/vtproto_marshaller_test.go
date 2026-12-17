@@ -214,8 +214,8 @@ func TestVTProtoMarshallerJSONValidity(t *testing.T) {
 
 // MockVTProtoMessage is a mock message that implements vtprotobuf methods
 type MockVTProtoMessage struct {
-	Value       string
-	marshalErr  error
+	Value        string
+	marshalErr   error
 	unmarshalErr error
 }
 

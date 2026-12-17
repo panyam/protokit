@@ -29,24 +29,24 @@ import (
 // instantiation fix using various protobuf message types (not demo-specific)
 func TestProtobufPointerInstantiation_Framework(t *testing.T) {
 	testCases := []struct {
-		name        string
+		name         string
 		responseType interface{}
-		shouldBePtr bool
+		shouldBePtr  bool
 	}{
 		{
-			name:        "EmptyPb pointer type",
+			name:         "EmptyPb pointer type",
 			responseType: (*emptypb.Empty)(nil),
-			shouldBePtr: true,
+			shouldBePtr:  true,
 		},
 		{
-			name:        "StructPb pointer type", 
+			name:         "StructPb pointer type",
 			responseType: (*structpb.Struct)(nil),
-			shouldBePtr: true,
+			shouldBePtr:  true,
 		},
 		{
-			name:        "EmptyPb value type",
+			name:         "EmptyPb value type",
 			responseType: emptypb.Empty{},
-			shouldBePtr: false,
+			shouldBePtr:  false,
 		},
 	}
 
@@ -55,18 +55,18 @@ func TestProtobufPointerInstantiation_Framework(t *testing.T) {
 			// This tests the same logic from CallBrowserService
 			resp := tc.responseType
 			respType := reflect.TypeOf(resp)
-			
+
 			// Apply the same pointer instantiation logic
 			if respType.Kind() == reflect.Ptr {
 				if !tc.shouldBePtr {
 					t.Errorf("Expected value type but got pointer type: %T", resp)
 					return
 				}
-				
+
 				// Create new instance (same as CallBrowserService)
 				respValue := reflect.New(respType.Elem())
 				resp = respValue.Interface()
-				
+
 				// Verify it's now a valid proto.Message
 				if _, ok := any(resp).(proto.Message); !ok {
 					t.Errorf("Instantiated pointer should be proto.Message: %T", resp)
@@ -76,7 +76,7 @@ func TestProtobufPointerInstantiation_Framework(t *testing.T) {
 					t.Errorf("Expected pointer type but got value type: %T", resp)
 					return
 				}
-				
+
 				// For value types, &resp should be proto.Message
 				if _, ok := any(&resp).(proto.Message); !ok {
 					t.Errorf("Address of value type should be proto.Message: %T", resp)
@@ -102,12 +102,12 @@ func TestProtobufMessageDetection_Framework(t *testing.T) {
 			if respType.Kind() == reflect.Ptr {
 				respValue := reflect.New(respType.Elem())
 				instance := respValue.Interface()
-				
+
 				// Test proto.Message detection (this is what was failing)
 				if _, ok := any(instance).(proto.Message); !ok {
 					t.Errorf("Instantiated pointer should be proto.Message: %T", instance)
 				}
-				
+
 				// Test that double-pointer is NOT proto.Message (this was the bug)
 				if _, ok := any(&instance).(proto.Message); ok {
 					t.Errorf("Double pointer should NOT be proto.Message: %T", &instance)
@@ -128,7 +128,7 @@ func TestProtobufMessageDetection_Framework(t *testing.T) {
 			if _, ok := any(valueType).(proto.Message); ok {
 				t.Errorf("Value type should NOT be proto.Message directly: %T", valueType)
 			}
-			
+
 			// But &value IS proto.Message
 			if _, ok := any(&valueType).(proto.Message); !ok {
 				t.Errorf("Pointer to value type should be proto.Message: %T", &valueType)
@@ -164,7 +164,7 @@ func TestCallBrowserService_ErrorScenarios(t *testing.T) {
 	t.Run("NilPointerHandling", func(t *testing.T) {
 		// Test handling of nil pointers
 		var resp *emptypb.Empty // nil pointer
-		
+
 		// nil pointers should not be proto.Message
 		if _, ok := any(resp).(proto.Message); ok {
 			t.Error("nil pointer should not be detected as proto.Message")
@@ -175,7 +175,7 @@ func TestCallBrowserService_ErrorScenarios(t *testing.T) {
 		if respType.Kind() == reflect.Ptr {
 			respValue := reflect.New(respType.Elem())
 			resp = respValue.Interface().(*emptypb.Empty)
-			
+
 			if _, ok := any(resp).(proto.Message); !ok {
 				t.Error("Instantiated pointer should be proto.Message")
 			}

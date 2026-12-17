@@ -32,7 +32,6 @@ var GoBrowserClientsTemplate string
 //go:embed templates/wasm_service_interfaces.go.tmpl
 var GoServiceInterfacesTemplate string
 
-
 //go:embed templates/main.go.tmpl
 var GoMainTemplate string
 

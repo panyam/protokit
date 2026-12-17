@@ -151,10 +151,10 @@ func TestCalculateCrossPackageImportPath(t *testing.T) {
 	)
 
 	tests := []struct {
-		name                string
-		currentPackagePath  string
-		targetPackageName   string
-		expectedImportPath  string
+		name               string
+		currentPackagePath string
+		targetPackageName  string
+		expectedImportPath string
 	}{
 		{
 			name:               "same level packages",

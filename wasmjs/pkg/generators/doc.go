@@ -26,10 +26,10 @@ approach to artifact discovery and classification.
 
 The package implements a 4-step artifact processing approach:
 
-	1. COLLECT    → BaseGenerator.CollectAllArtifacts()
-	2. CLASSIFY   → ArtifactCatalog (Services, Messages, Enums by package)
-	3. MAP        → planFilesFromCatalog() (generator-specific logic)
-	4. CREATE     → fileSet.CreateFiles() (send to protogen)
+ 1. COLLECT    → BaseGenerator.CollectAllArtifacts()
+ 2. CLASSIFY   → ArtifactCatalog (Services, Messages, Enums by package)
+ 3. MAP        → planFilesFromCatalog() (generator-specific logic)
+ 4. CREATE     → fileSet.CreateFiles() (send to protogen)
 
 This separation allows:
 
@@ -40,7 +40,7 @@ This separation allows:
 
 # Generator Types
 
-BaseGenerator
+# BaseGenerator
 
 The foundation component providing artifact collection for all generators.
 It embeds core utilities (ProtoAnalyzer, PathCalculator, NameConverter) and
@@ -49,7 +49,7 @@ filter layers (protokit/filter, ServiceFilter, MethodFilter, protokit/catalog).
 Both TSGenerator and GoGenerator embed BaseGenerator to access the complete
 artifact catalog.
 
-TSGenerator
+# TSGenerator
 
 TypeScript-specific generator that produces:
 
@@ -61,7 +61,7 @@ TypeScript-specific generator that produces:
   - Schemas (field metadata)
   - Deserializers (schema-driven data population)
 
-GoGenerator
+# GoGenerator
 
 Go WASM-specific generator that produces:
 
@@ -129,14 +129,14 @@ Creating a generator:
 
 Each generator follows this workflow:
 
-	1. Create generator instance (embeds BaseGenerator)
-	2. Validate configuration
-	3. Call Generate(config, criteria):
-	   a. Collect all artifacts via BaseGenerator
-	   b. Classify into ArtifactCatalog
-	   c. Plan files from catalog (generator-specific)
-	   d. Render files from catalog
-	   e. Create protogen files
+ 1. Create generator instance (embeds BaseGenerator)
+ 2. Validate configuration
+ 3. Call Generate(config, criteria):
+    a. Collect all artifacts via BaseGenerator
+    b. Classify into ArtifactCatalog
+    c. Plan files from catalog (generator-specific)
+    d. Render files from catalog
+    e. Create protogen files
 
 # File Planning
 

@@ -57,8 +57,8 @@ func TestMapStringInt64_Put(t *testing.T) {
 		EntityId:   "post-123",
 		TotalCount: 5,
 		CountsByType: map[string]int64{
-			"like":  3,
-			"love":  2,
+			"like": 3,
+			"love": 2,
 		},
 	}
 

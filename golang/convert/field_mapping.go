@@ -86,30 +86,30 @@ func (f *FieldMapping) GetFromTargetRenderStrategy() FieldRenderStrategy {
 
 // MapFieldMappingParams contains parameters for map field mapping.
 type MapFieldMappingParams struct {
-	SourceField   *protogen.Field
-	TargetField   *protogen.Field
-	Opts          Options
-	FieldName     string
+	SourceField *protogen.Field
+	TargetField *protogen.Field
+	Opts        Options
+	FieldName   string
 }
 
 // RepeatedFieldMappingParams contains parameters for repeated field mapping.
 type RepeatedFieldMappingParams struct {
-	SourceField   *protogen.Field
-	TargetField   *protogen.Field
-	Opts          Options
-	FieldName     string
+	SourceField *protogen.Field
+	TargetField *protogen.Field
+	Opts        Options
+	FieldName   string
 }
 
 // MessageFieldMappingParams contains parameters for message field mapping.
 type MessageFieldMappingParams struct {
-	SourceField   *protogen.Field
-	TargetField   *protogen.Field
-	SourceKind    string
-	TargetKind    string
-	Opts          Options
-	FieldName     string
-	IsRepeated    bool
-	IsMap         bool
+	SourceField *protogen.Field
+	TargetField *protogen.Field
+	SourceKind  string
+	TargetKind  string
+	Opts        Options
+	FieldName   string
+	IsRepeated  bool
+	IsMap       bool
 }
 
 // BuildMapFieldMapping handles map field conversions.

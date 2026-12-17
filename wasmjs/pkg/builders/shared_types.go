@@ -34,7 +34,7 @@ type GenerationConfig struct {
 	// Build integration
 	WasmPackageSuffix   string // Package suffix for WASM wrapper
 	GenerateBuildScript bool   // Whether to generate build scripts
-	
+
 	// TypeScript generation control
 	GenerateClients   bool // Whether to generate TypeScript clients
 	GenerateTypes     bool // Whether to generate TypeScript types
@@ -49,17 +49,17 @@ type ImportInfo struct {
 
 // MessageInfo represents a protobuf message type for template generation.
 type MessageInfo struct {
-	Name        string // Message name (e.g., "FindBooksRequest")
-	GoType      string // Fully qualified Go type (e.g., "libraryv1.FindBooksRequest")
-	PackagePath string // Go import path for this message
+	Name        string      // Message name (e.g., "FindBooksRequest")
+	GoType      string      // Fully qualified Go type (e.g., "libraryv1.FindBooksRequest")
+	PackagePath string      // Go import path for this message
 	Fields      []FieldInfo // Field information (optional, for detailed generation)
 }
 
 // EnumInfo represents a protobuf enum type for template generation.
 type EnumInfo struct {
-	Name        string // Enum name (e.g., "BookStatus")
-	GoType      string // Fully qualified Go type (e.g., "libraryv1.BookStatus")
-	PackagePath string // Go import path for this enum
+	Name        string   // Enum name (e.g., "BookStatus")
+	GoType      string   // Fully qualified Go type (e.g., "libraryv1.BookStatus")
+	PackagePath string   // Go import path for this enum
 	Values      []string // Enum value names (optional)
 }
 

@@ -45,11 +45,11 @@ type DALData struct {
 
 // DALTemplateData is the root template data for DAL file generation.
 type DALTemplateData struct {
-	PackageName   string
-	DALs          []DALData
-	Imports       []common.ImportSpec
-	EntityPrefix  string // Prefix for entity types (e.g., "ds." or "")
-	DatastoreLib  string // Datastore library reference (e.g., "dslib" or "datastore")
+	PackageName  string
+	DALs         []DALData
+	Imports      []common.ImportSpec
+	EntityPrefix string // Prefix for entity types (e.g., "ds." or "")
+	DatastoreLib string // Datastore library reference (e.g., "dslib" or "datastore")
 }
 
 // GenerateDALHelpers generates DAL helper methods for Datastore messages.

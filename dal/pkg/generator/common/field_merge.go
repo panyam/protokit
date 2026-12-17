@@ -27,13 +27,13 @@ import (
 // MergeSourceFields merges source message fields into target message fields.
 //
 // This implements the opt-out field model with oneof-aware handling:
-// 1. Start with all fields from source message (if source exists)
-// 2. Detect oneof replacement: if target has field matching source oneof name,
-//    automatically skip all oneof members
-// 3. For each target field:
-//    - If field name matches source field → override (allows customization)
-//    - If field name is new → add (allows extra fields)
-// 4. Filter out fields marked with skip_field = true
+//  1. Start with all fields from source message (if source exists)
+//  2. Detect oneof replacement: if target has field matching source oneof name,
+//     automatically skip all oneof members
+//  3. For each target field:
+//     - If field name matches source field → override (allows customization)
+//     - If field name is new → add (allows extra fields)
+//  4. Filter out fields marked with skip_field = true
 //
 // Oneof Handling:
 // - If target field name matches source oneof name: auto-skip ALL oneof members

@@ -78,8 +78,9 @@ func TestInvalidSkipField(t *testing.T) {
 // Algorithm:
 // 1. Start with all fields from source message
 // 2. For each target field:
-//    - If field number matches source → override (allows customization)
-//    - If field number is new → add (allows extra fields)
+//   - If field number matches source → override (allows customization)
+//   - If field number is new → add (allows extra fields)
+//
 // 3. Filter out fields marked with skip_field
 //
 // This will be the core implementation function.

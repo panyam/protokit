@@ -36,9 +36,9 @@ func TestDetectPrimaryKeys_SingleKey(t *testing.T) {
 						Name: "User",
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -90,17 +90,17 @@ func TestDetectPrimaryKeys_CompositeKey(t *testing.T) {
 						Name: "BookEdition",
 						Fields: []testutil.TestField{
 							{
-								Name:       "book_id",
-								Number:     1,
-								TypeName:   "string",
+								Name:     "book_id",
+								Number:   1,
+								TypeName: "string",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
 							},
 							{
-								Name:       "edition_number",
-								Number:     2,
-								TypeName:   "int32",
+								Name:     "edition_number",
+								Number:   2,
+								TypeName: "int32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -228,9 +228,9 @@ func TestBuildDALData_SingleKey(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -290,17 +290,17 @@ func TestBuildDALData_CompositeKey(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "book_id",
-								Number:     1,
-								TypeName:   "string",
+								Name:     "book_id",
+								Number:   1,
+								TypeName: "string",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
 							},
 							{
-								Name:       "edition_number",
-								Number:     2,
-								TypeName:   "int32",
+								Name:     "edition_number",
+								Number:   2,
+								TypeName: "int32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -416,9 +416,9 @@ func TestGenerateDALFileCode_SkipsMessagesWithoutPK(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -516,9 +516,9 @@ func TestGenerateDALFileCode_BasicStructure(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -576,9 +576,9 @@ func TestGenerateDALFileCode_CreateUpdateMethods(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},
@@ -643,9 +643,9 @@ func TestGenerateDALFileCode_WithSubdirectory(t *testing.T) {
 						},
 						Fields: []testutil.TestField{
 							{
-								Name:       "id",
-								Number:     1,
-								TypeName:   "uint32",
+								Name:     "id",
+								Number:   1,
+								TypeName: "uint32",
 								ColumnOpts: &dalv1.ColumnOptions{
 									GormTags: []string{"primaryKey"},
 								},

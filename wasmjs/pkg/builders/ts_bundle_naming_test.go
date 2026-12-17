@@ -24,33 +24,33 @@ import (
 // instead of generating from package names
 func TestGetModuleName(t *testing.T) {
 	tests := []struct {
-		name              string
-		packageName       string
-		configModuleName  string
+		name               string
+		packageName        string
+		configModuleName   string
 		expectedModuleName string
 	}{
 		{
-			name:              "uses configured module name",
-			packageName:       "presenter.v1",
-			configModuleName:  "browser_callbacks",
+			name:               "uses configured module name",
+			packageName:        "presenter.v1",
+			configModuleName:   "browser_callbacks",
 			expectedModuleName: "browser_callbacks",
 		},
 		{
-			name:              "falls back to package name when no config",
-			packageName:       "presenter.v1", 
-			configModuleName:  "",
+			name:               "falls back to package name when no config",
+			packageName:        "presenter.v1",
+			configModuleName:   "",
 			expectedModuleName: "presenter_v1_services",
 		},
 		{
-			name:              "handles underscores in config",
-			packageName:       "library.v2",
-			configModuleName:  "my_awesome_module",
+			name:               "handles underscores in config",
+			packageName:        "library.v2",
+			configModuleName:   "my_awesome_module",
 			expectedModuleName: "my_awesome_module",
 		},
 		{
-			name:              "second package should use same configured module",
-			packageName:       "browser.v1",
-			configModuleName:  "browser_callbacks", 
+			name:               "second package should use same configured module",
+			packageName:        "browser.v1",
+			configModuleName:   "browser_callbacks",
 			expectedModuleName: "browser_callbacks",
 		},
 	}
@@ -59,7 +59,7 @@ func TestGetModuleName(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// Create minimal components needed
 			nameConverter := core.NewNameConverter()
-			
+
 			// Create builder with minimal dependencies
 			builder := &TSDataBuilder{
 				nameConv: nameConverter,
@@ -72,7 +72,7 @@ func TestGetModuleName(t *testing.T) {
 
 			// Test the getModuleName function
 			actualModuleName := builder.getModuleName(tt.packageName, config)
-			
+
 			if actualModuleName != tt.expectedModuleName {
 				t.Errorf("Expected ModuleName=%s, got=%s", tt.expectedModuleName, actualModuleName)
 			}

@@ -298,7 +298,7 @@ func TestServiceSupport(t *testing.T) {
 								Name:            "StreamUsers",
 								InputType:       "test.v1.GetReq",
 								OutputType:      "test.v1.GetResp",
-								ServerStreaming:  true,
+								ServerStreaming: true,
 							},
 						},
 					},

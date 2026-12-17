@@ -139,8 +139,8 @@ func TestRecord1Conversion_DifferentEnumValues(t *testing.T) {
 // TestRecord1Conversion_AnyWithDifferentMessages verifies Any field can hold different message types.
 func TestRecord1Conversion_AnyWithDifferentMessages(t *testing.T) {
 	testCases := []struct {
-		name string
-		pack func() (*anypb.Any, error)
+		name   string
+		pack   func() (*anypb.Any, error)
 		verify func(t *testing.T, anyData *anypb.Any)
 	}{
 		{

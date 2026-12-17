@@ -19,9 +19,9 @@ import (
 
 	"google.golang.org/protobuf/compiler/protogen"
 
+	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/wasmjs/pkg/core"
-	"github.com/panyam/protokit/filter"
 	"github.com/panyam/protokit/wasmjs/pkg/filters"
 )
 
@@ -53,10 +53,10 @@ type GoTemplateData struct {
 	PackageMap map[string]string // Import path to alias mapping
 
 	// Flags
-	HasMessages        bool // Whether any messages exist
-	HasEnums           bool // Whether any enums exist
-	HasServices        bool // Whether any services to implement exist
-	HasBrowserClients  bool // Whether any browser clients exist
+	HasMessages       bool // Whether any messages exist
+	HasEnums          bool // Whether any enums exist
+	HasServices       bool // Whether any services to implement exist
+	HasBrowserClients bool // Whether any browser clients exist
 }
 
 // GoDataBuilder builds template data structures specifically for Go WASM generation.
@@ -132,22 +132,22 @@ func (gb *GoDataBuilder) BuildTemplateData(
 	jsNamespace := gb.getJSNamespace(packageInfo.Name, config)
 
 	return &GoTemplateData{
-		PackageName:        packageInfo.Name,
-		SourcePath:         gb.getPrimarySourcePath(packageInfo.Files),
-		GoPackage:          packageInfo.GoPackage,
-		ModuleName:         moduleName,
-		Messages:           messages,
-		Enums:              enums,
-		Services:           serviceImplementations,
-		BrowserClients:     browserClients,
-		JSNamespace:        jsNamespace,
-		APIStructure:       config.JSStructure,
-		Imports:            context.GetImports(),
-		PackageMap:         context.ImportMap,
-		HasMessages:        len(messages) > 0,
-		HasEnums:           len(enums) > 0,
-		HasServices:        len(serviceImplementations) > 0,
-		HasBrowserClients:  len(browserClients) > 0,
+		PackageName:       packageInfo.Name,
+		SourcePath:        gb.getPrimarySourcePath(packageInfo.Files),
+		GoPackage:         packageInfo.GoPackage,
+		ModuleName:        moduleName,
+		Messages:          messages,
+		Enums:             enums,
+		Services:          serviceImplementations,
+		BrowserClients:    browserClients,
+		JSNamespace:       jsNamespace,
+		APIStructure:      config.JSStructure,
+		Imports:           context.GetImports(),
+		PackageMap:        context.ImportMap,
+		HasMessages:       len(messages) > 0,
+		HasEnums:          len(enums) > 0,
+		HasServices:       len(serviceImplementations) > 0,
+		HasBrowserClients: len(browserClients) > 0,
 	}, nil
 }
 
@@ -284,8 +284,6 @@ func (gb *GoDataBuilder) buildBrowserClients(
 
 	return clients, nil
 }
-
-
 
 // buildServiceData creates ServiceData from a protogen.Service and filter result.
 func (gb *GoDataBuilder) buildServiceData(

@@ -199,11 +199,11 @@ Service-Based:
 
 The generator uses a layered architecture:
 
-  1. GoGenerator (pkg/generators/go_generator.go): Top-level orchestrator
-  2. BaseGenerator: Artifact collection and classification
-  3. GoDataBuilder: Template data construction
-  4. GoRenderer: Template rendering
-  5. Filters: Service/method filtering
+ 1. GoGenerator (pkg/generators/go_generator.go): Top-level orchestrator
+ 2. BaseGenerator: Artifact collection and classification
+ 3. GoDataBuilder: Template data construction
+ 4. GoRenderer: Template rendering
+ 5. Filters: Service/method filtering
 
 This separation enables:
 
@@ -313,12 +313,12 @@ func main() {
 		log.Printf("NEW GENERATOR: Plugin callback started")
 		log.Printf("NEW GENERATOR: Request has %d files", len(gen.Files))
 		log.Printf("NEW GENERATOR: Request parameters: %+v", gen.Request.GetParameter())
-		
+
 		defer func() {
 			log.Printf("NEW GENERATOR: Plugin callback ending")
 			log.Printf("NEW GENERATOR: Response has %d files", len(gen.Response().File))
 			for i, file := range gen.Response().File {
-				log.Printf("NEW GENERATOR: Response file %d: %s (%d bytes)", 
+				log.Printf("NEW GENERATOR: Response file %d: %s (%d bytes)",
 					i, file.GetName(), len(file.GetContent()))
 			}
 		}()

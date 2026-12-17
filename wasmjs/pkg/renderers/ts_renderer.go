@@ -181,28 +181,28 @@ func (tr *TSRenderer) ValidateBundleTemplateData(data *builders.TSTemplateData) 
 	if data == nil {
 		return nil
 	}
-	
+
 	// Basic validation (same as regular validation)
 	if data.PackageName == "" {
 		return fmt.Errorf("TSTemplateData.PackageName cannot be empty")
 	}
-	
+
 	if data.PackagePath == "" {
 		return fmt.Errorf("TSTemplateData.PackagePath cannot be empty")
 	}
-	
+
 	// For bundles, we don't validate that services have methods
 	// Services are just used for import/property generation
 	for _, service := range data.Services {
 		if service.Name == "" {
 			return fmt.Errorf("service has empty Name")
 		}
-		
+
 		if service.JSName == "" {
 			return fmt.Errorf("service %s has empty JSName", service.Name)
 		}
 	}
-	
+
 	return nil
 }
 
@@ -246,7 +246,7 @@ func (tr *TSRenderer) ValidateTSTemplateData(data *builders.TSTemplateData) erro
 		if service.JSName == "" {
 			return fmt.Errorf("service %s has empty JSName", service.Name)
 		}
-		
+
 		// Note: We now allow services with 0 methods (e.g., browser services with no RPCs)
 		// The service client will be generated but have no callable methods
 	}

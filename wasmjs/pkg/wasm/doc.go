@@ -31,7 +31,7 @@ This ensures the package is only included when building for WebAssembly targets.
 
 # Core Components
 
-BrowserServiceChannel
+# BrowserServiceChannel
 
 Manages bidirectional communication between WASM and browser-provided services.
 This enables WASM code to call browser APIs (localStorage, fetch, etc.) without deadlocking
@@ -45,12 +45,12 @@ Key Features:
   - Error handling and propagation
   - Singleton pattern for global access
 
-BrowserCall
+# BrowserCall
 
 Represents a single call from WASM to a browser-provided service.
 Contains request data, response channel, and metadata for tracking.
 
-CallResponse
+# CallResponse
 
 Represents the response from a browser service call.
 Contains either response data or an error.

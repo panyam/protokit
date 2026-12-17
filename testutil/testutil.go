@@ -31,8 +31,8 @@ type TestFile struct {
 type TestMessage struct {
 	Name    string
 	Fields  []TestField
-	Oneofs  []string                      // oneof group names
-	Options *descriptorpb.MessageOptions  // Generic — plugins set their own extensions
+	Oneofs  []string                     // oneof group names
+	Options *descriptorpb.MessageOptions // Generic — plugins set their own extensions
 	// OneofOptions sets options on the oneofs named in Oneofs, keyed by oneof name.
 	OneofOptions map[string]*descriptorpb.OneofOptions
 }
@@ -41,14 +41,14 @@ type TestMessage struct {
 type TestField struct {
 	Name       string
 	Number     int32
-	TypeName   string                          // "string", "int32", "int64", "uint32", "uint64", "bool", "float", "double", "bytes", or fully qualified message name
+	TypeName   string // "string", "int32", "int64", "uint32", "uint64", "bool", "float", "double", "bytes", or fully qualified message name
 	Repeated   bool
-	Optional   bool                            // proto3 optional keyword
+	Optional   bool // proto3 optional keyword
 	IsMap      bool
-	MapKeyType string                          // For map fields: "int32", "string", etc.
-	OneofIndex int                             // -1 or unset = not in a oneof, otherwise index into Message.Oneofs
-	EnumType   string                          // fully qualified enum type name (e.g. "test.Status")
-	Options    *descriptorpb.FieldOptions      // Generic — plugins set their own extensions
+	MapKeyType string                     // For map fields: "int32", "string", etc.
+	OneofIndex int                        // -1 or unset = not in a oneof, otherwise index into Message.Oneofs
+	EnumType   string                     // fully qualified enum type name (e.g. "test.Status")
+	Options    *descriptorpb.FieldOptions // Generic — plugins set their own extensions
 }
 
 // TestEnum represents a proto enum.

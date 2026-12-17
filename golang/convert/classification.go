@@ -44,9 +44,9 @@ type ClassifiedFields[T FieldWithStrategy] struct {
 // Generic function works with any type that implements FieldWithStrategy.
 func ClassifyFields[T FieldWithStrategy](fields []T) *ClassifiedFields[T] {
 	result := &ClassifiedFields[T]{
-		ToTargetInline: make([]T, 0),
-		ToTargetSetter: make([]T, 0),
-		ToTargetLoop:   make([]T, 0),
+		ToTargetInline:   make([]T, 0),
+		ToTargetSetter:   make([]T, 0),
+		ToTargetLoop:     make([]T, 0),
 		FromTargetInline: make([]T, 0),
 		FromTargetSetter: make([]T, 0),
 		FromTargetLoop:   make([]T, 0),
