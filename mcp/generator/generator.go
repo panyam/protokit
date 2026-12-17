@@ -169,6 +169,7 @@ func (sd serviceData) CompleterMethods() []completerMethod {
 type completionData struct {
 	RefType string            // "ref/prompt" or "ref/resource"
 	RefName string            // prompt name or resource URI template
+	Method  string            // full name of the rpc behind the prompt or template
 	Fields  []completionField // fields that support completion
 }
 
@@ -187,6 +188,7 @@ type completerMethod struct {
 // resourceData holds data for one MCP resource generated from a unary RPC.
 type resourceData struct {
 	MethodName   string // Go method name (e.g. "GetUserProfile")
+	FullName     string // proto full name (e.g. "users.v1.UserService.GetUserProfile")
 	URI          string // URI or URI template from mcp_resource.uri_template
 	Name         string // display name
 	MimeType     string // content MIME type (default: "application/json")
@@ -200,6 +202,7 @@ type resourceData struct {
 // promptData holds data for one MCP prompt generated from a unary RPC.
 type promptData struct {
 	MethodName   string // Go method name
+	FullName     string // proto full name
 	PromptName   string // MCP prompt name (snake_case)
 	Description  string
 	Arguments    []promptArg // derived from request message fields
@@ -350,7 +353,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			sd.Resources = append(sd.Resources, rd)
 			// Collect completions for resource template params.
 			if len(resOpts.CompletableFields) > 0 {
-				cd := completionData{RefType: "ref/resource", RefName: rd.URI}
+				cd := completionData{RefType: "ref/resource", RefName: rd.URI, Method: rd.FullName}
 				for _, field := range resOpts.CompletableFields {
 					cd.Fields = append(cd.Fields, completionField{
 						Name:     field,
@@ -367,7 +370,7 @@ func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen
 			sd.Prompts = append(sd.Prompts, pd)
 			// Collect completions for prompt arguments.
 			if len(promptOpts.CompletableFields) > 0 {
-				cd := completionData{RefType: "ref/prompt", RefName: pd.PromptName}
+				cd := completionData{RefType: "ref/prompt", RefName: pd.PromptName, Method: pd.FullName}
 				for _, field := range promptOpts.CompletableFields {
 					cd.Fields = append(cd.Fields, completionField{
 						Name:     field,
@@ -534,6 +537,7 @@ func collectPrompt(method *protogen.Method, opts *mcpv1.MCPPromptOptions, namesp
 	}
 
 	return promptData{
+		FullName:     string(method.Desc.FullName()),
 		MethodName:   method.GoName,
 		PromptName:   name,
 		Description:  desc,
@@ -561,6 +565,7 @@ func collectResource(method *protogen.Method, opts *mcpv1.MCPResourceOptions, re
 	params := uriTemplateVars(opts.UriTemplate)
 
 	return resourceData{
+		FullName:     string(method.Desc.FullName()),
 		MethodName:   method.GoName,
 		URI:          opts.UriTemplate,
 		Name:         opts.Name,
