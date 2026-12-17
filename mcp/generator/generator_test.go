@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/panyam/protokit/mcp/internal/assert"
@@ -770,5 +771,44 @@ func TestCompleteMethodName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		assert.Equal(t, tt.want, completeMethodName(tt.field), "field=%q", tt.field)
+	}
+}
+
+// generate runs Generate on the test file and returns the generated Go source.
+func generate(t *testing.T, svc ptestutil.Service, cfg Config) string {
+	t.Helper()
+	plugin := makePlugin(t, svc)
+	_, protoFile := ptestutil.FindServiceFile(t, plugin, svc.Name)
+	Generate(plugin, protoFile, cfg)
+	resp := plugin.Response()
+	require.Equal(t, "", resp.GetError())
+	require.Len(t, resp.File, 1)
+	return resp.File[0].GetContent()
+}
+
+// TestVariantsAlwaysEmitInProcess checks that the in-process Register function comes out
+// whatever variants a config names. grpc and connect only add forwarders.
+func TestVariantsAlwaysEmitInProcess(t *testing.T) {
+	svc := ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{{
+			Name:       "GetUser",
+			InputType:  "test.v1.GetUserRequest",
+			OutputType: "test.v1.GetUserResponse",
+		}},
+	}
+	for _, tt := range []struct {
+		variants      map[string]bool
+		grpc, connect bool
+	}{
+		{nil, true, false},
+		{map[string]bool{"grpc": true}, true, false},
+		{map[string]bool{"connect": true}, false, true},
+		{map[string]bool{"inprocess": true}, false, false},
+	} {
+		src := generate(t, svc, Config{Variants: tt.variants})
+		assert.Contains(t, src, "func RegisterUserServiceMCP(", tt.variants)
+		assert.Equal(t, tt.grpc, strings.Contains(src, "func ForwardUserServiceToGRPC("), tt.variants)
+		assert.Equal(t, tt.connect, strings.Contains(src, "func ForwardUserServiceToConnect("), tt.variants)
 	}
 }
