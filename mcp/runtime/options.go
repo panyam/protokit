@@ -12,6 +12,7 @@ type Option func(*options)
 type options struct {
 	include []string
 	exclude []string
+	profile *Profile
 }
 
 // IncludeMethods registers only the definitions whose rpc matches one of the globs. A glob
@@ -52,6 +53,12 @@ type optionServer struct {
 func (s *optionServer) AddTool(t Tool) error {
 	if !s.o.keep(t.Method) {
 		return nil
+	}
+	if s.o.profile != nil {
+		var err error
+		if t, err = strictTool(t, s.o.profile); err != nil {
+			return err
+		}
 	}
 	return s.inner.AddTool(t)
 }
