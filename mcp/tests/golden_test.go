@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"go/format"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -45,6 +46,12 @@ func TestGeneratedGoldens(t *testing.T) {
 			for name, src := range got {
 				if w, ok := want[name]; ok && w != src {
 					t.Errorf("%s/%s differs from the generator's output; run go test -run TestGeneratedGoldens -update to accept it", set.dir, name)
+				}
+				// Projects run gofmt over the code they generate, so the output has to pass it.
+				formatted, err := format.Source([]byte(src))
+				require.NoError(t, err, name)
+				if string(formatted) != src {
+					t.Errorf("%s isn't gofmt-clean", name)
 				}
 			}
 		})
