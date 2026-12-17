@@ -25,13 +25,15 @@
 //   - package_suffix: Go package name suffix (default empty). Generates
 //     into the same package as protoc-gen-go output. Set to "mcp" for a
 //     separate sub-package.
-//   - variants: Comma-separated list of registration variants to emit.
-//     Valid: inprocess, grpc, connect. Default: inprocess,grpc.
+//   - variants: a registration variant to emit: inprocess, grpc or connect.
+//     Repeat the option for more than one (variants=inprocess,variants=grpc).
+//     protoc splits plugin options on commas, so one option can't hold a
+//     list. Default: inprocess and grpc.
 package main
 
 import (
 	"flag"
-	"strings"
+	"fmt"
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -39,30 +41,56 @@ import (
 	"github.com/panyam/protokit/mcp/generator"
 )
 
-func main() {
-	var flags flag.FlagSet
-	packageSuffix := flags.String("package_suffix", "",
-		"Suffix for the generated Go package name. Default empty generates into the same package as pb.go.")
-	variants := flags.String("variants", "",
-		"Comma-separated list of registration variants to generate: inprocess,grpc,connect. Default: inprocess,grpc.")
+// options holds the plugin's flags. protogen calls flags.Set once per option.
+type options struct {
+	flags         flag.FlagSet
+	packageSuffix *string
+	variants      variantSet
+}
 
+func newOptions() *options {
+	o := &options{}
+	o.packageSuffix = o.flags.String("package_suffix", "",
+		"Suffix for the generated Go package name. Default empty generates into the same package as pb.go.")
+	o.flags.Var(&o.variants, "variants",
+		"A registration variant to generate: inprocess, grpc or connect. Repeat for more. Default: inprocess and grpc.")
+	return o
+}
+
+func (o *options) config() generator.Config {
+	cfg := generator.Config{PackageSuffix: *o.packageSuffix}
+	if len(o.variants) > 0 {
+		cfg.Variants = map[string]bool(o.variants)
+	}
+	return cfg
+}
+
+// variantSet is a flag.Value that adds one variant per Set.
+type variantSet map[string]bool
+
+func (v *variantSet) String() string { return fmt.Sprint(map[string]bool(*v)) }
+
+func (v *variantSet) Set(name string) error {
+	switch name {
+	case "inprocess", "grpc", "connect":
+	default:
+		return fmt.Errorf("unknown variant %q: want inprocess, grpc or connect", name)
+	}
+	if *v == nil {
+		*v = variantSet{}
+	}
+	(*v)[name] = true
+	return nil
+}
+
+func main() {
+	opts := newOptions()
 	protogen.Options{
-		ParamFunc: flags.Set,
+		ParamFunc: opts.flags.Set,
 	}.Run(func(gen *protogen.Plugin) error {
 		// The generator reads HasOptionalKeyword and skips synthetic oneofs.
 		gen.SupportedFeatures = uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
-		cfg := generator.Config{
-			PackageSuffix: *packageSuffix,
-		}
-		if *variants != "" {
-			cfg.Variants = make(map[string]bool)
-			for _, v := range strings.Split(*variants, ",") {
-				v = strings.TrimSpace(v)
-				if v != "" {
-					cfg.Variants[v] = true
-				}
-			}
-		}
+		cfg := opts.config()
 		for _, file := range gen.Files {
 			if !file.Generate {
 				continue
