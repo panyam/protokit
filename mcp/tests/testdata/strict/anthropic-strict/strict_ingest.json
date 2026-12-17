@@ -1,0 +1,404 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "alias": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attributes": {
+      "description": "Free-form attributes. A JSON-encoded JSON object.",
+      "type": "string"
+    },
+    "counts": {
+      "description": "Counts by label. Entries of a map, as {key, value} objects.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extra": {
+      "description": "Any JSON value. A JSON-encoded JSON value.",
+      "type": "string"
+    },
+    "name": {
+      "description": "The record's name. Constraints: maxLength 32, minLength 3.",
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "parts": {
+      "additionalProperties": false,
+      "description": "The record's tree of parts.",
+      "properties": {
+        "children": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "children": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "children": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "children": {
+                            "items": {
+                              "description": "A JSON-encoded Node object; nesting stops here.",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "subtree": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "root": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "subtree": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "root": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "name": {
+                "type": "string"
+              },
+              "subtree": {
+                "additionalProperties": false,
+                "properties": {
+                  "root": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "children": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "subtree": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "root": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subtree": {
+          "additionalProperties": false,
+          "properties": {
+            "root": {
+              "additionalProperties": false,
+              "properties": {
+                "children": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "children": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "children": {
+                              "items": {
+                                "description": "A JSON-encoded Node object; nesting stops here.",
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "subtree": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "root": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "subtree": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "root": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "subtree": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "root": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "children": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "children": {
+                                "items": {
+                                  "description": "A JSON-encoded Node object; nesting stops here.",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "subtree": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "root": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "subtree": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "root": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "children": {
+                                  "items": {
+                                    "description": "A JSON-encoded Node object; nesting stops here.",
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "subtree": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "root": {
+                                      "description": "A JSON-encoded Node object; nesting stops here.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "priority": {
+      "description": "Constraints: maximum 5, minimum 1.",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "STATUS_UNSPECIFIED",
+        "STATUS_ACTIVE",
+        "STATUS_DONE"
+      ],
+      "type": "string"
+    },
+    "tags": {
+      "description": "Constraints: maxItems 5, minItems 2, uniqueItems true.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "priority"
+  ],
+  "type": "object"
+}

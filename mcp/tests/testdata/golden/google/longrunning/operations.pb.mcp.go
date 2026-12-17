@@ -44,10 +44,13 @@ type OperationsMCPServer interface {
 }
 
 // RegisterOperationsMCP registers MCP tools from Operations with an in-process implementation.
-func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer) error {
+func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "list_operations",
+			Method:      "google.longrunning.Operations.ListOperations",
+			Input:       (*ListOperationsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Lists operations that match the specified filter in the request. If the server doesn't support this method, it returns `UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage("{\"properties\":{\"filter\":{\"description\":\"The standard list filter.\",\"type\":\"string\"},\"name\":{\"description\":\"The name of the operation's parent resource.\",\"type\":\"string\"},\"page_size\":{\"description\":\"The standard list page size.\",\"type\":\"integer\"},\"page_token\":{\"description\":\"The standard list page token.\",\"type\":\"string\"},\"return_partial_success\":{\"description\":\"When set to `true`, operations that are reachable are returned as normal, and those that are unreachable are returned in the [ListOperationsResponse.unreachable] field. This can only be `true` when reading across collections e.g. when `parent` is set to `\\\"projects/example/locations/-\\\"`. This field is not by default supported and will result in an `UNIMPLEMENTED` error if set unless explicitly documented otherwise in service or product specific documentation.\",\"type\":\"boolean\"}},\"type\":\"object\"}"),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -64,6 +67,8 @@ func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer) error {
 		},
 		runtime.Tool{
 			Name:        "get_operation",
+			Method:      "google.longrunning.Operations.GetOperation",
+			Input:       (*GetOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Gets the latest state of a long-running operation.  Clients can use this method to poll the operation result at intervals as recommended by the API service.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -80,6 +85,8 @@ func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer) error {
 		},
 		runtime.Tool{
 			Name:        "delete_operation",
+			Method:      "google.longrunning.Operations.DeleteOperation",
+			Input:       (*DeleteOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Deletes a long-running operation. This method indicates that the client is no longer interested in the operation result. It does not cancel the operation. If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be deleted.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -96,6 +103,8 @@ func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer) error {
 		},
 		runtime.Tool{
 			Name:        "cancel_operation",
+			Method:      "google.longrunning.Operations.CancelOperation",
+			Input:       (*CancelOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Starts asynchronous cancellation on a long-running operation.  The server makes a best effort to cancel the operation, but success is not guaranteed.  If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.  Clients can use [Operations.GetOperation][google.longrunning.Operations.GetOperation] or other methods to check whether the cancellation succeeded or whether the operation completed despite cancellation. On successful cancellation, the operation is not deleted; instead, it becomes an operation with an [Operation.error][google.longrunning.Operation.error] value with a [google.rpc.Status.code][google.rpc.Status.code] of `1`, corresponding to `Code.CANCELLED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be cancelled.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -112,6 +121,8 @@ func RegisterOperationsMCP(srv runtime.Server, impl OperationsMCPServer) error {
 		},
 		runtime.Tool{
 			Name:        "wait_operation",
+			Method:      "google.longrunning.Operations.WaitOperation",
+			Input:       (*WaitOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Waits until the specified long-running operation is done or reaches at most a specified timeout, returning the latest state.  If the operation is already done, the latest state is immediately returned.  If the timeout specified is greater than the default HTTP/RPC timeout, the HTTP/RPC timeout is used.  If the server does not support this method, it returns `google.rpc.Code.UNIMPLEMENTED`. Note that this method is on a best-effort basis.  It may return the latest state before the specified timeout (including immediately), meaning even an immediate response is no guarantee that the operation is done.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to wait on.","type":"string"},"timeout":{"description":"The maximum duration to wait before timing out. If left blank, the wait will be at most the time permitted by the underlying HTTP/RPC protocol. If RPC context deadline is also specified, the shorter one will be used.","pattern":"^-?[0-9]+(\\.[0-9]+)?s$","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -139,10 +150,13 @@ type OperationsGRPCClient interface {
 }
 
 // ForwardOperationsToGRPC registers MCP tools that forward to a gRPC Operations client.
-func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient) error {
+func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "list_operations",
+			Method:      "google.longrunning.Operations.ListOperations",
+			Input:       (*ListOperationsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Lists operations that match the specified filter in the request. If the server doesn't support this method, it returns `UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage("{\"properties\":{\"filter\":{\"description\":\"The standard list filter.\",\"type\":\"string\"},\"name\":{\"description\":\"The name of the operation's parent resource.\",\"type\":\"string\"},\"page_size\":{\"description\":\"The standard list page size.\",\"type\":\"integer\"},\"page_token\":{\"description\":\"The standard list page token.\",\"type\":\"string\"},\"return_partial_success\":{\"description\":\"When set to `true`, operations that are reachable are returned as normal, and those that are unreachable are returned in the [ListOperationsResponse.unreachable] field. This can only be `true` when reading across collections e.g. when `parent` is set to `\\\"projects/example/locations/-\\\"`. This field is not by default supported and will result in an `UNIMPLEMENTED` error if set unless explicitly documented otherwise in service or product specific documentation.\",\"type\":\"boolean\"}},\"type\":\"object\"}"),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -159,6 +173,8 @@ func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient) er
 		},
 		runtime.Tool{
 			Name:        "get_operation",
+			Method:      "google.longrunning.Operations.GetOperation",
+			Input:       (*GetOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Gets the latest state of a long-running operation.  Clients can use this method to poll the operation result at intervals as recommended by the API service.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -175,6 +191,8 @@ func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient) er
 		},
 		runtime.Tool{
 			Name:        "delete_operation",
+			Method:      "google.longrunning.Operations.DeleteOperation",
+			Input:       (*DeleteOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Deletes a long-running operation. This method indicates that the client is no longer interested in the operation result. It does not cancel the operation. If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be deleted.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -191,6 +209,8 @@ func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient) er
 		},
 		runtime.Tool{
 			Name:        "cancel_operation",
+			Method:      "google.longrunning.Operations.CancelOperation",
+			Input:       (*CancelOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Starts asynchronous cancellation on a long-running operation.  The server makes a best effort to cancel the operation, but success is not guaranteed.  If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.  Clients can use [Operations.GetOperation][google.longrunning.Operations.GetOperation] or other methods to check whether the cancellation succeeded or whether the operation completed despite cancellation. On successful cancellation, the operation is not deleted; instead, it becomes an operation with an [Operation.error][google.longrunning.Operation.error] value with a [google.rpc.Status.code][google.rpc.Status.code] of `1`, corresponding to `Code.CANCELLED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be cancelled.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -207,6 +227,8 @@ func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient) er
 		},
 		runtime.Tool{
 			Name:        "wait_operation",
+			Method:      "google.longrunning.Operations.WaitOperation",
+			Input:       (*WaitOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Waits until the specified long-running operation is done or reaches at most a specified timeout, returning the latest state.  If the operation is already done, the latest state is immediately returned.  If the timeout specified is greater than the default HTTP/RPC timeout, the HTTP/RPC timeout is used.  If the server does not support this method, it returns `google.rpc.Code.UNIMPLEMENTED`. Note that this method is on a best-effort basis.  It may return the latest state before the specified timeout (including immediately), meaning even an immediate response is no guarantee that the operation is done.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to wait on.","type":"string"},"timeout":{"description":"The maximum duration to wait before timing out. If left blank, the wait will be at most the time permitted by the underlying HTTP/RPC protocol. If RPC context deadline is also specified, the shorter one will be used.","pattern":"^-?[0-9]+(\\.[0-9]+)?s$","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -234,10 +256,13 @@ type ConnectOperationsClient interface {
 }
 
 // ForwardOperationsToConnect registers MCP tools that forward to a ConnectRPC Operations client.
-func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClient) error {
+func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "list_operations",
+			Method:      "google.longrunning.Operations.ListOperations",
+			Input:       (*ListOperationsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Lists operations that match the specified filter in the request. If the server doesn't support this method, it returns `UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage("{\"properties\":{\"filter\":{\"description\":\"The standard list filter.\",\"type\":\"string\"},\"name\":{\"description\":\"The name of the operation's parent resource.\",\"type\":\"string\"},\"page_size\":{\"description\":\"The standard list page size.\",\"type\":\"integer\"},\"page_token\":{\"description\":\"The standard list page token.\",\"type\":\"string\"},\"return_partial_success\":{\"description\":\"When set to `true`, operations that are reachable are returned as normal, and those that are unreachable are returned in the [ListOperationsResponse.unreachable] field. This can only be `true` when reading across collections e.g. when `parent` is set to `\\\"projects/example/locations/-\\\"`. This field is not by default supported and will result in an `UNIMPLEMENTED` error if set unless explicitly documented otherwise in service or product specific documentation.\",\"type\":\"boolean\"}},\"type\":\"object\"}"),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -254,6 +279,8 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 		},
 		runtime.Tool{
 			Name:        "get_operation",
+			Method:      "google.longrunning.Operations.GetOperation",
+			Input:       (*GetOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Gets the latest state of a long-running operation.  Clients can use this method to poll the operation result at intervals as recommended by the API service.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -270,6 +297,8 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 		},
 		runtime.Tool{
 			Name:        "delete_operation",
+			Method:      "google.longrunning.Operations.DeleteOperation",
+			Input:       (*DeleteOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Deletes a long-running operation. This method indicates that the client is no longer interested in the operation result. It does not cancel the operation. If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be deleted.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -286,6 +315,8 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 		},
 		runtime.Tool{
 			Name:        "cancel_operation",
+			Method:      "google.longrunning.Operations.CancelOperation",
+			Input:       (*CancelOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Starts asynchronous cancellation on a long-running operation.  The server makes a best effort to cancel the operation, but success is not guaranteed.  If the server doesn't support this method, it returns `google.rpc.Code.UNIMPLEMENTED`.  Clients can use [Operations.GetOperation][google.longrunning.Operations.GetOperation] or other methods to check whether the cancellation succeeded or whether the operation completed despite cancellation. On successful cancellation, the operation is not deleted; instead, it becomes an operation with an [Operation.error][google.longrunning.Operation.error] value with a [google.rpc.Status.code][google.rpc.Status.code] of `1`, corresponding to `Code.CANCELLED`.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to be cancelled.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -302,6 +333,8 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 		},
 		runtime.Tool{
 			Name:        "wait_operation",
+			Method:      "google.longrunning.Operations.WaitOperation",
+			Input:       (*WaitOperationRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Waits until the specified long-running operation is done or reaches at most a specified timeout, returning the latest state.  If the operation is already done, the latest state is immediately returned.  If the timeout specified is greater than the default HTTP/RPC timeout, the HTTP/RPC timeout is used.  If the server does not support this method, it returns `google.rpc.Code.UNIMPLEMENTED`. Note that this method is on a best-effort basis.  It may return the latest state before the specified timeout (including immediately), meaning even an immediate response is no guarantee that the operation is done.",
 			InputSchema: json.RawMessage(`{"properties":{"name":{"description":"The name of the operation resource to wait on.","type":"string"},"timeout":{"description":"The maximum duration to wait before timing out. If left blank, the wait will be at most the time permitted by the underlying HTTP/RPC protocol. If RPC context deadline is also specified, the shorter one will be used.","pattern":"^-?[0-9]+(\\.[0-9]+)?s$","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {

@@ -33,7 +33,40 @@ func GetToolOptions(opts protoreflect.ProtoMessage) *mcpv1.MCPToolOptions {
 		Timeout:          wire.DecodeString(raw, 3),
 		StructuredOutput: wire.DecodeBool(raw, 4),
 		ResultSummary:    wire.DecodeString(raw, 5),
+		ReadOnly:         optionalBool(raw, 6),
+		Destructive:      optionalBool(raw, 7),
+		Idempotent:       optionalBool(raw, 8),
+		OpenWorld:        optionalBool(raw, 9),
 	}
+}
+
+// optionalBool returns the last value of varint field n in raw, or nil when raw lacks it. A
+// proto3 optional bool needs the nil to tell unset from false.
+func optionalBool(raw []byte, n protowire.Number) *bool {
+	var out *bool
+	for len(raw) > 0 {
+		num, typ, l := protowire.ConsumeTag(raw)
+		if l < 0 {
+			return out
+		}
+		raw = raw[l:]
+		if num == n && typ == protowire.VarintType {
+			v, l := protowire.ConsumeVarint(raw)
+			if l < 0 {
+				return out
+			}
+			b := v != 0
+			out = &b
+			raw = raw[l:]
+			continue
+		}
+		l = protowire.ConsumeFieldValue(num, typ, raw)
+		if l < 0 {
+			return out
+		}
+		raw = raw[l:]
+	}
+	return out
 }
 
 // GetResourceOptions extracts mcpv1.MCPResourceOptions from method options.

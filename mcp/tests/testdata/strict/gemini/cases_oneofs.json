@@ -1,0 +1,29 @@
+{
+  "properties": {
+    "id": {
+      "nullable": true,
+      "type": "string"
+    },
+    "isbn": {
+      "description": "One of key: set at most one of isbn and title.",
+      "nullable": true,
+      "type": "string"
+    },
+    "json": {
+      "description": "One of format: set exactly one of json and text.",
+      "nullable": true,
+      "type": "boolean"
+    },
+    "text": {
+      "description": "One of format: set exactly one of text and json.",
+      "nullable": true,
+      "type": "boolean"
+    },
+    "title": {
+      "description": "One of key: set at most one of title and isbn.",
+      "nullable": true,
+      "type": "string"
+    }
+  },
+  "type": "object"
+}

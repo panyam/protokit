@@ -5558,6 +5558,56 @@
               "label":  "LABEL_OPTIONAL",
               "type":  "TYPE_STRING",
               "jsonName":  "resultSummary"
+            },
+            {
+              "name":  "read_only",
+              "number":  6,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_BOOL",
+              "oneofIndex":  0,
+              "jsonName":  "readOnly",
+              "proto3Optional":  true
+            },
+            {
+              "name":  "destructive",
+              "number":  7,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_BOOL",
+              "oneofIndex":  1,
+              "jsonName":  "destructive",
+              "proto3Optional":  true
+            },
+            {
+              "name":  "idempotent",
+              "number":  8,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_BOOL",
+              "oneofIndex":  2,
+              "jsonName":  "idempotent",
+              "proto3Optional":  true
+            },
+            {
+              "name":  "open_world",
+              "number":  9,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_BOOL",
+              "oneofIndex":  3,
+              "jsonName":  "openWorld",
+              "proto3Optional":  true
+            }
+          ],
+          "oneofDecl":  [
+            {
+              "name":  "_read_only"
+            },
+            {
+              "name":  "_destructive"
+            },
+            {
+              "name":  "_idempotent"
+            },
+            {
+              "name":  "_open_world"
             }
           ]
         },
@@ -5802,7 +5852,7 @@
             "span":  [
               32,
               0,
-              54,
+              69,
               1
             ],
             "leadingComments":  " MCPToolOptions configures how a gRPC method is exposed as an MCP tool.\n"
@@ -5880,12 +5930,71 @@
           {
             "path":  [
               4,
+              0,
+              2,
+              5
+            ],
+            "span":  [
+              62,
+              2,
+              30
+            ],
+            "leadingComments":  " The tool doesn't change its environment.\n",
+            "leadingDetachedComments":  [
+              " MCP tool hints. Clients use them to decide, for example, whether a call needs\n the user's approval. Unset hints take the spec's defaults: not read-only,\n destructive, not idempotent, open-world.\n read_only and idempotent default from the method's idempotency_level:\n NO_SIDE_EFFECTS sets both, IDEMPOTENT sets idempotent.\n"
+            ]
+          },
+          {
+            "path":  [
+              4,
+              0,
+              2,
+              6
+            ],
+            "span":  [
+              64,
+              2,
+              32
+            ],
+            "leadingComments":  " The tool may destroy or overwrite data. Meaningful only when not read-only.\n"
+          },
+          {
+            "path":  [
+              4,
+              0,
+              2,
+              7
+            ],
+            "span":  [
+              66,
+              2,
+              31
+            ],
+            "leadingComments":  " Calling the tool again with the same arguments has no further effect.\n"
+          },
+          {
+            "path":  [
+              4,
+              0,
+              2,
+              8
+            ],
+            "span":  [
+              68,
+              2,
+              31
+            ],
+            "leadingComments":  " The tool reaches outside systems, such as the web, rather than a closed domain.\n"
+          },
+          {
+            "path":  [
+              4,
               1
             ],
             "span":  [
-              58,
+              73,
               0,
-              77,
+              92,
               1
             ],
             "leadingComments":  " MCPResourceOptions exposes a gRPC method as an MCP resource or resource template.\n Use uri_template with {param} placeholders for templated resources.\n"
@@ -5898,7 +6007,7 @@
               0
             ],
             "span":  [
-              62,
+              77,
               2,
               26
             ],
@@ -5912,7 +6021,7 @@
               1
             ],
             "span":  [
-              65,
+              80,
               2,
               18
             ],
@@ -5926,7 +6035,7 @@
               2
             ],
             "span":  [
-              68,
+              83,
               2,
               23
             ],
@@ -5940,7 +6049,7 @@
               3
             ],
             "span":  [
-              71,
+              86,
               2,
               25
             ],
@@ -5954,7 +6063,7 @@
               4
             ],
             "span":  [
-              76,
+              91,
               2,
               41
             ],
@@ -5966,9 +6075,9 @@
               2
             ],
             "span":  [
-              80,
+              95,
               0,
-              90,
+              105,
               1
             ],
             "leadingComments":  " MCPPromptOptions exposes a gRPC method as an MCP prompt.\n"
@@ -5981,7 +6090,7 @@
               0
             ],
             "span":  [
-              82,
+              97,
               2,
               18
             ],
@@ -5995,7 +6104,7 @@
               1
             ],
             "span":  [
-              85,
+              100,
               2,
               25
             ],
@@ -6009,7 +6118,7 @@
               2
             ],
             "span":  [
-              89,
+              104,
               2,
               41
             ],
@@ -6021,9 +6130,9 @@
               3
             ],
             "span":  [
-              95,
+              110,
               0,
-              103,
+              118,
               1
             ],
             "leadingComments":  " MCPElicitOptions configures elicitation (user input) for a tool.\n Can be set at method level (per-tool) or service level (default for all tools).\n Method-level fully overrides service-level when both are set.\n"
@@ -6036,7 +6145,7 @@
               0
             ],
             "span":  [
-              97,
+              112,
               2,
               21
             ],
@@ -6050,7 +6159,7 @@
               1
             ],
             "span":  [
-              102,
+              117,
               2,
               28
             ],
@@ -6062,9 +6171,9 @@
               4
             ],
             "span":  [
-              108,
+              123,
               0,
-              122,
+              137,
               1
             ],
             "leadingComments":  " MCPSamplingOptions configures LLM sampling for a tool.\n Can be set at method level (per-tool) or service level (default for all tools).\n Method-level fully overrides service-level when both are set.\n"
@@ -6077,7 +6186,7 @@
               0
             ],
             "span":  [
-              110,
+              125,
               2,
               27
             ],
@@ -6091,7 +6200,7 @@
               1
             ],
             "span":  [
-              113,
+              128,
               2,
               23
             ],
@@ -6105,7 +6214,7 @@
               2
             ],
             "span":  [
-              116,
+              131,
               2,
               29
             ],
@@ -6119,7 +6228,7 @@
               3
             ],
             "span":  [
-              119,
+              134,
               2,
               34
             ],
@@ -6131,9 +6240,9 @@
               5
             ],
             "span":  [
-              125,
+              140,
               0,
-              139,
+              154,
               1
             ],
             "leadingComments":  " MCPServiceOptions configures service-level MCP settings.\n"
@@ -6146,7 +6255,7 @@
               0
             ],
             "span":  [
-              130,
+              145,
               2,
               23
             ],
@@ -6160,7 +6269,7 @@
               1
             ],
             "span":  [
-              134,
+              149,
               2,
               42
             ],
@@ -6174,7 +6283,7 @@
               2
             ],
             "span":  [
-              138,
+              153,
               2,
               38
             ],
@@ -6185,9 +6294,9 @@
               7
             ],
             "span":  [
-              142,
+              157,
               0,
-              148,
+              163,
               1
             ],
             "leadingComments":  " Method-level annotations.\n"
@@ -6197,9 +6306,9 @@
               7
             ],
             "span":  [
-              151,
+              166,
               0,
-              153,
+              168,
               1
             ],
             "leadingComments":  " Service-level annotations.\n"
@@ -20620,6 +20729,8 @@
       "dependency":  [
         "buf/validate/validate.proto",
         "google/api/field_behavior.proto",
+        "google/protobuf/struct.proto",
+        "google/protobuf/wrappers.proto",
         "mcp/v1/annotations.proto"
       ],
       "messageType":  [
@@ -21006,6 +21117,146 @@
               }
             }
           ]
+        },
+        {
+          "name":  "IngestRequest",
+          "field":  [
+            {
+              "name":  "name",
+              "number":  1,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_STRING",
+              "jsonName":  "name",
+              "options":  {
+                "[buf.validate.field]":  {
+                  "string":  {
+                    "minLen":  "3",
+                    "maxLen":  "32"
+                  }
+                }
+              }
+            },
+            {
+              "name":  "counts",
+              "number":  2,
+              "label":  "LABEL_REPEATED",
+              "type":  "TYPE_MESSAGE",
+              "typeName":  ".schemacases.v1.IngestRequest.CountsEntry",
+              "jsonName":  "counts"
+            },
+            {
+              "name":  "attributes",
+              "number":  3,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_MESSAGE",
+              "typeName":  ".google.protobuf.Struct",
+              "jsonName":  "attributes"
+            },
+            {
+              "name":  "extra",
+              "number":  4,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_MESSAGE",
+              "typeName":  ".google.protobuf.Value",
+              "jsonName":  "extra"
+            },
+            {
+              "name":  "parts",
+              "number":  5,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_MESSAGE",
+              "typeName":  ".schemacases.v1.Node",
+              "jsonName":  "parts"
+            },
+            {
+              "name":  "note",
+              "number":  6,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_STRING",
+              "oneofIndex":  0,
+              "jsonName":  "note",
+              "proto3Optional":  true
+            },
+            {
+              "name":  "status",
+              "number":  7,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_ENUM",
+              "typeName":  ".schemacases.v1.Status",
+              "jsonName":  "status"
+            },
+            {
+              "name":  "alias",
+              "number":  8,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_MESSAGE",
+              "typeName":  ".google.protobuf.StringValue",
+              "jsonName":  "alias"
+            },
+            {
+              "name":  "tags",
+              "number":  9,
+              "label":  "LABEL_REPEATED",
+              "type":  "TYPE_STRING",
+              "jsonName":  "tags",
+              "options":  {
+                "[buf.validate.field]":  {
+                  "repeated":  {
+                    "minItems":  "2",
+                    "maxItems":  "5",
+                    "unique":  true
+                  }
+                }
+              }
+            },
+            {
+              "name":  "priority",
+              "number":  10,
+              "label":  "LABEL_OPTIONAL",
+              "type":  "TYPE_INT32",
+              "jsonName":  "priority",
+              "options":  {
+                "[buf.validate.field]":  {
+                  "int32":  {
+                    "lte":  5,
+                    "gte":  1
+                  }
+                },
+                "[google.api.field_behavior]":  [
+                  "REQUIRED"
+                ]
+              }
+            }
+          ],
+          "nestedType":  [
+            {
+              "name":  "CountsEntry",
+              "field":  [
+                {
+                  "name":  "key",
+                  "number":  1,
+                  "label":  "LABEL_OPTIONAL",
+                  "type":  "TYPE_STRING",
+                  "jsonName":  "key"
+                },
+                {
+                  "name":  "value",
+                  "number":  2,
+                  "label":  "LABEL_OPTIONAL",
+                  "type":  "TYPE_INT32",
+                  "jsonName":  "value"
+                }
+              ],
+              "options":  {
+                "mapEntry":  true
+              }
+            }
+          ],
+          "oneofDecl":  [
+            {
+              "name":  "_note"
+            }
+          ]
         }
       ],
       "enumType":  [
@@ -21077,6 +21328,64 @@
               "namespace":  "cases"
             }
           }
+        },
+        {
+          "name":  "HintCases",
+          "method":  [
+            {
+              "name":  "Lookup",
+              "inputType":  ".schemacases.v1.Empty",
+              "outputType":  ".schemacases.v1.Empty",
+              "options":  {
+                "idempotencyLevel":  "NO_SIDE_EFFECTS",
+                "[mcp.v1.mcp_tool]":  {
+                  "openWorld":  false
+                }
+              }
+            },
+            {
+              "name":  "Purge",
+              "inputType":  ".schemacases.v1.Empty",
+              "outputType":  ".schemacases.v1.Empty",
+              "options":  {
+                "[mcp.v1.mcp_tool]":  {
+                  "destructive":  true,
+                  "idempotent":  true
+                }
+              }
+            },
+            {
+              "name":  "Plain",
+              "inputType":  ".schemacases.v1.Empty",
+              "outputType":  ".schemacases.v1.Empty",
+              "options":  {
+                "[mcp.v1.mcp_tool]":  {}
+              }
+            }
+          ],
+          "options":  {
+            "[mcp.v1.mcp_service]":  {
+              "namespace":  "hints"
+            }
+          }
+        },
+        {
+          "name":  "StrictCases",
+          "method":  [
+            {
+              "name":  "Ingest",
+              "inputType":  ".schemacases.v1.IngestRequest",
+              "outputType":  ".schemacases.v1.Empty",
+              "options":  {
+                "[mcp.v1.mcp_tool]":  {}
+              }
+            }
+          ],
+          "options":  {
+            "[mcp.v1.mcp_service]":  {
+              "namespace":  "strict"
+            }
+          }
         }
       ],
       "options":  {
@@ -21098,9 +21407,9 @@
               0
             ],
             "span":  [
-              9,
+              11,
               0,
-              26,
+              28,
               1
             ],
             "leadingComments":  " SchemaCases holds one tool per schema case in panyam/protokit#45. Each tool's input schema\n has a golden file in testdata/schemas.\n"
@@ -21113,7 +21422,7 @@
               0
             ],
             "span":  [
-              13,
+              15,
               2,
               82
             ],
@@ -21127,7 +21436,7 @@
               1
             ],
             "span":  [
-              16,
+              18,
               2,
               84
             ],
@@ -21141,7 +21450,7 @@
               2
             ],
             "span":  [
-              19,
+              21,
               2,
               82
             ],
@@ -21155,7 +21464,7 @@
               3
             ],
             "span":  [
-              22,
+              24,
               2,
               72
             ],
@@ -21169,7 +21478,7 @@
               4
             ],
             "span":  [
-              25,
+              27,
               2,
               78
             ],
@@ -21183,7 +21492,7 @@
               0
             ],
             "span":  [
-              32,
+              34,
               2,
               21
             ],
@@ -21197,7 +21506,7 @@
               1
             ],
             "span":  [
-              34,
+              36,
               2,
               18
             ],
@@ -21211,7 +21520,7 @@
               2
             ],
             "span":  [
-              38,
+              40,
               2,
               23
             ],
@@ -21225,7 +21534,7 @@
               0
             ],
             "span":  [
-              51,
+              53,
               2,
               62
             ],
@@ -21239,7 +21548,7 @@
               3
             ],
             "span":  [
-              67,
+              69,
               2,
               22
             ],
@@ -21251,12 +21560,152 @@
               4
             ],
             "span":  [
-              74,
-              0,
               76,
+              0,
+              78,
               1
             ],
             "leadingComments":  " Tree has a recursive Node below the root.\n"
+          },
+          {
+            "path":  [
+              6,
+              1
+            ],
+            "span":  [
+              100,
+              0,
+              116,
+              1
+            ],
+            "leadingComments":  " HintCases shows MCP tool hints, set directly and from idempotency_level.\n"
+          },
+          {
+            "path":  [
+              6,
+              1,
+              2,
+              0
+            ],
+            "span":  [
+              104,
+              2,
+              107,
+              3
+            ],
+            "leadingComments":  " Lookup changes nothing.\n"
+          },
+          {
+            "path":  [
+              6,
+              1,
+              2,
+              1
+            ],
+            "span":  [
+              110,
+              2,
+              112,
+              3
+            ],
+            "leadingComments":  " Purge deletes data.\n"
+          },
+          {
+            "path":  [
+              6,
+              1,
+              2,
+              2
+            ],
+            "span":  [
+              115,
+              2,
+              69
+            ],
+            "leadingComments":  " Plain sets no hint.\n"
+          },
+          {
+            "path":  [
+              6,
+              2
+            ],
+            "span":  [
+              119,
+              0,
+              124,
+              1
+            ],
+            "leadingComments":  " StrictCases holds a request with every shape a strict profile rewrites.\n"
+          },
+          {
+            "path":  [
+              6,
+              2,
+              2,
+              0
+            ],
+            "span":  [
+              123,
+              2,
+              78
+            ],
+            "leadingComments":  " Ingest takes maps, dynamic JSON, recursion and optional fields.\n"
+          },
+          {
+            "path":  [
+              4,
+              7,
+              2,
+              0
+            ],
+            "span":  [
+              128,
+              2,
+              76
+            ],
+            "leadingComments":  " The record's name.\n"
+          },
+          {
+            "path":  [
+              4,
+              7,
+              2,
+              1
+            ],
+            "span":  [
+              130,
+              2,
+              32
+            ],
+            "leadingComments":  " Counts by label.\n"
+          },
+          {
+            "path":  [
+              4,
+              7,
+              2,
+              2
+            ],
+            "span":  [
+              132,
+              2,
+              40
+            ],
+            "leadingComments":  " Free-form attributes.\n"
+          },
+          {
+            "path":  [
+              4,
+              7,
+              2,
+              4
+            ],
+            "span":  [
+              135,
+              2,
+              17
+            ],
+            "leadingComments":  " The record's tree of parts.\n"
           }
         ]
       },

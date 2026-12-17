@@ -36,10 +36,13 @@ type CatalogAdminServiceMCPServer interface {
 }
 
 // RegisterCatalogAdminServiceMCP registers MCP tools from CatalogAdminService with an in-process implementation.
-func RegisterCatalogAdminServiceMCP(srv runtime.Server, impl CatalogAdminServiceMCPServer) error {
+func RegisterCatalogAdminServiceMCP(srv runtime.Server, impl CatalogAdminServiceMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "admin_reindex",
+			Method:      "bookservice.v1.CatalogAdminService.Reindex",
+			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -63,10 +66,13 @@ type CatalogAdminServiceGRPCClient interface {
 }
 
 // ForwardCatalogAdminServiceToGRPC registers MCP tools that forward to a gRPC CatalogAdminService client.
-func ForwardCatalogAdminServiceToGRPC(srv runtime.Server, client CatalogAdminServiceGRPCClient) error {
+func ForwardCatalogAdminServiceToGRPC(srv runtime.Server, client CatalogAdminServiceGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "admin_reindex",
+			Method:      "bookservice.v1.CatalogAdminService.Reindex",
+			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -90,10 +96,13 @@ type ConnectCatalogAdminServiceClient interface {
 }
 
 // ForwardCatalogAdminServiceToConnect registers MCP tools that forward to a ConnectRPC CatalogAdminService client.
-func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client ConnectCatalogAdminServiceClient) error {
+func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client ConnectCatalogAdminServiceClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "admin_reindex",
+			Method:      "bookservice.v1.CatalogAdminService.Reindex",
+			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {

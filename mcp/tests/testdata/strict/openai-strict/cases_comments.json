@@ -1,0 +1,39 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "city": {
+      "description": "Trailing comments count too.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "country": {
+      "description": "ISO 3166 country code, e.g. \"AU\".",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "population": {
+      "description": "A comment can span two lines.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "undocumented": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "country",
+    "city",
+    "population",
+    "undocumented"
+  ],
+  "type": "object"
+}

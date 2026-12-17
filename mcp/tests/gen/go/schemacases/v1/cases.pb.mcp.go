@@ -40,10 +40,13 @@ type SchemaCasesMCPServer interface {
 }
 
 // RegisterSchemaCasesMCP registers MCP tools from SchemaCases with an in-process implementation.
-func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error {
+func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -60,6 +63,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -76,6 +81,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -92,6 +99,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -108,6 +117,8 @@ func RegisterSchemaCasesMCP(srv runtime.Server, impl SchemaCasesMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -135,10 +146,13 @@ type SchemaCasesGRPCClient interface {
 }
 
 // ForwardSchemaCasesToGRPC registers MCP tools that forward to a gRPC SchemaCases client.
-func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) error {
+func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -155,6 +169,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -171,6 +187,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -187,6 +205,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -203,6 +223,8 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -230,10 +252,13 @@ type ConnectSchemaCasesClient interface {
 }
 
 // ForwardSchemaCasesToConnect registers MCP tools that forward to a ConnectRPC SchemaCases client.
-func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesClient) error {
+func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "cases_comments",
+			Method:      "schemacases.v1.SchemaCases.Comments",
+			Input:       (*CommentsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Comments shows field comments becoming descriptions.",
 			InputSchema: json.RawMessage(`{"properties":{"city":{"description":"Trailing comments count too.","type":"string"},"country":{"description":"ISO 3166 country code, e.g. \"AU\".","type":"string"},"population":{"description":"A comment can span two lines.","type":"integer"},"undocumented":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -250,6 +275,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_validated",
+			Method:      "schemacases.v1.SchemaCases.Validated",
+			Input:       (*ValidatedRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Validated shows buf.validate rules becoming JSON Schema keywords.",
 			InputSchema: json.RawMessage(`{"properties":{"country":{"enum":["AU","NZ"],"type":"string"},"email":{"description":"Where to send the receipt.","format":"email","type":"string"},"handle":{"maxLength":32,"minLength":3,"pattern":"^[a-z0-9_]+$","type":"string"},"id":{"format":"uuid","type":"string"},"labels":{"additionalProperties":{"type":"string"},"maxProperties":10,"type":"object"},"page_size":{"maximum":100,"minimum":1,"type":"integer"},"ratio":{"exclusiveMaximum":1,"exclusiveMinimum":0,"type":"number"},"status":{"enum":["STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"minLength":2,"type":"string"},"maxItems":5,"minItems":1,"type":"array","uniqueItems":true}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -266,6 +293,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_required",
+			Method:      "schemacases.v1.SchemaCases.Required",
+			Input:       (*RequiredRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Required shows which fields come out required.",
 			InputSchema: json.RawMessage(`{"properties":{"by_behavior":{"type":"string"},"filter_a":{"description":"Ten plain filters: none of them required.","type":"string"},"filter_b":{"type":"integer"},"filter_c":{"type":"boolean"},"filter_d":{"type":"string"},"output_only":{"type":"string"},"validated":{"type":"string"}},"required":["validated","by_behavior"],"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -282,6 +311,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_recursive",
+			Method:      "schemacases.v1.SchemaCases.Recursive",
+			Input:       (*Tree)(nil).ProtoReflect().Descriptor(),
 			Description: "Recursive shows a recursive message through $defs and $ref.",
 			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"properties":{"root":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"$ref":"#"}},"type":"object"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -298,6 +329,8 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 		},
 		runtime.Tool{
 			Name:        "cases_oneofs",
+			Method:      "schemacases.v1.SchemaCases.Oneofs",
+			Input:       (*OneofsRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Oneofs shows oneof members as flat properties.",
 			InputSchema: json.RawMessage(`{"properties":{"id":{"type":"string"},"isbn":{"description":"One of key: set at most one of isbn and title.","type":"string"},"json":{"description":"One of format: set exactly one of json and text.","type":"boolean"},"text":{"description":"One of format: set exactly one of text and json.","type":"boolean"},"title":{"description":"One of key: set at most one of title and isbn.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -306,6 +339,316 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 					return runtime.ErrorResult(err.Error()), nil
 				}
 				resp, err := client.Oneofs(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+	)
+}
+
+// --- HintCases ---
+
+// HintCasesMCPServer is the interface that in-process implementations must satisfy.
+// Its methods match the gRPC server interface, so a gRPC implementation satisfies it.
+// runtime.Elicit, runtime.Sample and runtime.ReportProgress reach the MCP session
+// through ctx.
+type HintCasesMCPServer interface {
+	Lookup(ctx context.Context, req *Empty) (*Empty, error)
+	Purge(ctx context.Context, req *Empty) (*Empty, error)
+	Plain(ctx context.Context, req *Empty) (*Empty, error)
+}
+
+// RegisterHintCasesMCP registers MCP tools from HintCases with an in-process implementation.
+func RegisterHintCasesMCP(srv runtime.Server, impl HintCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Lookup(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Purge(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Plain(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// HintCasesGRPCClient is the gRPC client interface for forwarding.
+type HintCasesGRPCClient interface {
+	Lookup(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+	Purge(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+	Plain(ctx context.Context, req *Empty, opts ...grpc.CallOption) (*Empty, error)
+}
+
+// ForwardHintCasesToGRPC registers MCP tools that forward to a gRPC HintCases client.
+func ForwardHintCasesToGRPC(srv runtime.Server, client HintCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Lookup(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Purge(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Plain(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// ConnectHintCasesClient is the ConnectRPC client interface for forwarding.
+type ConnectHintCasesClient interface {
+	Lookup(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+	Purge(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+	Plain(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
+}
+
+// ForwardHintCasesToConnect registers MCP tools that forward to a ConnectRPC HintCases client.
+func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "hints_lookup",
+			Method:      "schemacases.v1.HintCases.Lookup",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Lookup changes nothing.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{ReadOnlyHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true), OpenWorldHint: runtime.Bool(false)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Lookup(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_purge",
+			Method:      "schemacases.v1.HintCases.Purge",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Purge deletes data.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Annotations: &runtime.ToolAnnotations{DestructiveHint: runtime.Bool(true), IdempotentHint: runtime.Bool(true)},
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Purge(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+		runtime.Tool{
+			Name:        "hints_plain",
+			Method:      "schemacases.v1.HintCases.Plain",
+			Input:       (*Empty)(nil).ProtoReflect().Descriptor(),
+			Description: "Plain sets no hint.",
+			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in Empty
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Plain(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp.Msg)
+			},
+		},
+	)
+}
+
+// --- StrictCases ---
+
+// StrictCasesMCPServer is the interface that in-process implementations must satisfy.
+// Its methods match the gRPC server interface, so a gRPC implementation satisfies it.
+// runtime.Elicit, runtime.Sample and runtime.ReportProgress reach the MCP session
+// through ctx.
+type StrictCasesMCPServer interface {
+	Ingest(ctx context.Context, req *IngestRequest) (*Empty, error)
+}
+
+// RegisterStrictCasesMCP registers MCP tools from StrictCases with an in-process implementation.
+func RegisterStrictCasesMCP(srv runtime.Server, impl StrictCasesMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := impl.Ingest(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// StrictCasesGRPCClient is the gRPC client interface for forwarding.
+type StrictCasesGRPCClient interface {
+	Ingest(ctx context.Context, req *IngestRequest, opts ...grpc.CallOption) (*Empty, error)
+}
+
+// ForwardStrictCasesToGRPC registers MCP tools that forward to a gRPC StrictCases client.
+func ForwardStrictCasesToGRPC(srv runtime.Server, client StrictCasesGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Ingest(ctx, &in)
+				if err != nil {
+					return runtime.RPCError(err)
+				}
+				return runtime.ProtoTextResult(resp)
+			},
+		},
+	)
+}
+
+// ConnectStrictCasesClient is the ConnectRPC client interface for forwarding.
+type ConnectStrictCasesClient interface {
+	Ingest(ctx context.Context, req *connect.Request[IngestRequest]) (*connect.Response[Empty], error)
+}
+
+// ForwardStrictCasesToConnect registers MCP tools that forward to a ConnectRPC StrictCases client.
+func ForwardStrictCasesToConnect(srv runtime.Server, client ConnectStrictCasesClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
+	return runtime.AddTools(srv,
+		runtime.Tool{
+			Name:        "strict_ingest",
+			Method:      "schemacases.v1.StrictCases.Ingest",
+			Input:       (*IngestRequest)(nil).ProtoReflect().Descriptor(),
+			Description: "Ingest takes maps, dynamic JSON, recursion and optional fields.",
+			InputSchema: json.RawMessage(`{"$defs":{"schemacases.v1.Node":{"properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"}},"properties":{"alias":{"type":["string","null"]},"attributes":{"additionalProperties":true,"description":"Free-form attributes.","type":"object"},"counts":{"additionalProperties":{"type":"integer"},"description":"Counts by label.","type":"object"},"extra":{"description":"Any JSON value"},"name":{"description":"The record's name.","maxLength":32,"minLength":3,"type":"string"},"note":{"type":"string"},"parts":{"description":"The record's tree of parts.","properties":{"children":{"items":{"$ref":"#/$defs/schemacases.v1.Node"},"type":"array"},"name":{"type":"string"},"subtree":{"properties":{"root":{"$ref":"#/$defs/schemacases.v1.Node"}},"type":"object"}},"type":"object"},"priority":{"maximum":5,"minimum":1,"type":"integer"},"status":{"enum":["STATUS_UNSPECIFIED","STATUS_ACTIVE","STATUS_DONE"],"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":2,"type":"array","uniqueItems":true}},"required":["priority"],"type":"object"}`),
+			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
+				var in IngestRequest
+				if err := runtime.BindProto(args, &in); err != nil {
+					return runtime.ErrorResult(err.Error()), nil
+				}
+				resp, err := client.Ingest(ctx, connect.NewRequest(&in))
 				if err != nil {
 					return runtime.RPCError(err)
 				}

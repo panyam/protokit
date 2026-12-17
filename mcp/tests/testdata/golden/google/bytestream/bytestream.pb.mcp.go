@@ -36,10 +36,13 @@ type ByteStreamMCPServer interface {
 }
 
 // RegisterByteStreamMCP registers MCP tools from ByteStream with an in-process implementation.
-func RegisterByteStreamMCP(srv runtime.Server, impl ByteStreamMCPServer) error {
+func RegisterByteStreamMCP(srv runtime.Server, impl ByteStreamMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "query_write_status",
+			Method:      "google.bytestream.ByteStream.QueryWriteStatus",
+			Input:       (*QueryWriteStatusRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "`QueryWriteStatus()` is used to find the `committed_size` for a resource that is being written, which can then be used as the `write_offset` for the next `Write()` call. If the resource does not exist (i.e., the resource has been deleted, or the first `Write()` has not yet reached the service), this method returns the error `NOT_FOUND`. The client **may** call `QueryWriteStatus()` at any time to determine how much data has been processed for this resource. This is useful if the client is buffering data and needs to know which data can be safely evicted. For any sequence of `QueryWriteStatus()` calls for a given resource name, the sequence of returned `committed_size` values will be non-decreasing.",
 			InputSchema: json.RawMessage(`{"properties":{"resource_name":{"description":"The name of the resource whose write status is being requested.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -63,10 +66,13 @@ type ByteStreamGRPCClient interface {
 }
 
 // ForwardByteStreamToGRPC registers MCP tools that forward to a gRPC ByteStream client.
-func ForwardByteStreamToGRPC(srv runtime.Server, client ByteStreamGRPCClient) error {
+func ForwardByteStreamToGRPC(srv runtime.Server, client ByteStreamGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "query_write_status",
+			Method:      "google.bytestream.ByteStream.QueryWriteStatus",
+			Input:       (*QueryWriteStatusRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "`QueryWriteStatus()` is used to find the `committed_size` for a resource that is being written, which can then be used as the `write_offset` for the next `Write()` call. If the resource does not exist (i.e., the resource has been deleted, or the first `Write()` has not yet reached the service), this method returns the error `NOT_FOUND`. The client **may** call `QueryWriteStatus()` at any time to determine how much data has been processed for this resource. This is useful if the client is buffering data and needs to know which data can be safely evicted. For any sequence of `QueryWriteStatus()` calls for a given resource name, the sequence of returned `committed_size` values will be non-decreasing.",
 			InputSchema: json.RawMessage(`{"properties":{"resource_name":{"description":"The name of the resource whose write status is being requested.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -90,10 +96,13 @@ type ConnectByteStreamClient interface {
 }
 
 // ForwardByteStreamToConnect registers MCP tools that forward to a ConnectRPC ByteStream client.
-func ForwardByteStreamToConnect(srv runtime.Server, client ConnectByteStreamClient) error {
+func ForwardByteStreamToConnect(srv runtime.Server, client ConnectByteStreamClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:        "query_write_status",
+			Method:      "google.bytestream.ByteStream.QueryWriteStatus",
+			Input:       (*QueryWriteStatusRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "`QueryWriteStatus()` is used to find the `committed_size` for a resource that is being written, which can then be used as the `write_offset` for the next `Write()` call. If the resource does not exist (i.e., the resource has been deleted, or the first `Write()` has not yet reached the service), this method returns the error `NOT_FOUND`. The client **may** call `QueryWriteStatus()` at any time to determine how much data has been processed for this resource. This is useful if the client is buffering data and needs to know which data can be safely evicted. For any sequence of `QueryWriteStatus()` calls for a given resource name, the sequence of returned `committed_size` values will be non-decreasing.",
 			InputSchema: json.RawMessage(`{"properties":{"resource_name":{"description":"The name of the resource whose write status is being requested.","type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {

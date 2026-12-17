@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isbn": {
+      "description": "One of key: set at most one of isbn and title.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "json": {
+      "description": "One of format: set exactly one of json and text.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "text": {
+      "description": "One of format: set exactly one of text and json.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "title": {
+      "description": "One of key: set at most one of title and isbn.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "isbn",
+    "title",
+    "json",
+    "text"
+  ],
+  "type": "object"
+}

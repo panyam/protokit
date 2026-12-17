@@ -74,6 +74,11 @@ Options:
   default is none. A proto package can add words with `protokit.core.v1.file.snake_words`. See [Names](#names).
 - `package_suffix`: generate into a sub-package, such as `mcp`. The default is the package of
   the `.pb.go` file.
+- `service`: a service to generate, by short name. Repeat it for more. The default is every
+  service.
+- `include_method`, `exclude_method`: globs over method short names, such as `Get*` or
+  `*Internal`. With any `include_method`, only matching methods generate, and `exclude_method`
+  wins. Repeat either for more.
 
 ## Names
 
@@ -151,6 +156,23 @@ an implementation that wants them enforced calls protovalidate itself.
 `tools/list` declares the message's JSON Schema as the tool's `outputSchema`. A client can then
 validate the result. `result_summary` sets the text that goes with it.
 
+## Tool hints
+
+`mcp_tool` sets MCP's tool hints. A client may use them to decide whether a call needs the
+user's approval:
+
+```proto
+rpc DeleteBook(DeleteBookRequest) returns (DeleteBookResponse) {
+  option (mcp.v1.mcp_tool) = { destructive: true idempotent: true };
+}
+```
+
+`read_only`, `destructive`, `idempotent` and `open_world` become `readOnlyHint`,
+`destructiveHint`, `idempotentHint` and `openWorldHint`. A method's `idempotency_level` sets
+defaults: `NO_SIDE_EFFECTS` sets `read_only` and `idempotent`, and `IDEMPOTENT` sets
+`idempotent`. An explicit hint wins. The generator leaves an unset hint unset, and the client
+applies the spec's default.
+
 ## Register
 
 For each service the generator writes interfaces and registration functions:
@@ -171,6 +193,52 @@ if err := booksv1.RegisterBookServiceMCP(srv, impl); err != nil {
 	log.Fatal(err)
 }
 ```
+
+Each registration function also takes `...runtime.Option`:
+
+- `runtime.IncludeMethods(globs...)` and `runtime.ExcludeMethods(globs...)` pick definitions by
+  rpc. A glob matches the method's short name (`Get*`) or its full name
+  (`books.v1.BookService.*`), and exclusion wins. A completion goes with its prompt or template.
+- `runtime.StrictSchemas(profile)` rewrites tool schemas for a provider's strict mode. See
+  [Strict schemas](#strict-schemas).
+
+## Strict schemas
+
+A host turns each tool into its model API's function format. Some APIs have a strict mode that
+accepts only part of JSON Schema, and each API accepts a different part. Say a host passes
+schemas through unchanged: the model API then answers with a 400. For such a host, register
+with the matching profile:
+
+```go
+err := booksv1.RegisterBookServiceMCP(srv, impl, runtime.StrictSchemas(runtime.Anthropic))
+```
+
+| | `runtime.OpenAI` | `runtime.Anthropic` | `runtime.Gemini` |
+|---|---|---|---|
+| `$ref` and recursion | kept | expanded 3 levels, then a JSON string | expanded 3 levels, then a JSON string |
+| `additionalProperties` | `false` on every object | `false` on every object | removed |
+| Optional fields | listed in `required`, typed `[T, "null"]` | left out of `required` | `nullable: true` |
+| Keywords dropped | `uniqueItems`, `minProperties`, `maxProperties`, `const`, formats outside its list | bounds, lengths, `maxItems`, `minItems` above 1, `uniqueItems` | `const`, exclusive bounds, `uniqueItems` |
+
+All three send a map as `[{key, value}]` entries, and a Struct, Value or ListValue as a JSON
+string. A dropped constraint moves into the field's description, so the model still reads it.
+Each rewritten tool's `_meta` has the profile's name under `io.protokit/schemaProfile`. A host
+or an inspector can read it to see why the schema looks that way. Output schemas don't change, since strict
+modes limit what a model sends, not what a tool returns.
+
+The runtime accepts arguments in either shape. Before protojson reads them, it turns the
+strict form back into the plain one. A message with no map, Struct, Value, ListValue or
+recursion below it skips that step. A cached flag per message decides that in about 40 ns. When the step runs, it takes about 3 times as long as protojson's own decode: 13 µs
+for a 1 KB request with a map, and 53 µs for a 3.5 KB tree (Apple M5 Pro).
+
+The profiles follow each provider's documentation, as read in December 2026:
+[OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs),
+[Anthropic strict tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use)
+and its [JSON Schema limits](https://platform.claude.com/docs/en/build-with-claude/structured-outputs),
+and the [Gemini Schema object](https://aistudio.google.com/api-reference/caching).
+`tests/testdata/strict` has a golden per profile, and the tests check each one against the
+rules above. Anthropic's docs don't say whether `pattern` is supported, and the profile keeps
+it. Anthropic's limit of 24 optional parameters per strict tool isn't checked.
 
 ## The runtime and adapters
 

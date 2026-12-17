@@ -37,10 +37,13 @@ type BookServiceMCPServer interface {
 }
 
 // RegisterBookServiceMCP registers MCP tools from BookService with an in-process implementation.
-func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer) error {
+func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:         "books_search",
+			Method:       "bookservice.v1.BookService.SearchBooks",
+			Input:        (*SearchBooksRequest)(nil).ProtoReflect().Descriptor(),
 			Description:  "Search the book catalog",
 			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
 			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
@@ -58,6 +61,8 @@ func RegisterBookServiceMCP(srv runtime.Server, impl BookServiceMCPServer) error
 		},
 		runtime.Tool{
 			Name:        "books_review",
+			Method:      "bookservice.v1.BookService.ReviewBook",
+			Input:       (*ReviewBookRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Generate an AI review of a book, with user approval",
 			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -82,10 +87,13 @@ type BookServiceGRPCClient interface {
 }
 
 // ForwardBookServiceToGRPC registers MCP tools that forward to a gRPC BookService client.
-func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient) error {
+func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:         "books_search",
+			Method:       "bookservice.v1.BookService.SearchBooks",
+			Input:        (*SearchBooksRequest)(nil).ProtoReflect().Descriptor(),
 			Description:  "Search the book catalog",
 			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
 			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
@@ -103,6 +111,8 @@ func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient) 
 		},
 		runtime.Tool{
 			Name:        "books_review",
+			Method:      "bookservice.v1.BookService.ReviewBook",
+			Input:       (*ReviewBookRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Generate an AI review of a book, with user approval",
 			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -127,10 +137,13 @@ type ConnectBookServiceClient interface {
 }
 
 // ForwardBookServiceToConnect registers MCP tools that forward to a ConnectRPC BookService client.
-func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceClient) error {
+func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
 			Name:         "books_search",
+			Method:       "bookservice.v1.BookService.SearchBooks",
+			Input:        (*SearchBooksRequest)(nil).ProtoReflect().Descriptor(),
 			Description:  "Search the book catalog",
 			InputSchema:  json.RawMessage(`{"properties":{"genre":{"type":"string"},"max_results":{"type":"integer"},"query":{"type":"string"}},"type":"object"}`),
 			OutputSchema: json.RawMessage(`{"properties":{"results":{"items":{"properties":{"author":{"type":"string"},"genre":{"type":"string"},"id":{"type":"string"},"rating":{"type":"number"},"synopsis":{"type":"string"},"title":{"type":"string"},"year":{"type":"integer"}},"type":"object"},"type":"array"},"total":{"type":"integer"}},"type":"object"}`),
@@ -148,6 +161,8 @@ func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceCl
 		},
 		runtime.Tool{
 			Name:        "books_review",
+			Method:      "bookservice.v1.BookService.ReviewBook",
+			Input:       (*ReviewBookRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Generate an AI review of a book, with user approval",
 			InputSchema: json.RawMessage(`{"properties":{"book_id":{"type":"string"}},"type":"object"}`),
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
@@ -172,9 +187,11 @@ type BookServiceMCPResourceServer interface {
 }
 
 // RegisterBookServiceMCPResources registers MCP resources from BookService with an in-process implementation.
-func RegisterBookServiceMCPResources(srv runtime.Server, impl BookServiceMCPResourceServer) error {
+func RegisterBookServiceMCPResources(srv runtime.Server, impl BookServiceMCPResourceServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
+		Method:      "bookservice.v1.BookService.GetBook",
 		Name:        "Book",
 		Description: "A book in the catalog",
 		MimeType:    "application/json",
@@ -194,6 +211,7 @@ func RegisterBookServiceMCPResources(srv runtime.Server, impl BookServiceMCPReso
 	}
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
+		Method:      "bookservice.v1.BookService.GetAuthorBooks",
 		Name:        "Author Books",
 		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
@@ -221,9 +239,11 @@ type BookServiceResourceGRPCClient interface {
 }
 
 // ForwardBookServiceResourcesToGRPC registers MCP resources that forward to a gRPC BookService client.
-func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceResourceGRPCClient) error {
+func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceResourceGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
+		Method:      "bookservice.v1.BookService.GetBook",
 		Name:        "Book",
 		Description: "A book in the catalog",
 		MimeType:    "application/json",
@@ -243,6 +263,7 @@ func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceRes
 	}
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
+		Method:      "bookservice.v1.BookService.GetAuthorBooks",
 		Name:        "Author Books",
 		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
@@ -270,9 +291,11 @@ type ConnectBookServiceResourceClient interface {
 }
 
 // ForwardBookServiceResourcesToConnect registers MCP resources that forward to a ConnectRPC BookService client.
-func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBookServiceResourceClient) error {
+func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBookServiceResourceClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
+		Method:      "bookservice.v1.BookService.GetBook",
 		Name:        "Book",
 		Description: "A book in the catalog",
 		MimeType:    "application/json",
@@ -292,6 +315,7 @@ func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBook
 	}
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
+		Method:      "bookservice.v1.BookService.GetAuthorBooks",
 		Name:        "Author Books",
 		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
@@ -319,10 +343,12 @@ type BookServiceMCPPromptServer interface {
 }
 
 // RegisterBookServiceMCPPrompts registers MCP prompts from BookService with an in-process implementation.
-func RegisterBookServiceMCPPrompts(srv runtime.Server, impl BookServiceMCPPromptServer) error {
+func RegisterBookServiceMCPPrompts(srv runtime.Server, impl BookServiceMCPPromptServer, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddPrompts(srv,
 		runtime.Prompt{
 			Name:        "books_summarize",
+			Method:      "bookservice.v1.BookService.SummarizeBook",
 			Description: "Generate a summary of a book",
 			Arguments: []runtime.PromptArgument{
 				{Name: "book_id", Description: "", Required: true},
@@ -342,6 +368,7 @@ func RegisterBookServiceMCPPrompts(srv runtime.Server, impl BookServiceMCPPrompt
 		},
 		runtime.Prompt{
 			Name:        "books_recommend_books",
+			Method:      "bookservice.v1.BookService.RecommendBooks",
 			Description: "Get personalized book recommendations",
 			Arguments: []runtime.PromptArgument{
 				{Name: "genre", Description: "", Required: true},
@@ -370,10 +397,12 @@ type BookServicePromptGRPCClient interface {
 }
 
 // ForwardBookServicePromptsToGRPC registers MCP prompts that forward to a gRPC BookService client.
-func ForwardBookServicePromptsToGRPC(srv runtime.Server, client BookServicePromptGRPCClient) error {
+func ForwardBookServicePromptsToGRPC(srv runtime.Server, client BookServicePromptGRPCClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddPrompts(srv,
 		runtime.Prompt{
 			Name:        "books_summarize",
+			Method:      "bookservice.v1.BookService.SummarizeBook",
 			Description: "Generate a summary of a book",
 			Arguments: []runtime.PromptArgument{
 				{Name: "book_id", Description: "", Required: true},
@@ -393,6 +422,7 @@ func ForwardBookServicePromptsToGRPC(srv runtime.Server, client BookServicePromp
 		},
 		runtime.Prompt{
 			Name:        "books_recommend_books",
+			Method:      "bookservice.v1.BookService.RecommendBooks",
 			Description: "Get personalized book recommendations",
 			Arguments: []runtime.PromptArgument{
 				{Name: "genre", Description: "", Required: true},
@@ -421,10 +451,12 @@ type ConnectBookServicePromptClient interface {
 }
 
 // ForwardBookServicePromptsToConnect registers MCP prompts that forward to a ConnectRPC BookService client.
-func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookServicePromptClient) error {
+func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookServicePromptClient, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddPrompts(srv,
 		runtime.Prompt{
 			Name:        "books_summarize",
+			Method:      "bookservice.v1.BookService.SummarizeBook",
 			Description: "Generate a summary of a book",
 			Arguments: []runtime.PromptArgument{
 				{Name: "book_id", Description: "", Required: true},
@@ -444,6 +476,7 @@ func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookSe
 		},
 		runtime.Prompt{
 			Name:        "books_recommend_books",
+			Method:      "bookservice.v1.BookService.RecommendBooks",
 			Description: "Get personalized book recommendations",
 			Arguments: []runtime.PromptArgument{
 				{Name: "genre", Description: "", Required: true},
@@ -473,9 +506,10 @@ type BookServiceMCPCompleter interface {
 
 // RegisterBookServiceMCPCompletions registers auto-completion handlers from BookService.
 // It fails with runtime.ErrUnsupported when srv's library has no completion support.
-func RegisterBookServiceMCPCompletions(srv runtime.Server, completer BookServiceMCPCompleter) error {
+func RegisterBookServiceMCPCompletions(srv runtime.Server, completer BookServiceMCPCompleter, opts ...runtime.Option) error {
+	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddCompletions(srv, "BookService",
-		runtime.Completion{RefType: "ref/resource", RefName: "book://{book_id}", Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
+		runtime.Completion{RefType: "ref/resource", RefName: "book://{book_id}", Method: "bookservice.v1.BookService.GetBook", Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
 			switch arg.Name {
 			case "book_id":
 				return completer.CompleteBookId(ctx, ref, arg)
@@ -483,7 +517,7 @@ func RegisterBookServiceMCPCompletions(srv runtime.Server, completer BookService
 				return runtime.CompletionResult{}, nil
 			}
 		}},
-		runtime.Completion{RefType: "ref/prompt", RefName: "books_summarize", Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
+		runtime.Completion{RefType: "ref/prompt", RefName: "books_summarize", Method: "bookservice.v1.BookService.SummarizeBook", Handler: func(ctx context.Context, ref runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
 			switch arg.Name {
 			case "book_id":
 				return completer.CompleteBookId(ctx, ref, arg)
