@@ -31,7 +31,7 @@ func TestVariantsDefault(t *testing.T) {
 	cfg := parse(t, "package_suffix=mcp").config()
 	assert.Nil(t, cfg.Variants)
 	assert.Equal(t, "mcp", cfg.PackageSuffix)
-	assert.True(t, cfg.HasVariant("inprocess"))
+	assert.False(t, cfg.HasVariant("inprocess"))
 	assert.True(t, cfg.HasVariant("grpc"))
 	assert.False(t, cfg.HasVariant("connect"))
 }

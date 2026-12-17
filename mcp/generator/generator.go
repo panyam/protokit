@@ -4,9 +4,9 @@
 // protokit/mcp/runtime, so it works with any MCP library that has a runtime
 // adapter.
 //
-// The generator supports three forwarding variants (in-process, gRPC,
-// ConnectRPC), configurable via [Config.Variants]. Templates are loaded
-// from embedded .tmpl files via go:embed.
+// The generator always emits in-process registration. [Config.Variants] adds
+// forwarders to a gRPC or ConnectRPC client. Templates are loaded from
+// embedded .tmpl files via go:embed.
 //
 // Tool annotations support custom names, descriptions, timeouts,
 // structured output with result summary templates, and namespace prefixing.
@@ -35,9 +35,10 @@ type Config struct {
 	// PackageSuffix is appended to the Go package name. Default: "mcp".
 	PackageSuffix string
 
-	// Variants controls which registration flavors to generate.
-	// Valid values: "inprocess", "grpc", "connect".
-	// Default (nil or empty): all three.
+	// Variants picks the forwarders to generate: "grpc" adds Forward<Svc>ToGRPC and "connect"
+	// adds Forward<Svc>ToConnect. In-process registration (Register<Svc>MCP) always comes out.
+	// "inprocess" selects no forwarder, so a set holding only "inprocess" turns off the default.
+	// Default (nil or empty): [DefaultVariants].
 	Variants map[string]bool
 
 	// SnakeWords lists words to keep whole when a tool or prompt name comes from its method
@@ -47,8 +48,8 @@ type Config struct {
 	SnakeWords []string
 }
 
-// DefaultVariants are emitted when no explicit variants are configured.
-var DefaultVariants = map[string]bool{"inprocess": true, "grpc": true}
+// DefaultVariants are the forwarders emitted when Config.Variants is empty.
+var DefaultVariants = map[string]bool{"grpc": true}
 
 // HasVariant reports whether a variant should be generated.
 func (c Config) HasVariant(name string) bool {
