@@ -443,6 +443,8 @@ type MCPServiceOptions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Namespace prefix for all tools in this service.
 	// e.g. namespace="users" → tool "get" becomes "users_get".
+	// Two services on one server need distinct namespaces: generation fails on a
+	// duplicate tool name in one file.
 	Namespace string `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// Default sampling config for all tools in this service.
 	// Overridden by method-level mcp_sampling when set.
