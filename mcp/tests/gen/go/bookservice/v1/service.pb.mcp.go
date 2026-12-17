@@ -173,6 +173,7 @@ func RegisterBookServiceMCPResources(srv runtime.Server, impl BookServiceMCPReso
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
 		Name:        "Book",
+		Description: "A book in the catalog",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetBookRequest
@@ -191,6 +192,7 @@ func RegisterBookServiceMCPResources(srv runtime.Server, impl BookServiceMCPReso
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
 		Name:        "Author Books",
+		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetAuthorBooksRequest
@@ -220,6 +222,7 @@ func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceRes
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
 		Name:        "Book",
+		Description: "A book in the catalog",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetBookRequest
@@ -238,6 +241,7 @@ func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceRes
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
 		Name:        "Author Books",
+		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetAuthorBooksRequest
@@ -267,6 +271,7 @@ func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBook
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
 		Name:        "Book",
+		Description: "A book in the catalog",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetBookRequest
@@ -285,6 +290,7 @@ func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBook
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "author://{author_id}/books",
 		Name:        "Author Books",
+		Description: "GetAuthorBooks lists all books by an author.",
 		MimeType:    "application/json",
 		Handler: func(ctx context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
 			var in GetAuthorBooksRequest
