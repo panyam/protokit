@@ -6,6 +6,7 @@ Generators in this repo, each its own Go module:
 - [`dal`](dal/) — DAL layer generation (GORM, Datastore). Was `github.com/panyam/protoc-gen-dal`.
 - [`wasmjs`](wasmjs/) — WASM bindings and TypeScript clients. Was `github.com/panyam/protoc-gen-go-wasmjs`.
 - [`mcp`](mcp/) — MCP servers from proto services, for any Go MCP library with an adapter. Was mcpkit's `experimental/ext/protogen`.
+- [`trpc`](trpc/): tRPC v11 procedures from proto services, served through servicekit's `trpc` module or any library with an adapter.
 
 Annotation protos publish to [buf.build/protokit](https://buf.build/protokit).
 
