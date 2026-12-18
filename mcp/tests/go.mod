@@ -7,8 +7,8 @@ require (
 	cloud.google.com/go/iam v1.16.0
 	cloud.google.com/go/longrunning v1.6.0
 	connectrpc.com/connect v1.19.1
-	github.com/panyam/protokit v0.5.4
-	github.com/panyam/protokit/mcp v0.5.4
+	github.com/panyam/protokit v0.6.0
+	github.com/panyam/protokit/mcp v0.6.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb
 	google.golang.org/genproto/googleapis/bytestream v0.0.0-20261214173527-5f09e1c32006
