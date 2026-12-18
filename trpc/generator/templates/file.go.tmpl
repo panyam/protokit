@@ -3,9 +3,9 @@
 
 package {{ .GoPackage }}
 {{ range .Services }}
-// {{ .Name }}TRPCServer is what Register{{ .Name }}TRPC calls. Its unary methods match the gRPC
-// server interface, so a gRPC implementation satisfies them. A server-streaming method sends
-// its events through a runtime.Stream.
+// {{ .Name }}TRPCServer serves {{ .Name }}'s procedures.
+// Its unary methods match the gRPC server interface, so a gRPC implementation satisfies them.
+// A server-streaming method sends its events through a runtime.Stream.
 type {{ .Name }}TRPCServer interface {
 {{- range .Procedures }}
 {{- if .Subscription }}
