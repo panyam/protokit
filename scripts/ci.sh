@@ -62,6 +62,8 @@ run_group() {
       # Generated MCP code links mcp/runtime, so it imports only the standard library, protobuf and
       # protokit's root packages. Any MCP library comes in through an adapter, never through here.
       step mcp-runtime-deps bash -c 'cd mcp && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(fields|rpcstatus|mcp/runtime)$)")"'
+      # Generated tRPC code links trpc/runtime, under the same rule as mcp/runtime.
+      step trpc-runtime-deps bash -c 'cd trpc && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(rpcstatus|trpc/runtime)$)")"'
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
       step lean-no-protobuf bash -c 'cd lean/tests && ! go list -deps ./gen/go/fixtures/v1/lean | grep google.golang.org/protobuf'
       step lean-wasm bash -c 'cd lean/tests && GOOS=js GOARCH=wasm go build ./gen/go/fixtures/v1/lean'
