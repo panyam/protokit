@@ -1,5 +1,5 @@
 # Go modules in this repo. go.work ties them together for local development.
-MODULES := . dal wasmjs lean rt mcp
+MODULES := . dal wasmjs lean rt mcp trpc
 
 # Worktree-safe: disable VCS stamping (go build fails with bare-repo worktrees)
 export GOFLAGS ?= -buildvcs=false
@@ -26,6 +26,7 @@ buf:
 	buf generate dal/protos --template dal/protos/buf.gen.yaml
 	buf generate wasmjs/protos --template wasmjs/protos/buf.gen.yaml
 	buf generate mcp/protos --template mcp/protos/buf.gen.yaml
+	buf generate trpc/protos --template trpc/protos/buf.gen.yaml
 
 # Publish the annotation modules to buf.build/protokit.
 buf-push:

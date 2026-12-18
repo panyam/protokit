@@ -9,3 +9,5 @@ modules:
     name: buf.build/protokit/wasmjs
   - path: mcp/protos
     name: buf.build/protokit/mcp
+  - path: trpc/protos
+    name: buf.build/protokit/trpc
