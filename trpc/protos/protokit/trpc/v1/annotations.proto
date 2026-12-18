@@ -1,0 +1,115 @@
+// Copyright 2026 Sri Panyam
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//  http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// Annotations for serving proto services as tRPC v11 procedures with protoc-gen-trpc.
+//
+//   service SessionService {
+//     option (protokit.trpc.v1.service) = { path_case: KEBAB };
+//
+//     rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+//     rpc Events(EventsRequest) returns (stream Event) {
+//       option (protokit.trpc.v1.method) = { path: "ai-response" };
+//     }
+//   }
+package protokit.trpc.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/panyam/protokit/trpc/protos/gen/protokit/trpc/v1;trpcv1";
+
+extend google.protobuf.MethodOptions {
+  MethodOptions method = 52001;
+}
+
+extend google.protobuf.ServiceOptions {
+  ServiceOptions service = 52002;
+}
+
+extend google.protobuf.OneofOptions {
+  FlattenOptions flatten = 52003;
+}
+
+extend google.protobuf.FieldOptions {
+  // The discriminator value for this member of a flattened oneof, such as "processing-begin".
+  // Unset, the member's json_name is the value.
+  string variant = 52004;
+}
+
+// ProcedureType is the kind of tRPC procedure an rpc becomes.
+enum ProcedureType {
+  // Unary rpcs become queries when their name starts with Get or List, or when they set
+  // idempotency_level = NO_SIDE_EFFECTS, and mutations otherwise. Server-streaming rpcs become
+  // subscriptions.
+  PROCEDURE_TYPE_UNSPECIFIED = 0;
+  QUERY = 1;
+  MUTATION = 2;
+  // Only a server-streaming rpc can be a subscription, and it always is one.
+  SUBSCRIPTION = 3;
+}
+
+// PathCase turns a method name into a procedure path when the method sets no path.
+enum PathCase {
+  // GetSession becomes getSession.
+  LOWER_CAMEL = 0;
+  // GetSession becomes get-session.
+  KEBAB = 1;
+  // GetSession becomes get_session.
+  SNAKE = 2;
+}
+
+// MethodOptions makes an rpc a tRPC procedure. An rpc without it is a procedure only when its
+// service sets (protokit.trpc.v1.service).
+message MethodOptions {
+  // The procedure path, such as "get-session" or "post.byId". Unset, the service's path_prefix
+  // and path_case build it from the method name.
+  string path = 1;
+
+  // QUERY or MUTATION for a unary rpc. Unset, the method name decides (see ProcedureType).
+  ProcedureType type = 2;
+
+  // Leave this rpc out even though its service sets (protokit.trpc.v1.service).
+  bool exclude = 3;
+}
+
+// ServiceOptions makes every rpc of a service a tRPC procedure, and sets how paths are built.
+message ServiceOptions {
+  // Put in front of every path built from a method name, such as "session." for
+  // "session.getSession". A path set on the method doesn't get it.
+  string path_prefix = 1;
+
+  // How a method name becomes a path.
+  PathCase path_case = 2;
+}
+
+// FlattenOptions encodes a oneof as a discriminated union: the set member's fields sit at the
+// top level of the parent object, next to a discriminator field that names the member.
+//
+//   message Event {
+//     string session_id = 1;
+//     oneof body {
+//       option (protokit.trpc.v1.flatten) = { discriminator: "kind" };
+//       ProcessingBegin processing_begin = 10 [(protokit.trpc.v1.variant) = "processing-begin"];
+//       MessageDelta message = 11 [(protokit.trpc.v1.variant) = "message"];
+//     }
+//   }
+//
+// An Event holding processing_begin { message_id: "m1" } encodes as
+// {"sessionId":"s1","kind":"processing-begin","messageId":"m1"}. Every member must be a message,
+// and no member's JSON field names may collide with the parent's or with the discriminator.
+message FlattenOptions {
+  // The JSON field that names the set member, such as "kind" or "type".
+  string discriminator = 1;
+}

@@ -1,0 +1,18 @@
+# Run `make buf` here. It rebuilds protoc-gen-trpc first. It leaves out protos/protokit, the
+# linked annotations, whose Go lives in the trpc module.
+version: v2
+clean: true
+managed:
+  enabled: true
+  disable:
+    - path: protokit
+  override:
+    - file_option: go_package_prefix
+      value: github.com/panyam/protokit/trpc/tests/gen/go
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - local: ../bin/protoc-gen-trpc
+    out: gen/go
+    opt: paths=source_relative

@@ -1,0 +1,5 @@
+# protos/protokit/trpc links to trpc/protos/protokit/trpc, so the fixtures build against the
+# annotations in this checkout, not the published ones.
+version: v2
+modules:
+  - path: protos

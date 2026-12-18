@@ -10,6 +10,9 @@ use (
 	./mcp/tests
 	./rt
 	./rt/conformance
+	./trpc
+	./trpc/servicekit
+	./trpc/tests
 	./wasmjs
 	./wasmjs/examples
 )
