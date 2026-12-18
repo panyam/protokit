@@ -16,4 +16,4 @@ Maintained by /checkpoint: one thread per branch, pruned when the branch merges.
 - **Where it stopped**: v0.6.0 holds the capability checks (#62). An adapter without `Supports` supports no feature. v0.6.1 adds `trpc`, `trpc/servicekit` and root `rpcstatus` (#64). mcp/runtime calls `rpcstatus` now.
 - **Next action**: mcpkit's `ext/protomcp` adds `Supports` for elicitation and sampling, against v0.6.1. Then the go-sdk adapter in `mcp/runtime/gosdk`, the rest of phase 2. Prompt arguments still use the generator's old required rule, with no ticket yet.
 - **Then**: phase 3 (#59). #61 needs a call on property names (proto vs protojson) before it. trpc chose json_name, which may inform it.
-- **trpc**: #65 holds TS types, subscription resume, forwarders and mcp's fixture. None has a consumer yet. servicekit#94 and #93 show up in trpc's interop suite.
+- **trpc**: #65 holds TS types, subscription resume, forwarders and mcp's fixture. None has a consumer yet.
