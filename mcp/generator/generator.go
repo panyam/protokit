@@ -288,6 +288,7 @@ type toolData struct {
 	InputSchema   string // JSON string of the input schema
 	OutputSchema  string // JSON string of the response schema; empty unless structured
 	Hints         *toolHints
+	Needs         []string // runtime.Feature constants the handler needs, e.g. "runtime.FeatureSampling"
 }
 
 // toolHints holds a tool's MCP hints. A nil field is unset.
@@ -554,6 +555,8 @@ func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *
 				return sd, err
 			}
 			sd.Elicitations = append(sd.Elicitations, ed)
+			tool := &sd.Tools[len(sd.Tools)-1]
+			tool.Needs = append(tool.Needs, "runtime.FeatureElicitation")
 		}
 
 		// Collect sampling helper (method-level overrides service-level).
@@ -563,6 +566,8 @@ func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *
 		}
 		if effectiveSampling != nil && (effectiveSampling.SystemPrompt != "" || effectiveSampling.MaxTokens > 0) {
 			sd.Samplings = append(sd.Samplings, collectSampling(method, effectiveSampling))
+			tool := &sd.Tools[len(sd.Tools)-1]
+			tool.Needs = append(tool.Needs, "runtime.FeatureSampling")
 		}
 	}
 

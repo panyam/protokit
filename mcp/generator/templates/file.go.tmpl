@@ -203,6 +203,9 @@ runtime.Tool{
 			{{- if .Timeout }}
 			Timeout:     {{ .Timeout }},
 			{{- end }}
+			{{- if .Needs }}
+			Needs:       []runtime.Feature{ {{- join .Needs ", " -}} },
+			{{- end }}
 {{- end }}
 
 {{- define "resourceServerInterface" -}}
