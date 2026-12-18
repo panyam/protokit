@@ -262,6 +262,16 @@ helpers call `runtime.Elicit`, `runtime.Sample` and `runtime.ReportProgress`. Ea
 `Register<Svc>MCPCompletions` fails with `runtime.ErrUnsupported` on a server without
 completion.
 
+An adapter implements `runtime.FeatureServer` to say which session features its library
+supports. A tool whose rpc has `mcp_elicit` or `mcp_sampling` lists the feature in
+`Tool.Needs`, and so does every tool in a service with a default for either. Registration
+fails with `runtime.ErrUnsupported` when the server lacks a feature. An adapter without
+`FeatureServer` supports none. Pass `runtime.SkipUnsupported()` to leave those tools out and
+register the rest. It also leaves out completions on a server without completion.
+
+The check covers the adapter and its library. The client can still lack the feature, and
+then `runtime.Elicit` or `runtime.Sample` returns `runtime.ErrUnsupported` at call time.
+
 The runtime package imports only the standard library, protobuf and protokit's root packages.
 CI checks that list. It maps gRPC status errors to structured tool errors without importing grpc.
 
