@@ -994,3 +994,21 @@ func TestOneImportBlock(t *testing.T) {
 		assert.Equal(t, 1, blocks, cfg)
 	}
 }
+
+// TestToolNeedsSampling checks that a tool with an mcp_sampling helper declares the feature, so
+// registration can refuse it on a server without sampling.
+func TestToolNeedsSampling(t *testing.T) {
+	opts := methodOptionsWithTool(nil)
+	opts.ProtoReflect().SetUnknown(append(opts.ProtoReflect().GetUnknown(),
+		buildExtensionBytes(annotations.FieldMCPSampling, map[protowire.Number]any{1: "You are terse."})...))
+	tools := collectTools(t, ptestutil.Service{
+		Name: "UserService",
+		Methods: []ptestutil.Method{
+			{Name: "Summarize", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", Options: opts},
+			{Name: "GetUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse", Options: methodOptionsWithTool(nil)},
+		},
+	})
+	require.Len(t, tools, 2)
+	assert.Equal(t, []string{"runtime.FeatureSampling"}, tools[0].Needs)
+	assert.Empty(t, tools[1].Needs)
+}

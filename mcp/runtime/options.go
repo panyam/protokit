@@ -13,6 +13,8 @@ type options struct {
 	include []string
 	exclude []string
 	profile *Profile
+
+	skipUnsupported bool
 }
 
 // IncludeMethods registers only the definitions whose rpc matches one of the globs. A glob
@@ -28,8 +30,17 @@ func ExcludeMethods(globs ...string) Option {
 	return func(o *options) { o.exclude = append(o.exclude, globs...) }
 }
 
+// SkipUnsupported leaves out what the server can't serve, where registration would otherwise
+// fail with [ErrUnsupported]: a tool whose [Tool.Needs] the server lacks (see
+// [FeatureServer]), and every completion on a server without [CompletionServer]. The rest
+// registers as usual.
+func SkipUnsupported() Option {
+	return func(o *options) { o.skipUnsupported = true }
+}
+
 // WithOptions returns srv with opts applied to every definition added through it. With no
-// options it returns srv itself. The result is a CompletionServer exactly when srv is one.
+// options it returns srv itself. The result is a CompletionServer exactly when srv is one, and
+// it supports the features srv supports.
 func WithOptions(srv Server, opts ...Option) Server {
 	if len(opts) == 0 {
 		return srv
@@ -50,9 +61,27 @@ type optionServer struct {
 	o     *options
 }
 
+// featureChecker marks a server that checks [Tool.Needs] in AddTool, so [AddTools] leaves the
+// check to it.
+type featureChecker interface{ checksFeatures() }
+
+func (s *optionServer) checksFeatures() {}
+
+// Supports reports what the wrapped server supports.
+func (s *optionServer) Supports(f Feature) bool {
+	fs, ok := s.inner.(FeatureServer)
+	return ok && fs.Supports(f)
+}
+
 func (s *optionServer) AddTool(t Tool) error {
 	if !s.o.keep(t.Method) {
 		return nil
+	}
+	if f := missingFeature(s.inner, t); f != "" {
+		if s.o.skipUnsupported {
+			return nil
+		}
+		return unsupportedError(f)
 	}
 	if s.o.profile != nil {
 		var err error

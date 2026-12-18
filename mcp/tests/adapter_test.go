@@ -10,8 +10,10 @@ import (
 )
 
 // recorder is a minimal runtime adapter. It keeps what generated code registers, renders it as
-// MCP's */list results, and runs handlers with a session in their context.
+// MCP's */list results, and runs handlers with a session in their context. It supports every
+// session feature except those in lacks.
 type recorder struct {
+	lacks       map[runtime.Feature]bool
 	tools       []runtime.Tool
 	resources   []runtime.Resource
 	templates   []runtime.ResourceTemplate
@@ -28,6 +30,8 @@ func (r *recorder) AddTool(t runtime.Tool) error {
 	r.tools = append(r.tools, t)
 	return nil
 }
+func (r *recorder) Supports(f runtime.Feature) bool { return !r.lacks[f] }
+
 func (r *recorder) AddResource(res runtime.Resource) error {
 	r.resources = append(r.resources, res)
 	return nil

@@ -12,8 +12,9 @@ var templateFS embed.FS
 
 var fileTpl = template.Must(
 	template.New("file.go.tmpl").Funcs(template.FuncMap{
-		"str": strconv.Quote,
-		"raw": rawString,
+		"str":  strconv.Quote,
+		"raw":  rawString,
+		"join": strings.Join,
 	}).ParseFS(templateFS, "templates/file.go.tmpl"),
 )
 

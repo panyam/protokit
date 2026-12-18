@@ -44,6 +44,7 @@ func RegisterCatalogAdminServiceMCP(srv runtime.Server, impl CatalogAdminService
 			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Needs:       []runtime.Feature{runtime.FeatureSampling},
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReindexRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -74,6 +75,7 @@ func ForwardCatalogAdminServiceToGRPC(srv runtime.Server, client CatalogAdminSer
 			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Needs:       []runtime.Feature{runtime.FeatureSampling},
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReindexRequest
 				if err := runtime.BindProto(args, &in); err != nil {
@@ -104,6 +106,7 @@ func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client ConnectCatal
 			Input:       (*ReindexRequest)(nil).ProtoReflect().Descriptor(),
 			Description: "Reindex rebuilds the search index.",
 			InputSchema: json.RawMessage(`{"properties":{},"type":"object"}`),
+			Needs:       []runtime.Feature{runtime.FeatureSampling},
 			Handler: func(ctx context.Context, args json.RawMessage) (runtime.ToolResult, error) {
 				var in ReindexRequest
 				if err := runtime.BindProto(args, &in); err != nil {
