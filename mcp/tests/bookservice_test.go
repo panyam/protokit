@@ -215,6 +215,29 @@ func TestCompletionsNeedSupport(t *testing.T) {
 	assert.Contains(t, err.Error(), "BookService")
 }
 
+// TestRegisterChecksSessionFeatures registers BookService on an adapter without sampling. The
+// review tool uses sampling, so registration fails, and SkipUnsupported registers the rest.
+func TestRegisterChecksSessionFeatures(t *testing.T) {
+	srv := &recorder{lacks: map[runtime.Feature]bool{runtime.FeatureSampling: true}}
+	err := booksv1.RegisterBookServiceMCP(srv, bookService{})
+	require.Error(t, err)
+	assert.True(t, errors.Is(err, runtime.ErrUnsupported))
+	assert.Equal(t, `tool "books_review": needs sampling: not supported by this MCP adapter`, err.Error())
+
+	srv = &recorder{lacks: map[runtime.Feature]bool{runtime.FeatureSampling: true}}
+	require.NoError(t, booksv1.RegisterBookServiceMCP(srv, bookService{}, runtime.SkipUnsupported()))
+	var names []string
+	for _, tool := range srv.tools {
+		names = append(names, tool.Name)
+	}
+	assert.Contains(t, names, "books_search")
+	assert.NotContains(t, names, "books_review")
+
+	// Excluding the tool also avoids the check.
+	srv = &recorder{lacks: map[runtime.Feature]bool{runtime.FeatureSampling: true}}
+	require.NoError(t, booksv1.RegisterBookServiceMCP(srv, bookService{}, runtime.ExcludeMethods("ReviewBook")))
+}
+
 func TestRegisterReportsARefusal(t *testing.T) {
 	srv := &completingRecorder{}
 	require.NoError(t, booksv1.RegisterBookServiceMCP(srv, bookService{}))
