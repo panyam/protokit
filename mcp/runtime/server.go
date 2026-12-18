@@ -9,6 +9,8 @@
 // library supports:
 //
 //   - [CompletionServer] on the server, for completion/complete.
+//   - [FeatureServer] on the server, to say which session features the library supports.
+//     Registration refuses a tool whose [Tool.Needs] the server lacks.
 //   - [Elicitor], [Sampler] and [ProgressReporter] on the session value that the adapter puts in
 //     each handler's context with [WithSession]. Generated helpers reach them through [Elicit],
 //     [Sample] and [ReportProgress], which return [ErrUnsupported] when the session lacks one.
@@ -80,6 +82,10 @@ type Tool struct {
 	Annotations *ToolAnnotations
 	// Meta is the tool's _meta. An adapter passes it to the client as it is.
 	Meta map[string]any
+	// Needs lists the session features the handler uses, such as elicitation. [AddTools] and
+	// servers from [WithOptions] refuse the tool when the server lacks one (see
+	// [FeatureServer]). An adapter can ignore it.
+	Needs []Feature
 }
 
 // ToolAnnotations holds MCP's tool hints. A nil field is unset, and the client applies the
@@ -205,9 +211,17 @@ type Completion struct {
 }
 
 // AddTools adds each tool to srv, in order, and stops at the first error. The error names the
-// tool.
+// tool. A tool that needs a feature srv lacks fails with [ErrUnsupported], unless srv came
+// from [WithOptions] with [SkipUnsupported].
 func AddTools(srv Server, tools ...Tool) error {
+	// A server from WithOptions runs the check itself, after its method filters.
+	_, checks := srv.(featureChecker)
 	for _, t := range tools {
+		if !checks {
+			if f := missingFeature(srv, t); f != "" {
+				return fmt.Errorf("tool %q: %w", t.Name, unsupportedError(f))
+			}
+		}
 		if err := srv.AddTool(t); err != nil {
 			return fmt.Errorf("tool %q: %w", t.Name, err)
 		}
@@ -227,10 +241,14 @@ func AddPrompts(srv Server, prompts ...Prompt) error {
 }
 
 // AddCompletions adds each completion to srv. It fails with [ErrUnsupported] when srv is not a
-// [CompletionServer]. what names the caller in that error, such as the service.
+// [CompletionServer], and adds nothing when srv came from [WithOptions] with
+// [SkipUnsupported]. what names the caller in that error, such as the service.
 func AddCompletions(srv Server, what string, completions ...Completion) error {
 	cs, ok := srv.(CompletionServer)
 	if !ok {
+		if os, wrapped := srv.(*optionServer); wrapped && os.o.skipUnsupported {
+			return nil
+		}
 		return fmt.Errorf("%s: completion: %w", what, ErrUnsupported)
 	}
 	for _, c := range completions {
