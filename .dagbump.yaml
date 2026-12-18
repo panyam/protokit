@@ -6,7 +6,7 @@
 # The root tag vX starts .github/workflows/publish-npm.yml, which publishes the runtime.
 # wasmjs/examples isn't a follower: its gen/ is gitignored, so `go mod tidy` fails on a fresh clone.
 modules: [., dal, wasmjs, lean, rt, mcp, trpc]
-follow: [dal/tests, lean/tests, mcp/tests, rt/conformance]
+follow: [dal/tests, lean/tests, mcp/tests, trpc/tests, rt/conformance]
 # Followers' requires on every module of the unit move at each release, not just on the root.
 pin_followers: all
 npm: [wasmjs/runtime]

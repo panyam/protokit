@@ -1,0 +1,146 @@
+syntax = "proto3";
+
+// The fixture for protoc-gen-trpc's tests: the service from panyam/protokit#63, plus messages
+// that cover every JSON rule the runtime's codec follows.
+package session.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "protokit/trpc/v1/annotations.proto";
+
+service SessionService {
+  option (protokit.trpc.v1.service) = { path_case: KEBAB };
+
+  // A query by its name, at a path the service's path_case builds: get-session.
+  rpc GetSession(GetSessionRequest) returns (Session);
+
+  // A mutation at a path of its own.
+  rpc RenameSession(RenameSessionRequest) returns (Session) {
+    option (protokit.trpc.v1.method) = { path: "session.rename" };
+  }
+
+  // A query by its type, though its name would make it a mutation.
+  rpc CountSessions(CountSessionsRequest) returns (CountSessionsResponse) {
+    option (protokit.trpc.v1.method) = { type: QUERY };
+  }
+
+  // A subscription.
+  rpc Events(EventsRequest) returns (stream Event) {
+    option (protokit.trpc.v1.method) = { path: "ai-response" };
+  }
+
+  // Returns the gRPC status the request names, for the error tests.
+  rpc Fail(FailRequest) returns (Session);
+
+  // Left out of the procedures.
+  rpc Internal(GetSessionRequest) returns (Session) {
+    option (protokit.trpc.v1.method) = { exclude: true };
+  }
+}
+
+message GetSessionRequest {
+  string id = 1;
+}
+
+message RenameSessionRequest {
+  string id = 1;
+  string title = 2;
+}
+
+message CountSessionsRequest {}
+
+message CountSessionsResponse {
+  int64 count = 1;
+}
+
+message EventsRequest {
+  string session_id = 1 [json_name = "sessionId"];
+  // How many events to send before the subscription ends. Zero sends events until the client
+  // stops it.
+  int32 limit = 2;
+}
+
+message FailRequest {
+  // A gRPC code number, such as 5 for NOT_FOUND.
+  int32 code = 1;
+  string message = 2;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+  STATUS_ARCHIVED = 2;
+}
+
+message Session {
+  string id = 1;
+  string llm_name = 2 [json_name = "llm-name"];
+  optional string title = 3;
+  int64 created_ms = 4;
+  google.protobuf.Struct metadata = 5;
+  int32 turns = 6;
+  Status status = 7;
+  repeated string tags = 8;
+  map<string, int64> counts = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  bytes blob = 11;
+  double score = 12;
+  bool archived = 13;
+  google.protobuf.Value extra = 14;
+  google.protobuf.Int64Value quota = 15;
+  google.protobuf.Duration ttl = 16;
+  uint64 size = 17;
+  float ratio = 18;
+  Owner owner = 19;
+  repeated Owner viewers = 20;
+  // A oneof that isn't flattened encodes as protojson encodes it.
+  oneof source {
+    string url = 21;
+    Owner upload = 22;
+  }
+}
+
+message Owner {
+  string name = 1;
+  optional int32 age = 2;
+}
+
+// Event is the discriminated union from panyam/protokit#63.
+message Event {
+  string session_id = 1 [json_name = "sessionId"];
+  oneof body {
+    option (protokit.trpc.v1.flatten) = { discriminator: "kind" };
+    ProcessingBegin processing_begin = 10 [(protokit.trpc.v1.variant) = "processing-begin"];
+    MessageDelta message = 11 [(protokit.trpc.v1.variant) = "message"];
+    // No variant, so its json_name is the discriminator value: "done".
+    Done done = 12;
+  }
+}
+
+message ProcessingBegin {
+  string message_id = 1 [json_name = "messageId"];
+}
+
+message MessageDelta {
+  string message_id = 1 [json_name = "messageId"];
+  string text = 2;
+  // A flattened oneof inside a flattened variant: its fields sit at the top of the Event.
+  oneof part {
+    option (protokit.trpc.v1.flatten) = { discriminator: "partType" };
+    TextPart text_part = 3 [(protokit.trpc.v1.variant) = "text"];
+    ToolPart tool_part = 4 [(protokit.trpc.v1.variant) = "tool"];
+  }
+}
+
+message TextPart {
+  string content = 1;
+}
+
+message ToolPart {
+  string tool_name = 1 [json_name = "toolName"];
+  google.protobuf.Struct args = 2;
+}
+
+message Done {}

@@ -12,13 +12,13 @@ build:
 # mcp/tests holds the generator's golden, fuzz-seed and round-trip tests, which go test
 # runs without buf.
 test:
-	@for m in $(MODULES) mcp/tests; do echo "== test $$m"; (cd $$m && go test ./...) || exit 1; done
+	@for m in $(MODULES) mcp/tests trpc/tests; do echo "== test $$m"; (cd $$m && go test ./...) || exit 1; done
 
 lint:
 	@for m in $(MODULES); do echo "== vet $$m"; (cd $$m && go vet ./...) || exit 1; done
 
 tidy:
-	@for m in $(MODULES) dal/tests lean/tests mcp/tests rt/conformance wasmjs/examples; do (cd $$m && go mod tidy) || exit 1; done
+	@for m in $(MODULES) dal/tests lean/tests mcp/tests trpc/tests rt/conformance wasmjs/examples; do (cd $$m && go mod tidy) || exit 1; done
 
 # Regenerate the annotation protos' Go code. The root buf.yaml is the workspace.
 buf:
