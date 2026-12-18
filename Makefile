@@ -41,6 +41,11 @@ FUZZTIME ?= 30s
 fuzz-mcp:
 	cd mcp/tests && go test -run '^$$' -fuzz '^FuzzToolArguments$$' -fuzztime $(FUZZTIME) .
 
+# trpc's fixture regenerates with a freshly built protoc-gen-trpc, then runs the parity tests.
+# TestInterop runs too once `pnpm install` has run in trpc/tests/interop.
+test-trpc-integration:
+	cd trpc/tests && make buf && go test ./...
+
 # lean's fixtures regenerate with a freshly built protoc-gen-lean, then run their round trips.
 test-lean-integration:
 	cd lean/tests && make buf && go test ./...

@@ -33,8 +33,9 @@ jobs:
       - name: Run the Go checks
         run: make ci-go
 
-  # The workflows check, then wasmjs/runtime's install, typecheck, tests and build (scripts/ci.sh).
-  # Go is set up too, because the workflows check compares every tool's version with the machine's.
+  # The workflows check, wasmjs/runtime's install, typecheck, tests and build, then the @trpc/client
+  # interop suite (scripts/ci.sh). Go is set up too. The interop suite runs a Go server, and the
+  # workflows check compares every tool's version with the machine's.
   ts:
     if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest

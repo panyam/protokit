@@ -8,7 +8,8 @@
 #                        rt has no requirements and imports only the standard library, and
 #                        generated lean code links no protobuf and builds for wasm. mcp/runtime
 #                        imports only the standard library, protobuf and protokit's root packages
-#   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build
+#   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build,
+#                        then the @trpc/client interop suite in trpc/tests/interop
 #
 # The workflows check compares the Go, Node and pnpm versions the workflows set up with the
 # machine's, so it runs in the ts job, which sets up all three.
@@ -78,6 +79,9 @@ run_group() {
       step runtime-typecheck bash -c "cd wasmjs/runtime && pnpm run typecheck"
       step runtime-test bash -c "cd wasmjs/runtime && pnpm run test:ci"
       step runtime-build bash -c "cd wasmjs/runtime && pnpm run build"
+      # The pinned @trpc/client against the server protoc-gen-trpc generates for trpc/tests.
+      step trpc-interop-install bash -c "cd trpc/tests/interop && pnpm install --frozen-lockfile"
+      step trpc-interop bash -c "cd trpc/tests && TRPC_INTEROP=1 go test -count=1 -run '^TestInterop\$' ."
       ;;
   esac
 }
