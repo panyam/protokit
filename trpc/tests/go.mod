@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
-	github.com/panyam/protokit/trpc v0.6.0
-	github.com/panyam/protokit/trpc/servicekit v0.6.0
+	github.com/panyam/protokit/trpc v0.6.1
+	github.com/panyam/protokit/trpc/servicekit v0.6.1
 	github.com/panyam/servicekit/trpc v0.2.16
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
@@ -14,7 +14,7 @@ require (
 require (
 	github.com/panyam/gocurrent v0.1.7 // indirect
 	github.com/panyam/goutils v0.1.20 // indirect
-	github.com/panyam/protokit v0.6.0 // indirect
+	github.com/panyam/protokit v0.6.1 // indirect
 	github.com/panyam/servicekit v0.2.16 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
