@@ -55,6 +55,8 @@ func TestFromConnectError(t *testing.T) {
 		{"wrapped", fmt.Errorf("loading: %w", rpcstatustest.Connect(NotFound, "no user")), true, NotFound, "loading: code 5: no user", 0},
 		{"joined", errors.Join(errors.New("first"), rpcstatustest.Connect(Unavailable, "down")), true, Unavailable, "first\ncode 14: down", 0},
 		{"nil connect", (*rpcstatustest.ConnectError)(nil), false, 0, "", 0},
+		{"v2", rpcstatustest.ConnectV2(NotFound, "no user"), true, NotFound, "no user", 0},
+		{"v2 details", rpcstatustest.ConnectV2(Aborted, "conflict", wrapperspb.String("v=5")), true, Aborted, "conflict", 1},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -71,6 +73,18 @@ func TestConnectDetail(t *testing.T) {
 	st, ok := FromConnectError(rpcstatustest.Connect(Aborted, "conflict", wrapperspb.String("v=5")))
 	if !ok || len(st.Details) != 1 {
 		t.Fatalf("FromError = %+v, %v", st, ok)
+	}
+	var got wrapperspb.StringValue
+	if err := st.Details[0].UnmarshalTo(&got); err != nil || got.Value != "v=5" {
+		t.Fatalf("detail = %v (%s), %v", &got, st.Details[0].TypeUrl, err)
+	}
+}
+
+// TestConnectV2Detail checks a v2 detail, a struct where v1's has methods, unpacks the same way.
+func TestConnectV2Detail(t *testing.T) {
+	st, ok := FromConnectError(rpcstatustest.ConnectV2(Aborted, "conflict", wrapperspb.String("v=5")))
+	if !ok || len(st.Details) != 1 {
+		t.Fatalf("FromConnectError = %+v, %v", st, ok)
 	}
 	var got wrapperspb.StringValue
 	if err := st.Details[0].UnmarshalTo(&got); err != nil || got.Value != "v=5" {

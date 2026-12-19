@@ -105,8 +105,8 @@ func statusOf(e error) (s Status, hasMethod, ok bool) {
 }
 
 // connectStatusOf reads a *connect.Error through its methods: Code() returns an unsigned code,
-// Message() the text without the code, and Details() a slice whose elements have Type() and
-// Bytes(). Type is the detail's full message name, without the type URL prefix.
+// Message() the text without the code, and Details() a slice of details (see detailOf). A
+// detail's Type is its full message name, without the type URL prefix.
 func connectStatusOf(e error) (s Status, hasMethod, ok bool) {
 	v := reflect.ValueOf(e)
 	if isNilValue(v) {
@@ -123,16 +123,30 @@ func connectStatusOf(e error) (s Status, hasMethod, ok bool) {
 		if isNilValue(d) {
 			continue
 		}
-		typ, data := method(d, "Type", reflect.String), method(d, "Bytes", reflect.Slice)
-		if !typ.IsValid() || !data.IsValid() {
+		typ, data, ok := detailOf(d)
+		if !ok {
 			continue
 		}
-		s.Details = append(s.Details, &anypb.Any{
-			TypeUrl: "type.googleapis.com/" + typ.Call(nil)[0].String(),
-			Value:   data.Call(nil)[0].Bytes(),
-		})
+		s.Details = append(s.Details, &anypb.Any{TypeUrl: "type.googleapis.com/" + typ, Value: data})
 	}
 	return s, true, true
+}
+
+// detailOf reads one connect error detail. connect-go v1's *ErrorDetail has Type() and Bytes()
+// methods. v2's is a struct with Type and Value fields.
+func detailOf(d reflect.Value) (typ string, data []byte, ok bool) {
+	if t, b := method(d, "Type", reflect.String), method(d, "Bytes", reflect.Slice); t.IsValid() && b.IsValid() {
+		return t.Call(nil)[0].String(), b.Call(nil)[0].Bytes(), true
+	}
+	sv := reflect.Indirect(d)
+	if sv.Kind() != reflect.Struct {
+		return "", nil, false
+	}
+	t, v := sv.FieldByName("Type"), sv.FieldByName("Value")
+	if !t.IsValid() || t.Kind() != reflect.String || !v.IsValid() || v.Kind() != reflect.Slice || v.Type().Elem().Kind() != reflect.Uint8 {
+		return "", nil, false
+	}
+	return t.String(), v.Bytes(), true
 }
 
 // method returns v's method name when it takes no arguments and returns one value of kind out.
