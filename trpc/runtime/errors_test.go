@@ -77,6 +77,21 @@ func TestFromErrorDetails(t *testing.T) {
 	}
 }
 
+func TestFromErrorConnect(t *testing.T) {
+	ce := rpcstatustest.Connect(rpcstatus.PermissionDenied, "not yours", wrapperspb.String("v=5"))
+	got, ok := FromError(ce).(*Error)
+	if !ok || got.Code != Forbidden || got.Message != "not yours" || got.Cause != ce {
+		t.Fatalf("FromError(connect error) = %#v", FromError(ce))
+	}
+	want := map[string]any{"details": []any{map[string]any{
+		"@type": "type.googleapis.com/google.protobuf.StringValue",
+		"value": "v=5",
+	}}}
+	if !reflect.DeepEqual(got.Data, want) {
+		t.Fatalf("details = %#v", got.Data)
+	}
+}
+
 func TestErrorf(t *testing.T) {
 	cause := errors.New("taken")
 	e := Errorf(Conflict, "name: %w", cause)

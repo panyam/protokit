@@ -107,6 +107,8 @@ func CodeForGRPC(c int32) Code {
 //   - An error holding a gRPC status returns an *Error with the mapped code ([CodeForGRPC]) and
 //     the status's message. When the status has details, Data["details"] lists them, each as
 //     its protojson value. Cause is err.
+//   - A ConnectRPC *connect.Error maps the same way, since connect numbers its codes as gRPC
+//     does. A forwarder to a Connect client gets these.
 //   - Any other error comes back unchanged. Adapters keep its text from the client.
 func FromError(err error) error {
 	if err == nil {
@@ -117,6 +119,9 @@ func FromError(err error) error {
 		return te
 	}
 	st, ok := rpcstatus.FromError(err)
+	if !ok {
+		st, ok = rpcstatus.FromConnectError(err)
+	}
 	if !ok {
 		return err
 	}
