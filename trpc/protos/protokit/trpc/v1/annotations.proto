@@ -87,6 +87,16 @@ message MethodOptions {
   // in the request, and that field's value picks the stream of stored events. The servicekit
   // adapter replays the events after the client's lastEventId once it has an event store.
   string resume_key = 4;
+
+  // Sends the procedure's input as one field of the request instead of as an object, as
+  // google.api.http's body does. It holds the name of the request's only field, which must be
+  // repeated or a map. The client then sends a bare array, or a bare object of the map's
+  // entries.
+  string input_body = 5;
+
+  // Sends the procedure's output as one field of the response, as google.api.http's
+  // response_body does. The rules match input_body. A query or mutation only.
+  string output_body = 6;
 }
 
 // ServiceOptions makes every rpc of a service a tRPC procedure, and sets how paths are built.
