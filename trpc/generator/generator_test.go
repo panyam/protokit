@@ -45,7 +45,11 @@ func variant(v string) *descriptorpb.FieldOptions {
 func plugin(t *testing.T, svc testutil.TestService, extra ...testutil.TestMessage) *protogen.Plugin {
 	t.Helper()
 	msgs := append([]testutil.TestMessage{
-		{Name: "Req", Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}}},
+		{Name: "Req", Fields: []testutil.TestField{
+			{Name: "id", Number: 1, TypeName: "string"},
+			{Name: "n", Number: 2, TypeName: "int32"},
+			{Name: "tags", Number: 3, TypeName: "string", Repeated: true},
+		}},
 		{Name: "Resp", Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}}},
 	}, extra...)
 	return testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
@@ -81,6 +85,8 @@ func TestProcedures(t *testing.T) {
 	noSideEffects := &descriptorpb.MethodOptions{IdempotencyLevel: descriptorpb.MethodOptions_NO_SIDE_EFFECTS.Enum()}
 	stream := method("Watch", nil)
 	stream.ServerStreaming = true
+	resumable := method("Follow", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))
+	resumable.ServerStreaming = true
 	p := plugin(t, testutil.TestService{
 		Name:    "ChatService",
 		Options: serviceOpts(&trpcv1.ServiceOptions{PathPrefix: "chat.", PathCase: trpcv1.PathCase_KEBAB}),
@@ -94,6 +100,7 @@ func TestProcedures(t *testing.T) {
 			method("GetOrCreate", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_MUTATION})),
 			method("Hidden", methodOpts(&trpcv1.MethodOptions{Exclude: true})),
 			stream,
+			resumable,
 		},
 	})
 	data, err := collectOne(t, p)
@@ -102,7 +109,7 @@ func TestProcedures(t *testing.T) {
 	}
 	var got []string
 	for _, proc := range data.Services[0].Procedures {
-		got = append(got, proc.GoMethod+" "+proc.Path+" "+proc.Type)
+		got = append(got, strings.TrimSpace(proc.GoMethod+" "+proc.Path+" "+proc.Type+" "+proc.StreamID))
 	}
 	want := []string{
 		"GetSession chat.get-session Query",
@@ -113,6 +120,7 @@ func TestProcedures(t *testing.T) {
 		"Count chat.count Query",
 		"GetOrCreate chat.get-or-create Mutation",
 		"Watch chat.watch Subscription",
+		"Follow chat.follow Subscription GetId",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("procedures\n got %q\nwant %q", got, want)
@@ -142,11 +150,20 @@ func TestProcedureErrors(t *testing.T) {
 	clientStream.ClientStreaming = true
 	queryStream := method("Watch", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_QUERY}))
 	queryStream.ServerStreaming = true
+	resumeOn := func(key string) testutil.TestMethod {
+		m := method("Follow", methodOpts(&trpcv1.MethodOptions{ResumeKey: key}))
+		m.ServerStreaming = true
+		return m
+	}
 	cases := map[string][]testutil.TestMethod{
-		"a client-streaming rpc can't":             {clientStream},
-		"a server-streaming rpc is a subscription": {queryStream},
-		"only a server-streaming rpc can be":       {method("Get", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_SUBSCRIPTION}))},
-		`both have the procedure path "getA"`:      {method("GetA", nil), method("Other", methodOpts(&trpcv1.MethodOptions{Path: "getA"}))},
+		"a client-streaming rpc can't":                                      {clientStream},
+		"a server-streaming rpc is a subscription":                          {queryStream},
+		"only a server-streaming rpc can be":                                {method("Get", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_SUBSCRIPTION}))},
+		`both have the procedure path "getA"`:                               {method("GetA", nil), method("Other", methodOpts(&trpcv1.MethodOptions{Path: "getA"}))},
+		"resume_key needs a server-streaming rpc":                           {method("Get", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))},
+		`resume_key "nope" isn't a field of Req`:                            {resumeOn("nope")},
+		`resume_key "n" must name a string field, not int32`:                {resumeOn("n")},
+		`resume_key "tags" must name a string field, not a repeated string`: {resumeOn("tags")},
 	}
 	for want, methods := range cases {
 		_, err := collectOne(t, plugin(t, testutil.TestService{Name: "S", Options: all, Methods: methods}))
@@ -198,7 +215,7 @@ func TestFlattenChecks(t *testing.T) {
 
 // TestGeneratedParses renders a file and checks the output is Go that gofmt leaves alone.
 func TestGeneratedParses(t *testing.T) {
-	stream := method("Watch", nil)
+	stream := method("Watch", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))
 	stream.ServerStreaming = true
 	p := plugin(t, testutil.TestService{
 		Name:    "ChatService",
@@ -229,6 +246,7 @@ func TestGeneratedParses(t *testing.T) {
 		"Watch(req *Req, stream runtime.Stream[Resp]) error",
 		`Path:   "getSession",`,
 		"Type:   runtime.Subscription,",
+		"return in.GetId()",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("generated code lacks %q:\n%s", want, src)

@@ -5,7 +5,8 @@ package {{ .GoPackage }}
 {{ range .Services }}
 // {{ .Name }}TRPCServer serves {{ .Name }}'s procedures.
 // Its unary methods match the gRPC server interface, so a gRPC implementation satisfies them.
-// A server-streaming method sends its events through a runtime.Stream.
+// A server-streaming method sends its events through a runtime.Stream. A resumable one
+// calls stream.Live once it is listening for events.
 type {{ .Name }}TRPCServer interface {
 {{- range .Procedures }}
 {{- if .Subscription }}
@@ -32,6 +33,15 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 				}
 				return runtime.FromError(impl.{{ .GoMethod }}(&in, runtime.NewStream[{{ .Output }}](ctx, sink)))
 			},
+{{- if .StreamID }}
+			StreamID: func(input json.RawMessage) string {
+				var in {{ .Input }}
+				if runtime.Unmarshal(input, &in) != nil {
+					return ""
+				}
+				return in.{{ .StreamID }}()
+			},
+{{- end }}
 {{- else }}
 			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
 				var in {{ .Input }}
