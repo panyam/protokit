@@ -4,10 +4,13 @@
 package sessionv1
 
 import (
+	connect "connectrpc.com/connect"
 	context "context"
 	json "encoding/json"
-
+	errors "errors"
 	runtime "github.com/panyam/protokit/trpc/runtime"
+	grpc "google.golang.org/grpc"
+	io "io"
 )
 
 // SessionServiceTRPCServer serves SessionService's procedures.
@@ -119,6 +122,274 @@ func RegisterSessionServiceTRPC(srv runtime.Server, impl SessionServiceTRPCServe
 					return nil, runtime.FromError(err)
 				}
 				return runtime.Marshal(out)
+			},
+		},
+	)
+}
+
+// SessionServiceTRPCGRPCClient is the part of SessionService's gRPC client that
+// ForwardSessionServiceTRPCToGRPC calls. The client protoc-gen-go-grpc generates satisfies it.
+type SessionServiceTRPCGRPCClient interface {
+	GetSession(ctx context.Context, in *GetSessionRequest, opts ...grpc.CallOption) (*Session, error)
+	RenameSession(ctx context.Context, in *RenameSessionRequest, opts ...grpc.CallOption) (*Session, error)
+	CountSessions(ctx context.Context, in *CountSessionsRequest, opts ...grpc.CallOption) (*CountSessionsResponse, error)
+	Events(ctx context.Context, in *EventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error)
+	Follow(ctx context.Context, in *EventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error)
+	Fail(ctx context.Context, in *FailRequest, opts ...grpc.CallOption) (*Session, error)
+}
+
+// ForwardSessionServiceTRPCToGRPC adds SessionService's procedures to srv, served by calling client.
+// A gRPC status error maps to its tRPC code. A forwarded subscription sends its events
+// untracked, so it can't resume after a reconnect.
+func ForwardSessionServiceTRPCToGRPC(srv runtime.Server, client SessionServiceTRPCGRPCClient) error {
+	return runtime.AddProcedures(srv,
+		runtime.Procedure{
+			Path:   "get-session",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.GetSession",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in GetSessionRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.GetSession(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(out)
+			},
+		},
+		runtime.Procedure{
+			Path:   "session.rename",
+			Type:   runtime.Mutation,
+			Method: "session.v1.SessionService.RenameSession",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in RenameSessionRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.RenameSession(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(out)
+			},
+		},
+		runtime.Procedure{
+			Path:   "count-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.CountSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in CountSessionsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.CountSessions(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(out)
+			},
+		},
+		runtime.Procedure{
+			Path:   "ai-response",
+			Type:   runtime.Subscription,
+			Method: "session.v1.SessionService.Events",
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in EventsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.Events(ctx, &in)
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				out := runtime.NewStream[Event](ctx, sink)
+				for {
+					ev, err := events.Recv()
+					if errors.Is(err, io.EOF) {
+						return nil
+					}
+					if err != nil {
+						return runtime.FromError(err)
+					}
+					if err := out.Send(ev); err != nil {
+						return err
+					}
+				}
+			},
+		},
+		runtime.Procedure{
+			Path:   "follow",
+			Type:   runtime.Subscription,
+			Method: "session.v1.SessionService.Follow",
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in EventsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.Follow(ctx, &in)
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				out := runtime.NewStream[Event](ctx, sink)
+				for {
+					ev, err := events.Recv()
+					if errors.Is(err, io.EOF) {
+						return nil
+					}
+					if err != nil {
+						return runtime.FromError(err)
+					}
+					if err := out.Send(ev); err != nil {
+						return err
+					}
+				}
+			},
+		},
+		runtime.Procedure{
+			Path:   "fail",
+			Type:   runtime.Mutation,
+			Method: "session.v1.SessionService.Fail",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in FailRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.Fail(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(out)
+			},
+		},
+	)
+}
+
+// SessionServiceTRPCConnectClient is the part of SessionService's ConnectRPC client that
+// ForwardSessionServiceTRPCToConnect calls. The client protoc-gen-connect-go generates satisfies it.
+type SessionServiceTRPCConnectClient interface {
+	GetSession(ctx context.Context, req *connect.Request[GetSessionRequest]) (*connect.Response[Session], error)
+	RenameSession(ctx context.Context, req *connect.Request[RenameSessionRequest]) (*connect.Response[Session], error)
+	CountSessions(ctx context.Context, req *connect.Request[CountSessionsRequest]) (*connect.Response[CountSessionsResponse], error)
+	Events(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
+	Follow(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
+	Fail(ctx context.Context, req *connect.Request[FailRequest]) (*connect.Response[Session], error)
+}
+
+// ForwardSessionServiceTRPCToConnect adds SessionService's procedures to srv, served by calling
+// client. A connect error maps to its tRPC code. A forwarded subscription sends its events
+// untracked, so it can't resume after a reconnect.
+func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServiceTRPCConnectClient) error {
+	return runtime.AddProcedures(srv,
+		runtime.Procedure{
+			Path:   "get-session",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.GetSession",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in GetSessionRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.GetSession(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(resp.Msg)
+			},
+		},
+		runtime.Procedure{
+			Path:   "session.rename",
+			Type:   runtime.Mutation,
+			Method: "session.v1.SessionService.RenameSession",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in RenameSessionRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.RenameSession(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(resp.Msg)
+			},
+		},
+		runtime.Procedure{
+			Path:   "count-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.CountSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in CountSessionsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.CountSessions(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(resp.Msg)
+			},
+		},
+		runtime.Procedure{
+			Path:   "ai-response",
+			Type:   runtime.Subscription,
+			Method: "session.v1.SessionService.Events",
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in EventsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.Events(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				defer events.Close()
+				out := runtime.NewStream[Event](ctx, sink)
+				for events.Receive() {
+					if err := out.Send(events.Msg()); err != nil {
+						return err
+					}
+				}
+				return runtime.FromError(events.Err())
+			},
+		},
+		runtime.Procedure{
+			Path:   "follow",
+			Type:   runtime.Subscription,
+			Method: "session.v1.SessionService.Follow",
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in EventsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.Follow(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				defer events.Close()
+				out := runtime.NewStream[Event](ctx, sink)
+				for events.Receive() {
+					if err := out.Send(events.Msg()); err != nil {
+						return err
+					}
+				}
+				return runtime.FromError(events.Err())
+			},
+		},
+		runtime.Procedure{
+			Path:   "fail",
+			Type:   runtime.Mutation,
+			Method: "session.v1.SessionService.Fail",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in FailRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.Fail(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(resp.Msg)
 			},
 		},
 	)
