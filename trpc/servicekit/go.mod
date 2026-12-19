@@ -5,8 +5,8 @@ go 1.26.0
 require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/panyam/protokit/trpc v0.6.1
-	github.com/panyam/servicekit v0.2.16
-	github.com/panyam/servicekit/trpc v0.2.16
+	github.com/panyam/servicekit v0.2.17
+	github.com/panyam/servicekit/trpc v0.2.17
 	google.golang.org/protobuf v1.36.11
 )
 
