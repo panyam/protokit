@@ -184,7 +184,10 @@ For each service the generator writes interfaces and registration functions:
 - `Register<Svc>MCP`, `Register<Svc>MCPResources`, `Register<Svc>MCPPrompts` and
   `Register<Svc>MCPCompletions` take an in-process implementation.
 - `Forward<Svc>ToGRPC` and `Forward<Svc>ToConnect`, with matching resource and prompt variants,
-  forward each call to a client.
+  forward each call to a client. The gRPC ones take an interface the generated gRPC client
+  satisfies. The Connect ones take connect-go v2's `*connect.Client`, from
+  `connect.NewClient(connecthttp.NewTransport(httpClient, baseURL))`. connect-go v1 isn't
+  supported.
 - `Elicit<Msg>` and `SampleFor<Method>` helpers come from `mcp_elicit` and `mcp_sampling`.
 
 Each registration function takes a `runtime.Server` and returns an error. The implementation
@@ -273,7 +276,8 @@ The check covers the adapter and its library. The client can still lack the feat
 then `runtime.Elicit` or `runtime.Sample` returns `runtime.ErrUnsupported` at call time.
 
 The runtime package imports only the standard library, protobuf and protokit's root packages.
-CI checks that list. It maps gRPC status errors to structured tool errors without importing grpc.
+CI checks that list. It maps gRPC status errors and ConnectRPC errors to structured tool errors
+without importing grpc or connect.
 
 mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 of #37.
 
@@ -291,6 +295,9 @@ mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 
   intact. `variants=inprocess` is no longer needed with `grpc` or `connect`, since in-process
   registration always comes out.
 - Tool and prompt names match mcpkit's while no `snake_word` or `snake_words` is set.
+- The Connect forwarders take a connect-go v2 `*connect.Client`. mcpkit's took a v1 client
+  interface. A Connect error now gives a structured result with its code, as a gRPC status
+  does. mcpkit's gave its text alone.
 - Resource templates now get `mcp_resource.description`. mcpkit's generator dropped it.
 
 ## Layout
