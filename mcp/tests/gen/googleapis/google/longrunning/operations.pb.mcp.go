@@ -5,7 +5,7 @@ package longrunningpbmcp
 
 import (
 	longrunningpb "cloud.google.com/go/longrunning/autogen/longrunningpb"
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -22,7 +22,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -243,17 +243,9 @@ func ForwardOperationsToGRPC(srv runtime.Server, client OperationsGRPCClient, op
 	)
 }
 
-// ConnectOperationsClient is the ConnectRPC client interface for forwarding.
-type ConnectOperationsClient interface {
-	ListOperations(ctx context.Context, req *connect.Request[longrunningpb.ListOperationsRequest]) (*connect.Response[longrunningpb.ListOperationsResponse], error)
-	GetOperation(ctx context.Context, req *connect.Request[longrunningpb.GetOperationRequest]) (*connect.Response[longrunningpb.Operation], error)
-	DeleteOperation(ctx context.Context, req *connect.Request[longrunningpb.DeleteOperationRequest]) (*connect.Response[emptypb.Empty], error)
-	CancelOperation(ctx context.Context, req *connect.Request[longrunningpb.CancelOperationRequest]) (*connect.Response[emptypb.Empty], error)
-	WaitOperation(ctx context.Context, req *connect.Request[longrunningpb.WaitOperationRequest]) (*connect.Response[longrunningpb.Operation], error)
-}
-
-// ForwardOperationsToConnect registers MCP tools that forward to a ConnectRPC Operations client.
-func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClient, opts ...runtime.Option) error {
+// ForwardOperationsToConnect registers MCP tools that forward to Operations through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardOperationsToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -267,11 +259,11 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.ListOperations(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp longrunningpb.ListOperationsResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: longrunningpb.File_google_longrunning_operations_proto.Services().ByName("Operations").Methods().ByName("ListOperations"), Procedure: "/google.longrunning.Operations/ListOperations"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -285,11 +277,11 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.GetOperation(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp longrunningpb.Operation
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: longrunningpb.File_google_longrunning_operations_proto.Services().ByName("Operations").Methods().ByName("GetOperation"), Procedure: "/google.longrunning.Operations/GetOperation"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -303,11 +295,11 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.DeleteOperation(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp emptypb.Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: longrunningpb.File_google_longrunning_operations_proto.Services().ByName("Operations").Methods().ByName("DeleteOperation"), Procedure: "/google.longrunning.Operations/DeleteOperation"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -321,11 +313,11 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.CancelOperation(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp emptypb.Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: longrunningpb.File_google_longrunning_operations_proto.Services().ByName("Operations").Methods().ByName("CancelOperation"), Procedure: "/google.longrunning.Operations/CancelOperation"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -339,11 +331,11 @@ func ForwardOperationsToConnect(srv runtime.Server, client ConnectOperationsClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.WaitOperation(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp longrunningpb.Operation
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: longrunningpb.File_google_longrunning_operations_proto.Services().ByName("Operations").Methods().ByName("WaitOperation"), Procedure: "/google.longrunning.Operations/WaitOperation"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

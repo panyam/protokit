@@ -4,7 +4,7 @@
 package authservicev1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -20,7 +20,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -89,13 +89,9 @@ func ForwardAuthServiceToGRPC(srv runtime.Server, client AuthServiceGRPCClient, 
 	)
 }
 
-// ConnectAuthServiceClient is the ConnectRPC client interface for forwarding.
-type ConnectAuthServiceClient interface {
-	RefreshOAuth2Token(ctx context.Context, req *connect.Request[RefreshOAuth2TokenRequest]) (*connect.Response[RefreshOAuth2TokenResponse], error)
-}
-
-// ForwardAuthServiceToConnect registers MCP tools that forward to a ConnectRPC AuthService client.
-func ForwardAuthServiceToConnect(srv runtime.Server, client ConnectAuthServiceClient, opts ...runtime.Option) error {
+// ForwardAuthServiceToConnect registers MCP tools that forward to AuthService through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardAuthServiceToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -109,11 +105,11 @@ func ForwardAuthServiceToConnect(srv runtime.Server, client ConnectAuthServiceCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.RefreshOAuth2Token(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp RefreshOAuth2TokenResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_authservice_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("RefreshOAuth2Token"), Procedure: "/authservice.v1.AuthService/RefreshOAuth2Token"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

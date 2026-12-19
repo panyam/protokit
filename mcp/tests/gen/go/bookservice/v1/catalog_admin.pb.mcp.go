@@ -4,7 +4,7 @@
 package bookservicev1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -20,7 +20,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -91,13 +91,9 @@ func ForwardCatalogAdminServiceToGRPC(srv runtime.Server, client CatalogAdminSer
 	)
 }
 
-// ConnectCatalogAdminServiceClient is the ConnectRPC client interface for forwarding.
-type ConnectCatalogAdminServiceClient interface {
-	Reindex(ctx context.Context, req *connect.Request[ReindexRequest]) (*connect.Response[ReindexResponse], error)
-}
-
-// ForwardCatalogAdminServiceToConnect registers MCP tools that forward to a ConnectRPC CatalogAdminService client.
-func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client ConnectCatalogAdminServiceClient, opts ...runtime.Option) error {
+// ForwardCatalogAdminServiceToConnect registers MCP tools that forward to CatalogAdminService through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -112,11 +108,11 @@ func ForwardCatalogAdminServiceToConnect(srv runtime.Server, client ConnectCatal
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Reindex(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp ReindexResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_catalog_admin_proto.Services().ByName("CatalogAdminService").Methods().ByName("Reindex"), Procedure: "/bookservice.v1.CatalogAdminService/Reindex"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

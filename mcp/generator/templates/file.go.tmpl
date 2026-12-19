@@ -13,7 +13,7 @@ var (
 	_ grpc.ClientConnInterface
 {{- end }}
 {{- if .Connect }}
-	_ connect.Request[struct{}]
+	_ *connect.Client
 {{- end }}
 	_ time.Duration
 )
@@ -28,7 +28,6 @@ var (
 {{ template "forwardToGRPC" . }}
 {{- end }}
 {{- if $.Connect }}
-{{ template "connectClientInterface" . }}
 {{ template "forwardToConnect" . }}
 {{- end }}
 {{- if .Resources }}
@@ -39,7 +38,6 @@ var (
 {{ template "forwardResourceToGRPC" . }}
 {{- end }}
 {{- if $.Connect }}
-{{ template "resourceConnectClientInterface" . }}
 {{ template "forwardResourceToConnect" . }}
 {{- end }}
 {{- end }}
@@ -51,7 +49,6 @@ var (
 {{ template "forwardPromptToGRPC" . }}
 {{- end }}
 {{- if $.Connect }}
-{{ template "promptConnectClientInterface" . }}
 {{ template "forwardPromptToConnect" . }}
 {{- end }}
 {{- end }}
@@ -148,18 +145,10 @@ func Forward{{ .Name }}ToGRPC(srv runtime.Server, client {{ .Name }}GRPCClient, 
 }
 {{ end }}
 
-{{- define "connectClientInterface" -}}
-// Connect{{ .Name }}Client is the ConnectRPC client interface for forwarding.
-type Connect{{ .Name }}Client interface {
-{{- range .Tools }}
-	{{ .MethodName }}(ctx context.Context, req *connect.Request[{{ .RequestType }}]) (*connect.Response[{{ .ResponseType }}], error)
-{{- end }}
-}
-{{ end }}
-
 {{- define "forwardToConnect" -}}
-// Forward{{ .Name }}ToConnect registers MCP tools that forward to a ConnectRPC {{ .Name }} client.
-func Forward{{ .Name }}ToConnect(srv runtime.Server, client Connect{{ .Name }}Client, opts ...runtime.Option) error {
+// Forward{{ .Name }}ToConnect registers MCP tools that forward to {{ .Name }} through a
+// connect-go v2 client, the one connect.NewClient returns.
+func Forward{{ .Name }}ToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 {{- range .Tools }}
@@ -169,16 +158,16 @@ func Forward{{ .Name }}ToConnect(srv runtime.Server, client Connect{{ .Name }}Cl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.{{ .MethodName }}(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp {{ .ResponseType }}
+				if err := client.CallUnary(ctx, {{ .ConnectSpec }}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
 				{{ if .ResultSummary -}}
-				return runtime.ProtoSummaryStructuredResult(resp.Msg, {{ str .ResultSummary }})
+				return runtime.ProtoSummaryStructuredResult(&resp, {{ str .ResultSummary }})
 				{{- else if .Structured -}}
-				return runtime.ProtoStructuredResult(resp.Msg)
+				return runtime.ProtoStructuredResult(&resp)
 				{{- else -}}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 				{{- end }}
 			},
 		},
@@ -326,18 +315,10 @@ func Forward{{ .Name }}ResourcesToGRPC(srv runtime.Server, client {{ .Name }}Res
 }
 {{ end }}
 
-{{- define "resourceConnectClientInterface" -}}
-// Connect{{ .Name }}ResourceClient is the ConnectRPC client interface for resource forwarding.
-type Connect{{ .Name }}ResourceClient interface {
-{{- range .Resources }}
-	{{ .MethodName }}(ctx context.Context, req *connect.Request[{{ .RequestType }}]) (*connect.Response[{{ .ResponseType }}], error)
-{{- end }}
-}
-{{ end }}
-
 {{- define "forwardResourceToConnect" -}}
-// Forward{{ .Name }}ResourcesToConnect registers MCP resources that forward to a ConnectRPC {{ .Name }} client.
-func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .Name }}ResourceClient, opts ...runtime.Option) error {
+// Forward{{ .Name }}ResourcesToConnect registers MCP resources that forward to {{ .Name }}
+// through a connect-go v2 client.
+func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 {{- range .Resources }}
 	{{- if .IsTemplate }}
@@ -352,11 +333,11 @@ func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .
 				if err := runtime.BindParams(params, &in); err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				resp, err := client.{{ .MethodName }}(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp {{ .ResponseType }}
+				if err := client.CallUnary(ctx, {{ .ConnectSpec }}, &in, &resp); err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp.Msg, uri, {{ str .MimeType }})
+				return runtime.ProtoResourceResult(&resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
 			return fmt.Errorf("resource template %q: %w", {{ str .URI }}, err)
@@ -370,11 +351,11 @@ func Forward{{ .Name }}ResourcesToConnect(srv runtime.Server, client Connect{{ .
 			Description: {{ str .Description }},
 			Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
 				var in {{ .RequestType }}
-				resp, err := client.{{ .MethodName }}(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp {{ .ResponseType }}
+				if err := client.CallUnary(ctx, {{ .ConnectSpec }}, &in, &resp); err != nil {
 					return runtime.ResourceResult{}, err
 				}
-				return runtime.ProtoResourceResult(resp.Msg, uri, {{ str .MimeType }})
+				return runtime.ProtoResourceResult(&resp, uri, {{ str .MimeType }})
 			},
 		}); err != nil {
 			return fmt.Errorf("resource %q: %w", {{ str .URI }}, err)
@@ -467,18 +448,10 @@ func Forward{{ .Name }}PromptsToGRPC(srv runtime.Server, client {{ .Name }}Promp
 }
 {{ end }}
 
-{{- define "promptConnectClientInterface" -}}
-// Connect{{ .Name }}PromptClient is the ConnectRPC client interface for prompt forwarding.
-type Connect{{ .Name }}PromptClient interface {
-{{- range .Prompts }}
-	{{ .MethodName }}(ctx context.Context, req *connect.Request[{{ .RequestType }}]) (*connect.Response[{{ .ResponseType }}], error)
-{{- end }}
-}
-{{ end }}
-
 {{- define "forwardPromptToConnect" -}}
-// Forward{{ .Name }}PromptsToConnect registers MCP prompts that forward to a ConnectRPC {{ .Name }} client.
-func Forward{{ .Name }}PromptsToConnect(srv runtime.Server, client Connect{{ .Name }}PromptClient, opts ...runtime.Option) error {
+// Forward{{ .Name }}PromptsToConnect registers MCP prompts that forward to {{ .Name }} through a
+// connect-go v2 client.
+func Forward{{ .Name }}PromptsToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddPrompts(srv,
 {{- range .Prompts }}
@@ -496,11 +469,11 @@ func Forward{{ .Name }}PromptsToConnect(srv runtime.Server, client Connect{{ .Na
 				if err := runtime.BindPromptArgs(args, &in); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				resp, err := client.{{ .MethodName }}(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp {{ .ResponseType }}
+				if err := client.CallUnary(ctx, {{ .ConnectSpec }}, &in, &resp); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				return runtime.ProtoPromptResult(resp.Msg)
+				return runtime.ProtoPromptResult(&resp)
 			},
 		},
 {{- end }}

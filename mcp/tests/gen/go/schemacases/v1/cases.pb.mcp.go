@@ -4,7 +4,7 @@
 package schemacasesv1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -20,7 +20,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -241,17 +241,9 @@ func ForwardSchemaCasesToGRPC(srv runtime.Server, client SchemaCasesGRPCClient, 
 	)
 }
 
-// ConnectSchemaCasesClient is the ConnectRPC client interface for forwarding.
-type ConnectSchemaCasesClient interface {
-	Comments(ctx context.Context, req *connect.Request[CommentsRequest]) (*connect.Response[Empty], error)
-	Validated(ctx context.Context, req *connect.Request[ValidatedRequest]) (*connect.Response[Empty], error)
-	Required(ctx context.Context, req *connect.Request[RequiredRequest]) (*connect.Response[Empty], error)
-	Recursive(ctx context.Context, req *connect.Request[Tree]) (*connect.Response[Empty], error)
-	Oneofs(ctx context.Context, req *connect.Request[OneofsRequest]) (*connect.Response[Empty], error)
-}
-
-// ForwardSchemaCasesToConnect registers MCP tools that forward to a ConnectRPC SchemaCases client.
-func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesClient, opts ...runtime.Option) error {
+// ForwardSchemaCasesToConnect registers MCP tools that forward to SchemaCases through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardSchemaCasesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -265,11 +257,11 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Comments(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("SchemaCases").Methods().ByName("Comments"), Procedure: "/schemacases.v1.SchemaCases/Comments"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -283,11 +275,11 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Validated(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("SchemaCases").Methods().ByName("Validated"), Procedure: "/schemacases.v1.SchemaCases/Validated"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -301,11 +293,11 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Required(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("SchemaCases").Methods().ByName("Required"), Procedure: "/schemacases.v1.SchemaCases/Required"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -319,11 +311,11 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Recursive(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("SchemaCases").Methods().ByName("Recursive"), Procedure: "/schemacases.v1.SchemaCases/Recursive"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -337,11 +329,11 @@ func ForwardSchemaCasesToConnect(srv runtime.Server, client ConnectSchemaCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Oneofs(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("SchemaCases").Methods().ByName("Oneofs"), Procedure: "/schemacases.v1.SchemaCases/Oneofs"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)
@@ -492,15 +484,9 @@ func ForwardHintCasesToGRPC(srv runtime.Server, client HintCasesGRPCClient, opts
 	)
 }
 
-// ConnectHintCasesClient is the ConnectRPC client interface for forwarding.
-type ConnectHintCasesClient interface {
-	Lookup(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
-	Purge(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
-	Plain(ctx context.Context, req *connect.Request[Empty]) (*connect.Response[Empty], error)
-}
-
-// ForwardHintCasesToConnect registers MCP tools that forward to a ConnectRPC HintCases client.
-func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient, opts ...runtime.Option) error {
+// ForwardHintCasesToConnect registers MCP tools that forward to HintCases through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardHintCasesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -515,11 +501,11 @@ func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Lookup(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("HintCases").Methods().ByName("Lookup"), Procedure: "/schemacases.v1.HintCases/Lookup", IdempotencyLevel: connect.IdempotencyNoSideEffects}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -534,11 +520,11 @@ func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Purge(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("HintCases").Methods().ByName("Purge"), Procedure: "/schemacases.v1.HintCases/Purge"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -552,11 +538,11 @@ func ForwardHintCasesToConnect(srv runtime.Server, client ConnectHintCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Plain(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("HintCases").Methods().ByName("Plain"), Procedure: "/schemacases.v1.HintCases/Plain"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)
@@ -627,13 +613,9 @@ func ForwardStrictCasesToGRPC(srv runtime.Server, client StrictCasesGRPCClient, 
 	)
 }
 
-// ConnectStrictCasesClient is the ConnectRPC client interface for forwarding.
-type ConnectStrictCasesClient interface {
-	Ingest(ctx context.Context, req *connect.Request[IngestRequest]) (*connect.Response[Empty], error)
-}
-
-// ForwardStrictCasesToConnect registers MCP tools that forward to a ConnectRPC StrictCases client.
-func ForwardStrictCasesToConnect(srv runtime.Server, client ConnectStrictCasesClient, opts ...runtime.Option) error {
+// ForwardStrictCasesToConnect registers MCP tools that forward to StrictCases through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardStrictCasesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -647,11 +629,11 @@ func ForwardStrictCasesToConnect(srv runtime.Server, client ConnectStrictCasesCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Ingest(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_schemacases_v1_cases_proto.Services().ByName("StrictCases").Methods().ByName("Ingest"), Procedure: "/schemacases.v1.StrictCases/Ingest"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

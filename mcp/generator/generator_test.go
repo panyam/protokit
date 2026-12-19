@@ -843,6 +843,24 @@ func TestVariantsAlwaysEmitInProcess(t *testing.T) {
 	}
 }
 
+// TestConnectForwarderV2 checks the connect forwarder calls a connect-go v2 *connect.Client with
+// the rpc's Spec. With a package suffix the descriptor var comes from the pb.go package.
+func TestConnectForwarderV2(t *testing.T) {
+	svc := ptestutil.Service{Name: "UserService", Methods: []ptestutil.Method{{
+		Name: "GetUser", InputType: "test.v1.GetUserRequest", OutputType: "test.v1.GetUserResponse",
+	}}}
+	src := generate(t, svc, Config{Variants: map[string]bool{"connect": true}})
+	assert.Contains(t, src, "func ForwardUserServiceToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error")
+	assert.Contains(t, src, `client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_test_proto.Services().ByName("UserService").Methods().ByName("GetUser"), Procedure: "/test.v1.UserService/GetUser"}, &in, &resp)`)
+	assert.NotContains(t, src, "ConnectUserServiceClient")
+
+	src = generate(t, svc, Config{PackageSuffix: "mcp", Variants: map[string]bool{"connect": true}})
+	assert.Contains(t, src, `Schema: v1.File_test_proto.Services()`)
+
+	src = generate(t, svc, Config{Variants: map[string]bool{"grpc": true}})
+	assert.NotContains(t, src, "connect")
+}
+
 // pkgPlugin builds two files in package test.v1: test.proto holds svc, and words.proto declares
 // snake_words in protokit.core.v1.file.
 func pkgPlugin(t *testing.T, svc ptestutil.Service, words ...string) (*protogen.Plugin, *protogen.File) {

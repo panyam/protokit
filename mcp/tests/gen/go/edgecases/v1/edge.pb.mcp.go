@@ -4,7 +4,7 @@
 package mcp_toolsv1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -21,7 +21,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -280,18 +280,9 @@ func ForwardEdgeCasesToGRPC(srv runtime.Server, client EdgeCasesGRPCClient, opts
 	)
 }
 
-// ConnectEdgeCasesClient is the ConnectRPC client interface for forwarding.
-type ConnectEdgeCasesClient interface {
-	Scalars(ctx context.Context, req *connect.Request[ScalarsRequest]) (*connect.Response[Empty], error)
-	Collections(ctx context.Context, req *connect.Request[CollectionsRequest]) (*connect.Response[Empty], error)
-	WellKnown(ctx context.Context, req *connect.Request[WellKnownRequest]) (*connect.Response[Empty], error)
-	Nested(ctx context.Context, req *connect.Request[Level1]) (*connect.Response[Empty], error)
-	Evaluate(ctx context.Context, req *connect.Request[v1alpha1.Expr]) (*connect.Response[Empty], error)
-	Hostile(ctx context.Context, req *connect.Request[HostileRequest]) (*connect.Response[Empty], error)
-}
-
-// ForwardEdgeCasesToConnect registers MCP tools that forward to a ConnectRPC EdgeCases client.
-func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient, opts ...runtime.Option) error {
+// ForwardEdgeCasesToConnect registers MCP tools that forward to EdgeCases through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardEdgeCasesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -305,11 +296,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Scalars(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("Scalars"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/Scalars"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -323,11 +314,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Collections(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("Collections"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/Collections"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -341,11 +332,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.WellKnown(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("WellKnown"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/WellKnown"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -359,11 +350,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Nested(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("Nested"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/Nested"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -377,11 +368,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Evaluate(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("Evaluate"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/Evaluate"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -395,11 +386,11 @@ func ForwardEdgeCasesToConnect(srv runtime.Server, client ConnectEdgeCasesClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.Hostile(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Empty
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_edgecases_v1_edge_proto.Services().ByName("EdgeCases").Methods().ByName("Hostile"), Procedure: "/edgecases.a_rather_long.package_name_for.mcp_tools.v1.EdgeCases/Hostile"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

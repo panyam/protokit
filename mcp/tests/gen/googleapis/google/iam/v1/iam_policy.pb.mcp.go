@@ -5,7 +5,7 @@ package iampbmcp
 
 import (
 	iampb "cloud.google.com/go/iam/apiv1/iampb"
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -21,7 +21,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -166,15 +166,9 @@ func ForwardIAMPolicyToGRPC(srv runtime.Server, client IAMPolicyGRPCClient, opts
 	)
 }
 
-// ConnectIAMPolicyClient is the ConnectRPC client interface for forwarding.
-type ConnectIAMPolicyClient interface {
-	SetIamPolicy(ctx context.Context, req *connect.Request[iampb.SetIamPolicyRequest]) (*connect.Response[iampb.Policy], error)
-	GetIamPolicy(ctx context.Context, req *connect.Request[iampb.GetIamPolicyRequest]) (*connect.Response[iampb.Policy], error)
-	TestIamPermissions(ctx context.Context, req *connect.Request[iampb.TestIamPermissionsRequest]) (*connect.Response[iampb.TestIamPermissionsResponse], error)
-}
-
-// ForwardIAMPolicyToConnect registers MCP tools that forward to a ConnectRPC IAMPolicy client.
-func ForwardIAMPolicyToConnect(srv runtime.Server, client ConnectIAMPolicyClient, opts ...runtime.Option) error {
+// ForwardIAMPolicyToConnect registers MCP tools that forward to IAMPolicy through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardIAMPolicyToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -188,11 +182,11 @@ func ForwardIAMPolicyToConnect(srv runtime.Server, client ConnectIAMPolicyClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.SetIamPolicy(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp iampb.Policy
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: iampb.File_google_iam_v1_iam_policy_proto.Services().ByName("IAMPolicy").Methods().ByName("SetIamPolicy"), Procedure: "/google.iam.v1.IAMPolicy/SetIamPolicy"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -206,11 +200,11 @@ func ForwardIAMPolicyToConnect(srv runtime.Server, client ConnectIAMPolicyClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.GetIamPolicy(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp iampb.Policy
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: iampb.File_google_iam_v1_iam_policy_proto.Services().ByName("IAMPolicy").Methods().ByName("GetIamPolicy"), Procedure: "/google.iam.v1.IAMPolicy/GetIamPolicy"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 		runtime.Tool{
@@ -224,11 +218,11 @@ func ForwardIAMPolicyToConnect(srv runtime.Server, client ConnectIAMPolicyClient
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.TestIamPermissions(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp iampb.TestIamPermissionsResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: iampb.File_google_iam_v1_iam_policy_proto.Services().ByName("IAMPolicy").Methods().ByName("TestIamPermissions"), Procedure: "/google.iam.v1.IAMPolicy/TestIamPermissions"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)
