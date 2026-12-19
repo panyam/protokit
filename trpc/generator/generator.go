@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 
 	"google.golang.org/protobuf/compiler/protogen"
@@ -105,8 +106,28 @@ type procedureData struct {
 	// StreamID is the getter for the request field resume_key names, such as "GetSessionId".
 	// Empty when the rpc doesn't resume.
 	StreamID string
+	// InputBody and OutputBody are the proto names of the fields input_body and output_body
+	// name. Empty when the procedure sends whole messages.
+	InputBody  string
+	OutputBody string
 
 	input, output *protogen.Message
+}
+
+// Decode returns the Go expression that decodes input into in.
+func (p procedureData) Decode() string {
+	if p.InputBody != "" {
+		return "runtime.UnmarshalField(input, &in, " + strconv.Quote(p.InputBody) + ")"
+	}
+	return "runtime.Unmarshal(input, &in)"
+}
+
+// Encode returns the Go expression that encodes the response held in expr.
+func (p procedureData) Encode(expr string) string {
+	if p.OutputBody != "" {
+		return "runtime.MarshalField(" + expr + ", " + strconv.Quote(p.OutputBody) + ")"
+	}
+	return "runtime.Marshal(" + expr + ")"
 }
 
 // Subscription reports whether the procedure is a subscription.
@@ -188,7 +209,38 @@ func procedure(m *protogen.Method, mOpts *trpcv1.MethodOptions, svcOpts *trpcv1.
 		}
 		p.StreamID = getter
 	}
+	if mOpts != nil && mOpts.InputBody != "" {
+		if err := checkBody(m.Input, mOpts.InputBody, "input_body"); err != nil {
+			return p, err
+		}
+		p.InputBody = mOpts.InputBody
+	}
+	if mOpts != nil && mOpts.OutputBody != "" {
+		if p.Subscription() {
+			return p, fmt.Errorf("output_body needs a query or mutation, since a subscription sends messages")
+		}
+		if err := checkBody(m.Output, mOpts.OutputBody, "output_body"); err != nil {
+			return p, err
+		}
+		p.OutputBody = mOpts.OutputBody
+	}
 	return p, nil
+}
+
+// checkBody checks that field is msg's only field, and that it is repeated or a map. A second
+// field would have nowhere to go on the wire.
+func checkBody(msg *protogen.Message, field, option string) error {
+	fds := msg.Desc.Fields()
+	fd := fds.ByName(protoreflect.Name(field))
+	switch {
+	case fd == nil:
+		return fmt.Errorf("%s %q isn't a field of %s", option, field, msg.Desc.Name())
+	case fds.Len() != 1:
+		return fmt.Errorf("%s %q must be the only field of %s, which has %d", option, field, msg.Desc.Name(), fds.Len())
+	case !fd.IsList() && !fd.IsMap():
+		return fmt.Errorf("%s %q must name a repeated or map field, not %s", option, field, kindName(fd))
+	}
+	return nil
 }
 
 // streamIDGetter returns the Go getter for the request field resume_key names. The field must

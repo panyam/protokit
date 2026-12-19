@@ -296,9 +296,9 @@ func TestForwarders(t *testing.T) {
 }
 
 // render generates the service's file with cfg and checks it parses and is gofmt clean.
-func render(t *testing.T, cfg Config, svc testutil.TestService) string {
+func render(t *testing.T, cfg Config, svc testutil.TestService, extra ...testutil.TestMessage) string {
 	t.Helper()
-	p := plugin(t, svc)
+	p := plugin(t, svc, extra...)
 	for _, f := range p.Files {
 		if f.Generate {
 			Generate(p, f, cfg)
@@ -316,4 +316,70 @@ func render(t *testing.T, cfg Config, svc testutil.TestService) string {
 		t.Errorf("gofmt would change the generated code: %v", err)
 	}
 	return src
+}
+
+// bodyMsgs are a message with one repeated field, one with one map field, and one with two
+// fields.
+var bodyMsgs = []testutil.TestMessage{
+	{Name: "List", Fields: []testutil.TestField{{Name: "items", Number: 1, TypeName: pkg + ".Resp", Repeated: true}}},
+	{Name: "ByID", Fields: []testutil.TestField{{Name: "by_id", Number: 1, TypeName: pkg + ".Resp", IsMap: true, MapKeyType: "string"}}},
+	{Name: "Two", Fields: []testutil.TestField{
+		{Name: "items", Number: 1, TypeName: "string", Repeated: true},
+		{Name: "next", Number: 2, TypeName: "string"},
+	}},
+}
+
+func bodyMethod(name, in, out string, o *trpcv1.MethodOptions) testutil.TestMethod {
+	return testutil.TestMethod{Name: name, InputType: pkg + "." + in, OutputType: pkg + "." + out, Options: methodOpts(o)}
+}
+
+func TestBody(t *testing.T) {
+	svc := testutil.TestService{
+		Name:    "ChatService",
+		Options: serviceOpts(&trpcv1.ServiceOptions{}),
+		Methods: []testutil.TestMethod{
+			bodyMethod("GetMany", "List", "ByID", &trpcv1.MethodOptions{InputBody: "items", OutputBody: "by_id"}),
+			bodyMethod("Save", "ByID", "List", &trpcv1.MethodOptions{InputBody: "by_id"}),
+		},
+	}
+	data, err := collectOne(t, plugin(t, svc, bodyMsgs...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	procs := data.Services[0].Procedures
+	if procs[0].InputBody != "items" || procs[0].OutputBody != "by_id" || procs[1].InputBody != "by_id" || procs[1].OutputBody != "" {
+		t.Fatalf("procedures = %+v", procs)
+	}
+
+	src := render(t, Config{GRPC: true, Connect: true}, svc, bodyMsgs...)
+	for _, want := range []string{
+		`runtime.UnmarshalField(input, &in, "items")`,
+		`return runtime.MarshalField(out, "by_id")`,
+		`return runtime.MarshalField(resp.Msg, "by_id")`,
+		`runtime.UnmarshalField(input, &in, "by_id")`,
+		"return runtime.Marshal(out)",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("generated code lacks %q", want)
+		}
+	}
+	if n := strings.Count(src, `runtime.UnmarshalField(input, &in, "items")`); n != 3 {
+		t.Errorf("GetMany decodes its body in %d places, want 3: in-process, gRPC and Connect", n)
+	}
+}
+
+func TestBodyErrors(t *testing.T) {
+	stream := bodyMethod("Watch", "Req", "List", &trpcv1.MethodOptions{OutputBody: "items"})
+	stream.ServerStreaming = true
+	for want, m := range map[string]testutil.TestMethod{
+		`input_body "nope" isn't a field of List`:                        bodyMethod("A", "List", "Resp", &trpcv1.MethodOptions{InputBody: "nope"}),
+		`output_body "items" must be the only field of Two, which has 2`: bodyMethod("A", "Req", "Two", &trpcv1.MethodOptions{OutputBody: "items"}),
+		`input_body "id" must name a repeated or map field, not string`:  bodyMethod("A", "Resp", "Resp", &trpcv1.MethodOptions{InputBody: "id"}),
+		"output_body needs a query or mutation":                          stream,
+	} {
+		_, err := collectOne(t, plugin(t, testutil.TestService{Name: "S", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{m}}, bodyMsgs...))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("collect = %v, want %q", err, want)
+		}
+	}
 }
