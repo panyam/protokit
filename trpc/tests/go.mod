@@ -3,7 +3,7 @@ module github.com/panyam/protokit/trpc/tests
 go 1.26.0
 
 require (
-	connectrpc.com/connect v1.21.1
+	connectrpc.com/connect/v2 v2.2.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/panyam/protokit/trpc v0.7.1
 	github.com/panyam/protokit/trpc/servicekit v0.7.1
@@ -14,6 +14,7 @@ require (
 )
 
 require (
+	github.com/coder/websocket v1.8.15 // indirect
 	github.com/panyam/gocurrent v0.1.7 // indirect
 	github.com/panyam/goutils v0.1.20 // indirect
 	github.com/panyam/protokit v0.7.1 // indirect

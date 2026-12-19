@@ -2,13 +2,14 @@ package tests
 
 import (
 	"context"
-	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/connect/v2/connectproto"
 	"github.com/panyam/servicekit/trpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -80,14 +81,16 @@ func grpcServer(t *testing.T) *grpc.ClientConn {
 	return conn
 }
 
-// connectClient serves sessions over Connect and returns a client for it.
-func connectClient(t *testing.T) sessionv1connect.SessionServiceClient {
+// connectClient serves sessions over Connect with connect-go v2, and returns a v2 client for it.
+func connectClient(t *testing.T) *connect.Client {
 	t.Helper()
+	server := connect.NewServer()
+	sessionv1connect.RegisterSessionServiceHandler(server, connectSessions{sessions{newHub()}})
 	mux := http.NewServeMux()
-	mux.Handle(sessionv1connect.NewSessionServiceHandler(connectSessions{sessions{newHub()}}))
+	connecthttp.Mount(mux, server)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	return sessionv1connect.NewSessionServiceClient(srv.Client(), srv.URL)
+	return connect.NewClient(connecthttp.NewTransport(srv.Client(), srv.URL))
 }
 
 // sendStream is a runtime.Stream over a gRPC or Connect server stream, so the gRPC and Connect
@@ -124,51 +127,51 @@ func (g grpcSessions) Follow(req *sessionv1.EventsRequest, s grpc.ServerStreamin
 	return g.sessions.Follow(req, sendStream{s.Context(), s.Send})
 }
 
-// connectSessions serves sessions as a Connect handler. It turns a gRPC status error into a
-// connect error with the same code, message and details.
+// connectSessions serves sessions as a connect-go v2 handler. It turns a gRPC status error into
+// a connect error with the same code, message and details.
 type connectSessions struct{ s sessions }
 
-func (c connectSessions) GetSession(ctx context.Context, req *connect.Request[sessionv1.GetSessionRequest]) (*connect.Response[sessionv1.Session], error) {
-	return unary(c.s.GetSession(ctx, req.Msg))
+func (c connectSessions) GetSession(ctx context.Context, req *sessionv1.GetSessionRequest) (*sessionv1.Session, error) {
+	return unary(c.s.GetSession(ctx, req))
 }
 
-func (c connectSessions) RenameSession(ctx context.Context, req *connect.Request[sessionv1.RenameSessionRequest]) (*connect.Response[sessionv1.Session], error) {
-	return unary(c.s.RenameSession(ctx, req.Msg))
+func (c connectSessions) RenameSession(ctx context.Context, req *sessionv1.RenameSessionRequest) (*sessionv1.Session, error) {
+	return unary(c.s.RenameSession(ctx, req))
 }
 
-func (c connectSessions) CountSessions(ctx context.Context, req *connect.Request[sessionv1.CountSessionsRequest]) (*connect.Response[sessionv1.CountSessionsResponse], error) {
-	return unary(c.s.CountSessions(ctx, req.Msg))
+func (c connectSessions) CountSessions(ctx context.Context, req *sessionv1.CountSessionsRequest) (*sessionv1.CountSessionsResponse, error) {
+	return unary(c.s.CountSessions(ctx, req))
 }
 
-func (c connectSessions) ListSessions(ctx context.Context, req *connect.Request[sessionv1.ListSessionsRequest]) (*connect.Response[sessionv1.ListSessionsResponse], error) {
-	return unary(c.s.ListSessions(ctx, req.Msg))
+func (c connectSessions) ListSessions(ctx context.Context, req *sessionv1.ListSessionsRequest) (*sessionv1.ListSessionsResponse, error) {
+	return unary(c.s.ListSessions(ctx, req))
 }
 
-func (c connectSessions) GetSessions(ctx context.Context, req *connect.Request[sessionv1.GetSessionsRequest]) (*connect.Response[sessionv1.SessionsByID], error) {
-	return unary(c.s.GetSessions(ctx, req.Msg))
+func (c connectSessions) GetSessions(ctx context.Context, req *sessionv1.GetSessionsRequest) (*sessionv1.SessionsByID, error) {
+	return unary(c.s.GetSessions(ctx, req))
 }
 
-func (c connectSessions) Fail(ctx context.Context, req *connect.Request[sessionv1.FailRequest]) (*connect.Response[sessionv1.Session], error) {
-	return unary(c.s.Fail(ctx, req.Msg))
+func (c connectSessions) Fail(ctx context.Context, req *sessionv1.FailRequest) (*sessionv1.Session, error) {
+	return unary(c.s.Fail(ctx, req))
 }
 
-func (c connectSessions) Internal(ctx context.Context, req *connect.Request[sessionv1.GetSessionRequest]) (*connect.Response[sessionv1.Session], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("internal"))
+func (c connectSessions) Internal(context.Context, *sessionv1.GetSessionRequest) (*sessionv1.Session, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "internal")
 }
 
-func (c connectSessions) Events(ctx context.Context, req *connect.Request[sessionv1.EventsRequest], s *connect.ServerStream[sessionv1.Event]) error {
-	return toConnect(c.s.Events(req.Msg, sendStream{ctx, s.Send}))
+func (c connectSessions) Events(ctx context.Context, req *sessionv1.EventsRequest, s sessionv1connect.SessionServiceEventsServerStream) error {
+	return toConnect(c.s.Events(req, sendStream{ctx, s.Send}))
 }
 
-func (c connectSessions) Follow(ctx context.Context, req *connect.Request[sessionv1.EventsRequest], s *connect.ServerStream[sessionv1.Event]) error {
-	return toConnect(c.s.Follow(req.Msg, sendStream{ctx, s.Send}))
+func (c connectSessions) Follow(ctx context.Context, req *sessionv1.EventsRequest, s sessionv1connect.SessionServiceFollowServerStream) error {
+	return toConnect(c.s.Follow(req, sendStream{ctx, s.Send}))
 }
 
-func unary[T any](out *T, err error) (*connect.Response[T], error) {
+func unary[T any](out *T, err error) (*T, error) {
 	if err != nil {
 		return nil, toConnect(err)
 	}
-	return connect.NewResponse(out), nil
+	return out, nil
 }
 
 func toConnect(err error) error {
@@ -176,14 +179,14 @@ func toConnect(err error) error {
 	if !ok || err == nil {
 		return err
 	}
-	ce := connect.NewError(connect.Code(st.Code()), errors.New(st.Message()))
+	ce := connect.NewError(connect.Code(st.Code()), st.Message())
 	for _, d := range st.Proto().GetDetails() {
 		msg, uerr := anypb.UnmarshalNew(d, proto.UnmarshalOptions{})
 		if uerr != nil {
 			continue
 		}
-		if detail, derr := connect.NewErrorDetail(msg); derr == nil {
-			ce.AddDetail(detail)
+		if detail, derr := connectproto.NewErrorDetail(msg); derr == nil {
+			ce = ce.WithDetail(detail)
 		}
 	}
 	return ce

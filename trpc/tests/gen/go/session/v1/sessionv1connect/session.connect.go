@@ -7,355 +7,468 @@
 package sessionv1connect
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
-	errors "errors"
 	v1 "github.com/panyam/protokit/trpc/tests/gen/go/session/v1"
-	http "net/http"
-	strings "strings"
+	sync "sync"
 )
-
-// This is a compile-time assertion to ensure that this generated file and the connect package are
-// compatible. If you get a compiler error that this constant is not defined, this code was
-// generated with a version of connect newer than the one compiled into your binary. You can fix the
-// problem by either regenerating this code with an older version of connect or updating the connect
-// version compiled into your binary.
-const _ = connect.IsAtLeastVersion1_13_0
 
 const (
 	// SessionServiceName is the fully-qualified name of the SessionService service.
 	SessionServiceName = "session.v1.SessionService"
 )
 
-// These constants are the fully-qualified names of the RPCs defined in this package. They're
-// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+// These constants are the procedure names of the RPCs defined in this package. They're exposed at
+// runtime as Spec.Procedure and as the final two segments of the HTTP route.
 //
 // Note that these are different from the fully-qualified method names used by
 // google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// SessionServiceGetSessionProcedure is the fully-qualified name of the SessionService's GetSession
-	// RPC.
+	// SessionServiceGetSessionProcedure is the procedure name of the SessionService's GetSession RPC.
 	SessionServiceGetSessionProcedure = "/session.v1.SessionService/GetSession"
-	// SessionServiceRenameSessionProcedure is the fully-qualified name of the SessionService's
-	// RenameSession RPC.
+	// SessionServiceRenameSessionProcedure is the procedure name of the SessionService's RenameSession
+	// RPC.
 	SessionServiceRenameSessionProcedure = "/session.v1.SessionService/RenameSession"
-	// SessionServiceCountSessionsProcedure is the fully-qualified name of the SessionService's
-	// CountSessions RPC.
+	// SessionServiceCountSessionsProcedure is the procedure name of the SessionService's CountSessions
+	// RPC.
 	SessionServiceCountSessionsProcedure = "/session.v1.SessionService/CountSessions"
-	// SessionServiceEventsProcedure is the fully-qualified name of the SessionService's Events RPC.
+	// SessionServiceEventsProcedure is the procedure name of the SessionService's Events RPC.
 	SessionServiceEventsProcedure = "/session.v1.SessionService/Events"
-	// SessionServiceFollowProcedure is the fully-qualified name of the SessionService's Follow RPC.
+	// SessionServiceFollowProcedure is the procedure name of the SessionService's Follow RPC.
 	SessionServiceFollowProcedure = "/session.v1.SessionService/Follow"
-	// SessionServiceListSessionsProcedure is the fully-qualified name of the SessionService's
-	// ListSessions RPC.
+	// SessionServiceListSessionsProcedure is the procedure name of the SessionService's ListSessions
+	// RPC.
 	SessionServiceListSessionsProcedure = "/session.v1.SessionService/ListSessions"
-	// SessionServiceGetSessionsProcedure is the fully-qualified name of the SessionService's
-	// GetSessions RPC.
+	// SessionServiceGetSessionsProcedure is the procedure name of the SessionService's GetSessions RPC.
 	SessionServiceGetSessionsProcedure = "/session.v1.SessionService/GetSessions"
-	// SessionServiceFailProcedure is the fully-qualified name of the SessionService's Fail RPC.
+	// SessionServiceFailProcedure is the procedure name of the SessionService's Fail RPC.
 	SessionServiceFailProcedure = "/session.v1.SessionService/Fail"
-	// SessionServiceInternalProcedure is the fully-qualified name of the SessionService's Internal RPC.
+	// SessionServiceInternalProcedure is the procedure name of the SessionService's Internal RPC.
 	SessionServiceInternalProcedure = "/session.v1.SessionService/Internal"
+)
+
+var (
+	sessionServiceGetSessionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("GetSession"),
+			Procedure:  SessionServiceGetSessionProcedure,
+		}
+	})
+	sessionServiceRenameSessionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("RenameSession"),
+			Procedure:  SessionServiceRenameSessionProcedure,
+		}
+	})
+	sessionServiceCountSessionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("CountSessions"),
+			Procedure:  SessionServiceCountSessionsProcedure,
+		}
+	})
+	sessionServiceEventsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeServer,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Events"),
+			Procedure:  SessionServiceEventsProcedure,
+		}
+	})
+	sessionServiceFollowSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeServer,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Follow"),
+			Procedure:  SessionServiceFollowProcedure,
+		}
+	})
+	sessionServiceListSessionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("ListSessions"),
+			Procedure:  SessionServiceListSessionsProcedure,
+		}
+	})
+	sessionServiceGetSessionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("GetSessions"),
+			Procedure:  SessionServiceGetSessionsProcedure,
+		}
+	})
+	sessionServiceFailSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Fail"),
+			Procedure:  SessionServiceFailProcedure,
+		}
+	})
+	sessionServiceInternalSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Internal"),
+			Procedure:  SessionServiceInternalProcedure,
+		}
+	})
 )
 
 // SessionServiceClient is a client for the session.v1.SessionService service.
 type SessionServiceClient interface {
 	// A query by its name, at a path the service's path_case builds: get-session.
-	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error)
+	GetSession(context.Context, *v1.GetSessionRequest) (*v1.Session, error)
 	// A mutation at a path of its own.
-	RenameSession(context.Context, *connect.Request[v1.RenameSessionRequest]) (*connect.Response[v1.Session], error)
+	RenameSession(context.Context, *v1.RenameSessionRequest) (*v1.Session, error)
 	// A query by its type, though its name would make it a mutation.
-	CountSessions(context.Context, *connect.Request[v1.CountSessionsRequest]) (*connect.Response[v1.CountSessionsResponse], error)
+	CountSessions(context.Context, *v1.CountSessionsRequest) (*v1.CountSessionsResponse, error)
 	// A subscription.
-	Events(context.Context, *connect.Request[v1.EventsRequest]) (*connect.ServerStreamForClient[v1.Event], error)
+	Events(context.Context, *v1.EventsRequest) (SessionServiceEventsClientStream, error)
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
-	Follow(context.Context, *connect.Request[v1.EventsRequest]) (*connect.ServerStreamForClient[v1.Event], error)
+	Follow(context.Context, *v1.EventsRequest) (SessionServiceFollowClientStream, error)
 	// A query whose output is the bare array of summaries.
-	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
+	ListSessions(context.Context, *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error)
 	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
 	// by id.
-	GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error)
+	GetSessions(context.Context, *v1.GetSessionsRequest) (*v1.SessionsByID, error)
 	// Returns the gRPC status the request names, for the error tests.
-	Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error)
+	Fail(context.Context, *v1.FailRequest) (*v1.Session, error)
 	// Left out of the procedures.
-	Internal(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error)
+	Internal(context.Context, *v1.GetSessionRequest) (*v1.Session, error)
 }
 
-// NewSessionServiceClient constructs a client for the session.v1.SessionService service. By
-// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
-// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
-// connect.WithGRPC() or connect.WithGRPCWeb() options.
-//
-// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
-// http://api.acme.com or https://acme.com/grpc).
-func NewSessionServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) SessionServiceClient {
-	baseURL = strings.TrimRight(baseURL, "/")
-	sessionServiceMethods := v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods()
-	return &sessionServiceClient{
-		getSession: connect.NewClient[v1.GetSessionRequest, v1.Session](
-			httpClient,
-			baseURL+SessionServiceGetSessionProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("GetSession")),
-			connect.WithClientOptions(opts...),
-		),
-		renameSession: connect.NewClient[v1.RenameSessionRequest, v1.Session](
-			httpClient,
-			baseURL+SessionServiceRenameSessionProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("RenameSession")),
-			connect.WithClientOptions(opts...),
-		),
-		countSessions: connect.NewClient[v1.CountSessionsRequest, v1.CountSessionsResponse](
-			httpClient,
-			baseURL+SessionServiceCountSessionsProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("CountSessions")),
-			connect.WithClientOptions(opts...),
-		),
-		events: connect.NewClient[v1.EventsRequest, v1.Event](
-			httpClient,
-			baseURL+SessionServiceEventsProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("Events")),
-			connect.WithClientOptions(opts...),
-		),
-		follow: connect.NewClient[v1.EventsRequest, v1.Event](
-			httpClient,
-			baseURL+SessionServiceFollowProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("Follow")),
-			connect.WithClientOptions(opts...),
-		),
-		listSessions: connect.NewClient[v1.ListSessionsRequest, v1.ListSessionsResponse](
-			httpClient,
-			baseURL+SessionServiceListSessionsProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("ListSessions")),
-			connect.WithClientOptions(opts...),
-		),
-		getSessions: connect.NewClient[v1.GetSessionsRequest, v1.SessionsByID](
-			httpClient,
-			baseURL+SessionServiceGetSessionsProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("GetSessions")),
-			connect.WithClientOptions(opts...),
-		),
-		fail: connect.NewClient[v1.FailRequest, v1.Session](
-			httpClient,
-			baseURL+SessionServiceFailProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("Fail")),
-			connect.WithClientOptions(opts...),
-		),
-		internal: connect.NewClient[v1.GetSessionRequest, v1.Session](
-			httpClient,
-			baseURL+SessionServiceInternalProcedure,
-			connect.WithSchema(sessionServiceMethods.ByName("Internal")),
-			connect.WithClientOptions(opts...),
-		),
+// NewSessionServiceClient constructs a client for the session.v1.SessionService service. Multiple
+// service clients may share a single connect.Client.
+func NewSessionServiceClient(client *connect.Client) SessionServiceClient {
+	return &sessionServiceClient{client: client}
+}
+
+// SessionServiceEventsClientStream is the client stream for the SessionService's Events RPC.
+type SessionServiceEventsClientStream struct {
+	stream connect.ClientStream
+}
+
+// Receive returns the next response message from the server.
+func (s SessionServiceEventsClientStream) Receive() (*v1.Event, error) {
+	var res v1.Event
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
 	}
+	return &res, nil
 }
 
-// sessionServiceClient implements SessionServiceClient.
-type sessionServiceClient struct {
-	getSession    *connect.Client[v1.GetSessionRequest, v1.Session]
-	renameSession *connect.Client[v1.RenameSessionRequest, v1.Session]
-	countSessions *connect.Client[v1.CountSessionsRequest, v1.CountSessionsResponse]
-	events        *connect.Client[v1.EventsRequest, v1.Event]
-	follow        *connect.Client[v1.EventsRequest, v1.Event]
-	listSessions  *connect.Client[v1.ListSessionsRequest, v1.ListSessionsResponse]
-	getSessions   *connect.Client[v1.GetSessionsRequest, v1.SessionsByID]
-	fail          *connect.Client[v1.FailRequest, v1.Session]
-	internal      *connect.Client[v1.GetSessionRequest, v1.Session]
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s SessionServiceEventsClientStream) Close() error {
+	return s.stream.Close()
 }
 
-// GetSession calls session.v1.SessionService.GetSession.
-func (c *sessionServiceClient) GetSession(ctx context.Context, req *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error) {
-	return c.getSession.CallUnary(ctx, req)
+// SessionServiceFollowClientStream is the client stream for the SessionService's Follow RPC.
+type SessionServiceFollowClientStream struct {
+	stream connect.ClientStream
 }
 
-// RenameSession calls session.v1.SessionService.RenameSession.
-func (c *sessionServiceClient) RenameSession(ctx context.Context, req *connect.Request[v1.RenameSessionRequest]) (*connect.Response[v1.Session], error) {
-	return c.renameSession.CallUnary(ctx, req)
+// Receive returns the next response message from the server.
+func (s SessionServiceFollowClientStream) Receive() (*v1.Event, error) {
+	var res v1.Event
+	if err := s.stream.Receive(&res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
-// CountSessions calls session.v1.SessionService.CountSessions.
-func (c *sessionServiceClient) CountSessions(ctx context.Context, req *connect.Request[v1.CountSessionsRequest]) (*connect.Response[v1.CountSessionsResponse], error) {
-	return c.countSessions.CallUnary(ctx, req)
-}
-
-// Events calls session.v1.SessionService.Events.
-func (c *sessionServiceClient) Events(ctx context.Context, req *connect.Request[v1.EventsRequest]) (*connect.ServerStreamForClient[v1.Event], error) {
-	return c.events.CallServerStream(ctx, req)
-}
-
-// Follow calls session.v1.SessionService.Follow.
-func (c *sessionServiceClient) Follow(ctx context.Context, req *connect.Request[v1.EventsRequest]) (*connect.ServerStreamForClient[v1.Event], error) {
-	return c.follow.CallServerStream(ctx, req)
-}
-
-// ListSessions calls session.v1.SessionService.ListSessions.
-func (c *sessionServiceClient) ListSessions(ctx context.Context, req *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error) {
-	return c.listSessions.CallUnary(ctx, req)
-}
-
-// GetSessions calls session.v1.SessionService.GetSessions.
-func (c *sessionServiceClient) GetSessions(ctx context.Context, req *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error) {
-	return c.getSessions.CallUnary(ctx, req)
-}
-
-// Fail calls session.v1.SessionService.Fail.
-func (c *sessionServiceClient) Fail(ctx context.Context, req *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error) {
-	return c.fail.CallUnary(ctx, req)
-}
-
-// Internal calls session.v1.SessionService.Internal.
-func (c *sessionServiceClient) Internal(ctx context.Context, req *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error) {
-	return c.internal.CallUnary(ctx, req)
+// Close releases the stream's resources. It is idempotent and is typically deferred to clean up a
+// stream abandoned before io.EOF.
+func (s SessionServiceFollowClientStream) Close() error {
+	return s.stream.Close()
 }
 
 // SessionServiceHandler is an implementation of the session.v1.SessionService service.
 type SessionServiceHandler interface {
 	// A query by its name, at a path the service's path_case builds: get-session.
-	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error)
+	GetSession(context.Context, *v1.GetSessionRequest) (*v1.Session, error)
 	// A mutation at a path of its own.
-	RenameSession(context.Context, *connect.Request[v1.RenameSessionRequest]) (*connect.Response[v1.Session], error)
+	RenameSession(context.Context, *v1.RenameSessionRequest) (*v1.Session, error)
 	// A query by its type, though its name would make it a mutation.
-	CountSessions(context.Context, *connect.Request[v1.CountSessionsRequest]) (*connect.Response[v1.CountSessionsResponse], error)
+	CountSessions(context.Context, *v1.CountSessionsRequest) (*v1.CountSessionsResponse, error)
 	// A subscription.
-	Events(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error
+	Events(context.Context, *v1.EventsRequest, SessionServiceEventsServerStream) error
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
-	Follow(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error
+	Follow(context.Context, *v1.EventsRequest, SessionServiceFollowServerStream) error
 	// A query whose output is the bare array of summaries.
-	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
+	ListSessions(context.Context, *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error)
 	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
 	// by id.
-	GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error)
+	GetSessions(context.Context, *v1.GetSessionsRequest) (*v1.SessionsByID, error)
 	// Returns the gRPC status the request names, for the error tests.
-	Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error)
+	Fail(context.Context, *v1.FailRequest) (*v1.Session, error)
 	// Left out of the procedures.
-	Internal(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error)
+	Internal(context.Context, *v1.GetSessionRequest) (*v1.Session, error)
 }
 
-// NewSessionServiceHandler builds an HTTP handler from the service implementation. It returns the
-// path on which to mount the handler and the handler itself.
-//
-// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
-// and JSON codecs. They also support gzip compression.
-func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	sessionServiceMethods := v1.File_session_v1_session_proto.Services().ByName("SessionService").Methods()
-	sessionServiceGetSessionHandler := connect.NewUnaryHandler(
-		SessionServiceGetSessionProcedure,
-		svc.GetSession,
-		connect.WithSchema(sessionServiceMethods.ByName("GetSession")),
-		connect.WithHandlerOptions(opts...),
+// RegisterSessionServiceHandler registers svc as the session.v1.SessionService implementation on
+// server.
+func RegisterSessionServiceHandler(server *connect.Server, svc SessionServiceHandler) {
+	adapter := sessionServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: sessionServiceGetSessionSpec(), Handler: adapter.getSession},
+		connect.Method{Spec: sessionServiceRenameSessionSpec(), Handler: adapter.renameSession},
+		connect.Method{Spec: sessionServiceCountSessionsSpec(), Handler: adapter.countSessions},
+		connect.Method{Spec: sessionServiceEventsSpec(), Handler: adapter.events},
+		connect.Method{Spec: sessionServiceFollowSpec(), Handler: adapter.follow},
+		connect.Method{Spec: sessionServiceListSessionsSpec(), Handler: adapter.listSessions},
+		connect.Method{Spec: sessionServiceGetSessionsSpec(), Handler: adapter.getSessions},
+		connect.Method{Spec: sessionServiceFailSpec(), Handler: adapter.fail},
+		connect.Method{Spec: sessionServiceInternalSpec(), Handler: adapter.internal},
 	)
-	sessionServiceRenameSessionHandler := connect.NewUnaryHandler(
-		SessionServiceRenameSessionProcedure,
-		svc.RenameSession,
-		connect.WithSchema(sessionServiceMethods.ByName("RenameSession")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceCountSessionsHandler := connect.NewUnaryHandler(
-		SessionServiceCountSessionsProcedure,
-		svc.CountSessions,
-		connect.WithSchema(sessionServiceMethods.ByName("CountSessions")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceEventsHandler := connect.NewServerStreamHandler(
-		SessionServiceEventsProcedure,
-		svc.Events,
-		connect.WithSchema(sessionServiceMethods.ByName("Events")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceFollowHandler := connect.NewServerStreamHandler(
-		SessionServiceFollowProcedure,
-		svc.Follow,
-		connect.WithSchema(sessionServiceMethods.ByName("Follow")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceListSessionsHandler := connect.NewUnaryHandler(
-		SessionServiceListSessionsProcedure,
-		svc.ListSessions,
-		connect.WithSchema(sessionServiceMethods.ByName("ListSessions")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceGetSessionsHandler := connect.NewUnaryHandler(
-		SessionServiceGetSessionsProcedure,
-		svc.GetSessions,
-		connect.WithSchema(sessionServiceMethods.ByName("GetSessions")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceFailHandler := connect.NewUnaryHandler(
-		SessionServiceFailProcedure,
-		svc.Fail,
-		connect.WithSchema(sessionServiceMethods.ByName("Fail")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sessionServiceInternalHandler := connect.NewUnaryHandler(
-		SessionServiceInternalProcedure,
-		svc.Internal,
-		connect.WithSchema(sessionServiceMethods.ByName("Internal")),
-		connect.WithHandlerOptions(opts...),
-	)
-	return "/session.v1.SessionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case SessionServiceGetSessionProcedure:
-			sessionServiceGetSessionHandler.ServeHTTP(w, r)
-		case SessionServiceRenameSessionProcedure:
-			sessionServiceRenameSessionHandler.ServeHTTP(w, r)
-		case SessionServiceCountSessionsProcedure:
-			sessionServiceCountSessionsHandler.ServeHTTP(w, r)
-		case SessionServiceEventsProcedure:
-			sessionServiceEventsHandler.ServeHTTP(w, r)
-		case SessionServiceFollowProcedure:
-			sessionServiceFollowHandler.ServeHTTP(w, r)
-		case SessionServiceListSessionsProcedure:
-			sessionServiceListSessionsHandler.ServeHTTP(w, r)
-		case SessionServiceGetSessionsProcedure:
-			sessionServiceGetSessionsHandler.ServeHTTP(w, r)
-		case SessionServiceFailProcedure:
-			sessionServiceFailHandler.ServeHTTP(w, r)
-		case SessionServiceInternalProcedure:
-			sessionServiceInternalHandler.ServeHTTP(w, r)
-		default:
-			http.NotFound(w, r)
-		}
-	})
+}
+
+// SessionServiceEventsServerStream is the server stream for the SessionService's Events RPC.
+type SessionServiceEventsServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s SessionServiceEventsServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s SessionServiceEventsServerStream) Send(res *v1.Event) error {
+	return s.stream.Send(res)
+}
+
+// SessionServiceFollowServerStream is the server stream for the SessionService's Follow RPC.
+type SessionServiceFollowServerStream struct {
+	stream connect.ServerStream
+}
+
+// SendHeaders flushes the response headers without a message. The first Send does this implicitly.
+func (s SessionServiceFollowServerStream) SendHeaders() error {
+	return s.stream.SendHeaders()
+}
+
+// Send sends a response message to the client.
+func (s SessionServiceFollowServerStream) Send(res *v1.Event) error {
+	return s.stream.Send(res)
 }
 
 // UnimplementedSessionServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedSessionServiceHandler struct{}
 
-func (UnimplementedSessionServiceHandler) GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.GetSession is not implemented"))
+func (UnimplementedSessionServiceHandler) GetSession(context.Context, *v1.GetSessionRequest) (*v1.Session, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.GetSession is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) RenameSession(context.Context, *connect.Request[v1.RenameSessionRequest]) (*connect.Response[v1.Session], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.RenameSession is not implemented"))
+func (UnimplementedSessionServiceHandler) RenameSession(context.Context, *v1.RenameSessionRequest) (*v1.Session, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.RenameSession is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) CountSessions(context.Context, *connect.Request[v1.CountSessionsRequest]) (*connect.Response[v1.CountSessionsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.CountSessions is not implemented"))
+func (UnimplementedSessionServiceHandler) CountSessions(context.Context, *v1.CountSessionsRequest) (*v1.CountSessionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.CountSessions is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) Events(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error {
-	return connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.Events is not implemented"))
+func (UnimplementedSessionServiceHandler) Events(context.Context, *v1.EventsRequest, SessionServiceEventsServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.Events is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) Follow(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error {
-	return connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.Follow is not implemented"))
+func (UnimplementedSessionServiceHandler) Follow(context.Context, *v1.EventsRequest, SessionServiceFollowServerStream) error {
+	return connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.Follow is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.ListSessions is not implemented"))
+func (UnimplementedSessionServiceHandler) ListSessions(context.Context, *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.ListSessions is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.GetSessions is not implemented"))
+func (UnimplementedSessionServiceHandler) GetSessions(context.Context, *v1.GetSessionsRequest) (*v1.SessionsByID, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.GetSessions is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.Fail is not implemented"))
+func (UnimplementedSessionServiceHandler) Fail(context.Context, *v1.FailRequest) (*v1.Session, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.Fail is not implemented")
 }
 
-func (UnimplementedSessionServiceHandler) Internal(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.Session], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.Internal is not implemented"))
+func (UnimplementedSessionServiceHandler) Internal(context.Context, *v1.GetSessionRequest) (*v1.Session, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "session.v1.SessionService.Internal is not implemented")
+}
+
+type sessionServiceClient struct {
+	client *connect.Client
+}
+
+func (c *sessionServiceClient) GetSession(ctx context.Context, req *v1.GetSessionRequest) (*v1.Session, error) {
+	var res v1.Session
+	if err := c.client.CallUnary(ctx, sessionServiceGetSessionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) RenameSession(ctx context.Context, req *v1.RenameSessionRequest) (*v1.Session, error) {
+	var res v1.Session
+	if err := c.client.CallUnary(ctx, sessionServiceRenameSessionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) CountSessions(ctx context.Context, req *v1.CountSessionsRequest) (*v1.CountSessionsResponse, error) {
+	var res v1.CountSessionsResponse
+	if err := c.client.CallUnary(ctx, sessionServiceCountSessionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) Events(ctx context.Context, req *v1.EventsRequest) (SessionServiceEventsClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, sessionServiceEventsSpec(), req)
+	if err != nil {
+		return SessionServiceEventsClientStream{}, err
+	}
+	return SessionServiceEventsClientStream{stream: stream}, nil
+}
+
+func (c *sessionServiceClient) Follow(ctx context.Context, req *v1.EventsRequest) (SessionServiceFollowClientStream, error) {
+	stream, err := c.client.CallServerStream(ctx, sessionServiceFollowSpec(), req)
+	if err != nil {
+		return SessionServiceFollowClientStream{}, err
+	}
+	return SessionServiceFollowClientStream{stream: stream}, nil
+}
+
+func (c *sessionServiceClient) ListSessions(ctx context.Context, req *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error) {
+	var res v1.ListSessionsResponse
+	if err := c.client.CallUnary(ctx, sessionServiceListSessionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) GetSessions(ctx context.Context, req *v1.GetSessionsRequest) (*v1.SessionsByID, error) {
+	var res v1.SessionsByID
+	if err := c.client.CallUnary(ctx, sessionServiceGetSessionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) Fail(ctx context.Context, req *v1.FailRequest) (*v1.Session, error) {
+	var res v1.Session
+	if err := c.client.CallUnary(ctx, sessionServiceFailSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) Internal(ctx context.Context, req *v1.GetSessionRequest) (*v1.Session, error) {
+	var res v1.Session
+	if err := c.client.CallUnary(ctx, sessionServiceInternalSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type sessionServiceHandler struct{ svc SessionServiceHandler }
+
+func (h sessionServiceHandler) getSession(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSessionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetSession(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) renameSession(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RenameSessionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RenameSession(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) countSessions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CountSessionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CountSessions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) events(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.EventsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.Events(ctx, &req, SessionServiceEventsServerStream{stream: stream})
+}
+
+func (h sessionServiceHandler) follow(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.EventsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	return h.svc.Follow(ctx, &req, SessionServiceFollowServerStream{stream: stream})
+}
+
+func (h sessionServiceHandler) listSessions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListSessionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSessions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) getSessions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSessionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetSessions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) fail(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.FailRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Fail(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) internal(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSessionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Internal(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }
