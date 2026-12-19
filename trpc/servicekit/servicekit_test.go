@@ -14,13 +14,20 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/panyam/protokit/trpc/runtime"
+	gohttp "github.com/panyam/servicekit/http"
 	"github.com/panyam/servicekit/trpc"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 func serve(t *testing.T, procs ...runtime.Procedure) *httptest.Server {
 	t.Helper()
+	return serveWith(t, nil, procs...)
+}
+
+func serveWith(t *testing.T, opts []Option, procs ...runtime.Procedure) *httptest.Server {
+	t.Helper()
 	r := trpc.NewRouter()
-	if err := runtime.AddProcedures(New(r), procs...); err != nil {
+	if err := runtime.AddProcedures(New(r, opts...), procs...); err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(r.Handler("/trpc"))
@@ -112,11 +119,15 @@ func TestDuplicatePath(t *testing.T) {
 
 func TestSubscription(t *testing.T) {
 	srv := serve(t, runtime.Procedure{Path: "count", Type: runtime.Subscription,
-		Subscribe: func(ctx context.Context, in json.RawMessage, emit runtime.Emit) error {
+		Subscribe: func(ctx context.Context, in json.RawMessage, sink runtime.Sink) error {
 			var req struct{ N int }
 			json.Unmarshal(in, &req)
 			for i := 1; i <= req.N; i++ {
-				if err := emit(json.RawMessage(`{"i":` + string(rune('0'+i)) + `}`)); err != nil {
+				id := ""
+				if i%2 == 0 {
+					id = "e" + string(rune('0'+i))
+				}
+				if err := sink.Send(id, json.RawMessage(`{"i":`+string(rune('0'+i))+`}`)); err != nil {
 					return err
 				}
 			}
@@ -131,7 +142,7 @@ func TestSubscription(t *testing.T) {
 	want := []string{
 		`{"id":1,"result":{"type":"started"}}`,
 		`{"id":1,"result":{"type":"data","data":{"i":1}}}`,
-		`{"id":1,"result":{"type":"data","data":{"i":2}}}`,
+		`{"id":1,"result":{"type":"data","id":"e2","data":{"id":"e2","data":{"i":2}}}}`,
 		`{"id":1,"error":{"message":"done early","code":-32009,"data":{"code":"CONFLICT","httpStatus":409,"path":"count"}}}`,
 	}
 	for _, w := range want {
@@ -142,4 +153,74 @@ func TestSubscription(t *testing.T) {
 		}
 		sameJSON(t, string(msg), w)
 	}
+}
+
+// readFrames subscribes over WS with msg and checks the frames that come back.
+func readFrames(t *testing.T, srv *httptest.Server, msg string, want []string) {
+	t.Helper()
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/trpc", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.WriteMessage(websocket.TextMessage, []byte(msg))
+	for _, w := range want {
+		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, got, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatalf("waiting for %s: %v", w, err)
+		}
+		sameJSON(t, string(got), w)
+	}
+}
+
+// TestResume subscribes with lastEventId "e1" to a stream holding e1, e2 and e3. The handler
+// sends e3 and e4 live. The client should get e2 and e3 from the store, then e4, with e3 once.
+func TestResume(t *testing.T) {
+	store := gohttp.NewMemoryEventStore(10)
+	for _, ev := range [][2]string{{"e1", "a"}, {"e2", "b"}, {"e3", "c"}} {
+		if err := StoreEvent(store, "s1", ev[0], wrapperspb.String(ev[1])); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var lastSeen string
+	proc := runtime.Procedure{Path: "events", Type: runtime.Subscription,
+		StreamID: func(in json.RawMessage) string {
+			var req struct{ Stream string }
+			json.Unmarshal(in, &req)
+			return req.Stream
+		},
+		Subscribe: func(ctx context.Context, in json.RawMessage, sink runtime.Sink) error {
+			lastSeen = sink.LastEventID()
+			if err := sink.Send("e3", json.RawMessage(`"c"`)); err != nil {
+				return err
+			}
+			if err := sink.Live(); err != nil {
+				return err
+			}
+			return sink.Send("e4", json.RawMessage(`"d"`))
+		}}
+	sub := `{"id":1,"method":"subscription","params":{"path":"events","input":{"Stream":"s1"},"lastEventId":"e1"}}`
+	tracked := func(id, data string) string {
+		return `{"id":1,"result":{"type":"data","id":"` + id + `","data":{"id":"` + id + `","data":` + data + `}}}`
+	}
+
+	readFrames(t, serveWith(t, []Option{WithEventStore(store)}, proc), sub, []string{
+		`{"id":1,"result":{"type":"started"}}`,
+		tracked("e2", `"b"`),
+		tracked("e3", `"c"`),
+		tracked("e4", `"d"`),
+		`{"id":1,"result":{"type":"stopped"}}`,
+	})
+	if lastSeen != "e1" {
+		t.Errorf("LastEventID = %q, want e1", lastSeen)
+	}
+
+	// Without a store the same subscription sends only its live events.
+	readFrames(t, serve(t, proc), sub, []string{
+		`{"id":1,"result":{"type":"started"}}`,
+		tracked("e3", `"c"`),
+		tracked("e4", `"d"`),
+		`{"id":1,"result":{"type":"stopped"}}`,
+	})
 }

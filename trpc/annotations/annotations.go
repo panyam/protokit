@@ -27,9 +27,10 @@ func Method(m protoreflect.MethodDescriptor) *trpcv1.MethodOptions {
 		return nil
 	}
 	return &trpcv1.MethodOptions{
-		Path:    wire.DecodeString(raw, 1),
-		Type:    trpcv1.ProcedureType(wire.DecodeInt32(raw, 2)),
-		Exclude: wire.DecodeBool(raw, 3),
+		Path:      wire.DecodeString(raw, 1),
+		Type:      trpcv1.ProcedureType(wire.DecodeInt32(raw, 2)),
+		Exclude:   wire.DecodeBool(raw, 3),
+		ResumeKey: wire.DecodeString(raw, 4),
 	}
 }
 

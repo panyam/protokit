@@ -21,9 +21,17 @@ import (
 	trpcv1 "github.com/panyam/protokit/trpc/protos/gen/protokit/trpc/v1"
 )
 
+// Config holds the plugin's options.
+type Config struct {
+	// GRPC adds Forward<Svc>TRPCToGRPC, which serves each procedure by calling a gRPC client.
+	GRPC bool
+	// Connect adds Forward<Svc>TRPCToConnect, which calls a ConnectRPC client instead.
+	Connect bool
+}
+
 // Generate emits file's procedures into <name>.pb.trpc.go, next to its .pb.go. A file with no
 // procedures gets no output. It reports a schema the runtime can't serve through gen.Error.
-func Generate(gen *protogen.Plugin, file *protogen.File) {
+func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 	data, err := collect(file)
 	if err != nil {
 		gen.Error(fmt.Errorf("%s: %w", file.Desc.Path(), err))
@@ -32,8 +40,19 @@ func Generate(gen *protogen.Plugin, file *protogen.File) {
 	if len(data.Services) == 0 {
 		return
 	}
+	data.GRPC, data.Connect = cfg.GRPC, cfg.Connect
+	imports := []protogen.GoImportPath{"context", "encoding/json", "github.com/panyam/protokit/trpc/runtime"}
+	if cfg.GRPC {
+		imports = append(imports, "google.golang.org/grpc")
+		if data.hasSubscription() {
+			imports = append(imports, "errors", "io")
+		}
+	}
+	if cfg.Connect {
+		imports = append(imports, "connectrpc.com/connect")
+	}
 	gf := gen.NewGeneratedFile(file.GeneratedFilenamePrefix+".pb.trpc.go", file.GoImportPath)
-	for _, imp := range []protogen.GoImportPath{"context", "encoding/json", "github.com/panyam/protokit/trpc/runtime"} {
+	for _, imp := range imports {
 		want := path.Base(string(imp)) + ".X"
 		if got := gf.QualifiedGoIdent(protogen.GoIdent{GoName: "X", GoImportPath: imp}); got != want {
 			gen.Error(fmt.Errorf("%s: import %s came out as %s, want %s", file.Desc.Path(), imp, got, want))
@@ -56,6 +75,19 @@ type fileData struct {
 	Source    string
 	GoPackage string
 	Services  []serviceData
+	GRPC      bool
+	Connect   bool
+}
+
+func (d fileData) hasSubscription() bool {
+	for _, s := range d.Services {
+		for _, p := range s.Procedures {
+			if p.Subscription() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type serviceData struct {
@@ -70,6 +102,9 @@ type procedureData struct {
 	Type     string // runtime constant: Query, Mutation or Subscription
 	Input    string // qualified Go type, set once the file exists
 	Output   string
+	// StreamID is the getter for the request field resume_key names, such as "GetSessionId".
+	// Empty when the rpc doesn't resume.
+	StreamID string
 
 	input, output *protogen.Message
 }
@@ -146,7 +181,42 @@ func procedure(m *protogen.Method, mOpts *trpcv1.MethodOptions, svcOpts *trpcv1.
 	if p.Path == "" {
 		p.Path = defaultPath(m.GoName, svcOpts)
 	}
+	if mOpts != nil && mOpts.ResumeKey != "" {
+		getter, err := streamIDGetter(m, mOpts.ResumeKey)
+		if err != nil {
+			return p, err
+		}
+		p.StreamID = getter
+	}
 	return p, nil
+}
+
+// streamIDGetter returns the Go getter for the request field resume_key names. The field must
+// be a singular string, since its value picks the stream.
+func streamIDGetter(m *protogen.Method, key string) (string, error) {
+	if !m.Desc.IsStreamingServer() {
+		return "", fmt.Errorf("resume_key needs a server-streaming rpc")
+	}
+	for _, f := range m.Input.Fields {
+		if string(f.Desc.Name()) != key {
+			continue
+		}
+		if f.Desc.Kind() != protoreflect.StringKind || f.Desc.IsList() || f.Desc.IsMap() {
+			return "", fmt.Errorf("resume_key %q must name a string field, not %s", key, kindName(f.Desc))
+		}
+		return "Get" + f.GoName, nil
+	}
+	return "", fmt.Errorf("resume_key %q isn't a field of %s", key, m.Input.Desc.Name())
+}
+
+func kindName(fd protoreflect.FieldDescriptor) string {
+	switch {
+	case fd.IsMap():
+		return "a map"
+	case fd.IsList():
+		return "a repeated " + fd.Kind().String()
+	}
+	return fd.Kind().String()
 }
 
 // isQueryName reports whether a method name starts with the word Get or List.

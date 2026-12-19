@@ -1,8 +1,11 @@
-// Package rpcstatustest builds errors shaped like grpc's status errors, for tests in modules
-// that can't import grpc. rpcstatus.FromError reads them as it reads grpc's own.
+// Package rpcstatustest builds errors shaped like grpc's status errors and connect's
+// *connect.Error, for tests in modules that can't import either. rpcstatus.FromError reads them
+// as it reads the real ones.
 package rpcstatustest
 
 import (
+	"fmt"
+
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -70,4 +73,49 @@ func Error(code int32, message string, details ...proto.Message) error {
 		list.Append(protoreflect.ValueOfMessage(a.ProtoReflect()))
 	}
 	return &StatusError{st: &fakeStatus{p: m}}
+}
+
+// connectCode is a stand-in for connect.Code, a uint32.
+type connectCode uint32
+
+// ConnectDetail has the methods of connect's *ErrorDetail that rpcstatus reads.
+type ConnectDetail struct{ a *anypb.Any }
+
+// Type returns the detail's full message name, such as "google.protobuf.StringValue".
+func (d *ConnectDetail) Type() string { return string(d.a.MessageName()) }
+
+// Bytes returns the detail's encoded message.
+func (d *ConnectDetail) Bytes() []byte { return d.a.GetValue() }
+
+// ConnectError has the methods of connect's *Error that rpcstatus reads.
+type ConnectError struct {
+	code    connectCode
+	message string
+	details []*ConnectDetail
+}
+
+// Error returns "<code>: <message>", close to connect's own text.
+func (e *ConnectError) Error() string { return fmt.Sprintf("code %d: %s", e.code, e.message) }
+
+// Code returns the error's code, numbered as gRPC numbers codes.
+func (e *ConnectError) Code() connectCode { return e.code }
+
+// Message returns the message without the code.
+func (e *ConnectError) Message() string { return e.message }
+
+// Details returns the error's details.
+func (e *ConnectError) Details() []*ConnectDetail { return e.details }
+
+// Connect returns an error shaped like connect's *Error with code, message and details. It
+// panics if a detail can't go in an Any.
+func Connect(code int32, message string, details ...proto.Message) error {
+	e := &ConnectError{code: connectCode(code), message: message}
+	for _, d := range details {
+		a, err := anypb.New(d)
+		if err != nil {
+			panic(err)
+		}
+		e.details = append(e.details, &ConnectDetail{a})
+	}
+	return e
 }

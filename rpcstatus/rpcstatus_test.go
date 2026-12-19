@@ -26,6 +26,7 @@ func TestFromError(t *testing.T) {
 		{"wrapped", fmt.Errorf("loading: %w", rpcstatustest.Error(NotFound, "no user")), true, NotFound, "loading: rpc error", 0},
 		{"joined", errors.Join(errors.New("first"), rpcstatustest.Error(Unavailable, "down")), true, Unavailable, "first\nrpc error", 0},
 		{"nil status", rpcstatustest.NilStatus(), false, 0, "", 0},
+		{"connect", rpcstatustest.Connect(NotFound, "no user"), false, 0, "", 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -34,6 +35,46 @@ func TestFromError(t *testing.T) {
 				t.Fatalf("FromError = %+v, %v; want code %d, message %q, %d details, ok %v", st, ok, c.code, c.message, c.details, c.ok)
 			}
 		})
+	}
+}
+
+func TestFromConnectError(t *testing.T) {
+	cases := []struct {
+		name    string
+		err     error
+		ok      bool
+		code    int32
+		message string
+		details int
+	}{
+		{"plain", errors.New("boom"), false, 0, "", 0},
+		{"nil", nil, false, 0, "", 0},
+		{"grpc status", rpcstatustest.Error(NotFound, "no user"), false, 0, "", 0},
+		{"connect", rpcstatustest.Connect(NotFound, "no user"), true, NotFound, "no user", 0},
+		{"details", rpcstatustest.Connect(Aborted, "conflict", wrapperspb.String("v=5")), true, Aborted, "conflict", 1},
+		{"wrapped", fmt.Errorf("loading: %w", rpcstatustest.Connect(NotFound, "no user")), true, NotFound, "loading: code 5: no user", 0},
+		{"joined", errors.Join(errors.New("first"), rpcstatustest.Connect(Unavailable, "down")), true, Unavailable, "first\ncode 14: down", 0},
+		{"nil connect", (*rpcstatustest.ConnectError)(nil), false, 0, "", 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			st, ok := FromConnectError(c.err)
+			if ok != c.ok || st.Code != c.code || st.Message != c.message || len(st.Details) != c.details {
+				t.Fatalf("FromConnectError = %+v, %v; want code %d, message %q, %d details, ok %v", st, ok, c.code, c.message, c.details, c.ok)
+			}
+		})
+	}
+}
+
+// TestConnectDetail checks a connect detail comes back as an Any that unpacks to the original.
+func TestConnectDetail(t *testing.T) {
+	st, ok := FromConnectError(rpcstatustest.Connect(Aborted, "conflict", wrapperspb.String("v=5")))
+	if !ok || len(st.Details) != 1 {
+		t.Fatalf("FromError = %+v, %v", st, ok)
+	}
+	var got wrapperspb.StringValue
+	if err := st.Details[0].UnmarshalTo(&got); err != nil || got.Value != "v=5" {
+		t.Fatalf("detail = %v (%s), %v", &got, st.Details[0].TypeUrl, err)
 	}
 }
 

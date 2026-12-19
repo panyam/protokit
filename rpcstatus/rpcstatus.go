@@ -1,4 +1,5 @@
-// Package rpcstatus finds the gRPC status in an error without importing grpc. Generated servers
+// Package rpcstatus finds the gRPC status in an error, or a ConnectRPC error's code, without
+// importing grpc or connect. Generated servers
 // use it to map a handler's status error onto their own protocol's errors, such as an MCP error
 // result or a tRPC error code.
 package rpcstatus
@@ -48,12 +49,28 @@ type Status struct {
 //
 // ok is false when err holds no status.
 func FromError(err error) (st Status, ok bool) {
+	return find(err, statusOf)
+}
+
+// FromConnectError finds a ConnectRPC *connect.Error in err and returns its code, message and
+// details as a Status. connect numbers its codes as gRPC does. The error is read through its
+// methods, Code, Message and Details, so this package doesn't import connect. Chains and
+// wrappers work as in [FromError].
+//
+// ok is false when err holds no connect error.
+func FromConnectError(err error) (st Status, ok bool) {
+	return find(err, connectStatusOf)
+}
+
+// find walks err's chain as errors.As does and returns the first status read finds. read's
+// hasMethod stops the walk at an error shaped like a status holder, even when it holds none.
+func find(err error, read func(error) (s Status, hasMethod, ok bool)) (st Status, ok bool) {
 	var walk func(e error, top bool) bool
 	walk = func(e error, top bool) bool {
 		if e == nil {
 			return false
 		}
-		if s, hasMethod, isStatus := statusOf(e); hasMethod {
+		if s, hasMethod, isStatus := read(e); hasMethod {
 			if isStatus && !top {
 				s.Message = err.Error()
 			}
@@ -85,6 +102,46 @@ func statusOf(e error) (s Status, hasMethod, ok bool) {
 	}
 	s, ok = readStatus(m.Call(nil)[0])
 	return s, true, ok
+}
+
+// connectStatusOf reads a *connect.Error through its methods: Code() returns an unsigned code,
+// Message() the text without the code, and Details() a slice whose elements have Type() and
+// Bytes(). Type is the detail's full message name, without the type URL prefix.
+func connectStatusOf(e error) (s Status, hasMethod, ok bool) {
+	v := reflect.ValueOf(e)
+	if isNilValue(v) {
+		return Status{}, false, false
+	}
+	code, msg, details := method(v, "Code", reflect.Uint32), method(v, "Message", reflect.String), method(v, "Details", reflect.Slice)
+	if !code.IsValid() || !msg.IsValid() || !details.IsValid() {
+		return Status{}, false, false
+	}
+	s = Status{Code: int32(code.Call(nil)[0].Uint()), Message: msg.Call(nil)[0].String()}
+	list := details.Call(nil)[0]
+	for i := range list.Len() {
+		d := list.Index(i)
+		if isNilValue(d) {
+			continue
+		}
+		typ, data := method(d, "Type", reflect.String), method(d, "Bytes", reflect.Slice)
+		if !typ.IsValid() || !data.IsValid() {
+			continue
+		}
+		s.Details = append(s.Details, &anypb.Any{
+			TypeUrl: "type.googleapis.com/" + typ.Call(nil)[0].String(),
+			Value:   data.Call(nil)[0].Bytes(),
+		})
+	}
+	return s, true, true
+}
+
+// method returns v's method name when it takes no arguments and returns one value of kind out.
+func method(v reflect.Value, name string, out reflect.Kind) reflect.Value {
+	m := v.MethodByName(name)
+	if !m.IsValid() || m.Type().NumIn() != 0 || m.Type().NumOut() != 1 || m.Type().Out(0).Kind() != out {
+		return reflect.Value{}
+	}
+	return m
 }
 
 // readStatus reads a GRPCStatus() result: something with a Proto() method that returns a

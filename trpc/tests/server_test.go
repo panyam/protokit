@@ -24,8 +24,9 @@ import (
 	sessionv1 "github.com/panyam/protokit/trpc/tests/gen/go/session/v1"
 )
 
-// sessions implements SessionServiceTRPCServer for the parity and interop tests.
-type sessions struct{}
+// sessions implements SessionServiceTRPCServer for the parity and interop tests. Follow's events
+// come from hub.
+type sessions struct{ hub *hub }
 
 func (sessions) GetSession(_ context.Context, req *sessionv1.GetSessionRequest) (*sessionv1.Session, error) {
 	if req.Id == "" {
@@ -88,20 +89,22 @@ func (sessions) Fail(_ context.Context, req *sessionv1.FailRequest) (*sessionv1.
 	return nil, st.Err()
 }
 
-func newRouter(t testing.TB) *trpc.Router {
+// newRouter serves SessionService with h's store, so Follow resumes.
+func newRouter(t testing.TB, h *hub, opts ...trpc.Option) *trpc.Router {
 	t.Helper()
-	r := trpc.NewRouter()
-	if err := sessionv1.RegisterSessionServiceTRPC(servicekit.New(r), sessions{}); err != nil {
+	r := trpc.NewRouter(opts...)
+	if err := sessionv1.RegisterSessionServiceTRPC(servicekit.New(r, servicekit.WithEventStore(h.store)), sessions{h}); err != nil {
 		t.Fatal(err)
 	}
 	return r
 }
 
-func serve(t *testing.T) *httptest.Server {
+func serveHub(t *testing.T) (*httptest.Server, *hub) {
 	t.Helper()
-	srv := httptest.NewServer(newRouter(t).Handler("/trpc"))
+	h := newHub()
+	srv := httptest.NewServer(newRouter(t, h).Handler("/trpc"))
 	t.Cleanup(srv.Close)
-	return srv
+	return srv, h
 }
 
 func call(t *testing.T, srv *httptest.Server, method, path, input string) (int, string) {
@@ -138,120 +141,168 @@ func sameJSON(t *testing.T, got, want string) {
 }
 
 func TestQuery(t *testing.T) {
-	srv := serve(t)
-	code, body := call(t, srv, "GET", "get-session", `{"id":"s1"}`)
-	if code != 200 {
-		t.Fatalf("%d %s", code, body)
-	}
-	sameJSON(t, body, `{"result":{"data":{"id":"s1","llm-name":"gpt","title":"first","createdMs":1767225600000,`+
-		`"metadata":{"source":"web","tags":["a",1]},"turns":0,"status":"STATUS_ACTIVE","tags":[],"counts":{},`+
-		`"blob":"","score":0,"archived":false,"quota":5,"size":0,"ratio":0,"viewers":[]}}}`)
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "GET", "get-session", `{"id":"s1"}`)
+		if code != 200 {
+			t.Fatalf("%d %s", code, body)
+		}
+		sameJSON(t, body, `{"result":{"data":{"id":"s1","llm-name":"gpt","title":"first","createdMs":1767225600000,`+
+			`"metadata":{"source":"web","tags":["a",1]},"turns":0,"status":"STATUS_ACTIVE","tags":[],"counts":{},`+
+			`"blob":"","score":0,"archived":false,"quota":5,"size":0,"ratio":0,"viewers":[]}}}`)
 
-	code, body = call(t, srv, "GET", "count-sessions", ``)
-	if code != 200 {
-		t.Fatalf("count-sessions: %d %s", code, body)
-	}
-	sameJSON(t, body, `{"result":{"data":{"count":3}}}`)
+		code, body = call(t, srv, "GET", "count-sessions", ``)
+		if code != 200 {
+			t.Fatalf("count-sessions: %d %s", code, body)
+		}
+		sameJSON(t, body, `{"result":{"data":{"count":3}}}`)
+	})
 }
 
 func TestMutation(t *testing.T) {
-	srv := serve(t)
-	code, body := call(t, srv, "POST", "session.rename", `{"id":"s1","title":"new"}`)
-	if code != 200 {
-		t.Fatalf("%d %s", code, body)
-	}
-	var out struct{ Result struct{ Data map[string]any } }
-	json.Unmarshal([]byte(body), &out)
-	if out.Result.Data["title"] != "new" || out.Result.Data["id"] != "s1" {
-		t.Fatalf("rename: %s", body)
-	}
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "POST", "session.rename", `{"id":"s1","title":"new"}`)
+		if code != 200 {
+			t.Fatalf("%d %s", code, body)
+		}
+		var out struct{ Result struct{ Data map[string]any } }
+		json.Unmarshal([]byte(body), &out)
+		if out.Result.Data["title"] != "new" || out.Result.Data["id"] != "s1" {
+			t.Fatalf("rename: %s", body)
+		}
 
-	if code, body := call(t, srv, "GET", "session.rename", `{}`); code != 405 {
-		t.Fatalf("a mutation over GET: %d %s", code, body)
-	}
+		if code, body := call(t, srv, "GET", "session.rename", `{}`); code != 405 {
+			t.Fatalf("a mutation over GET: %d %s", code, body)
+		}
+	})
 }
 
 func TestExcludedMethod(t *testing.T) {
-	if code, body := call(t, serve(t), "GET", "internal", `{"id":"s1"}`); code != 404 {
-		t.Fatalf("excluded rpc: %d %s", code, body)
-	}
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		if code, body := call(t, srv, "GET", "internal", `{"id":"s1"}`); code != 404 {
+			t.Fatalf("excluded rpc: %d %s", code, body)
+		}
+	})
 }
 
 // TestErrorCodes checks that each gRPC status a handler returns reaches the client with the
-// mapped tRPC code and HTTP status.
+// mapped tRPC code and HTTP status. Forwarded, the status crosses gRPC, or becomes a connect
+// error, first.
 func TestErrorCodes(t *testing.T) {
-	srv := serve(t)
-	cases := []struct {
-		grpc codes.Code
-		trpc string
-		http int
-	}{
-		{codes.InvalidArgument, "BAD_REQUEST", 400},
-		{codes.NotFound, "NOT_FOUND", 404},
-		{codes.AlreadyExists, "CONFLICT", 409},
-		{codes.PermissionDenied, "FORBIDDEN", 403},
-		{codes.Unauthenticated, "UNAUTHORIZED", 401},
-		{codes.ResourceExhausted, "TOO_MANY_REQUESTS", 429},
-		{codes.Unimplemented, "NOT_IMPLEMENTED", 501},
-		{codes.Unavailable, "SERVICE_UNAVAILABLE", 503},
-		{codes.DeadlineExceeded, "TIMEOUT", 408},
-		{codes.Internal, "INTERNAL_SERVER_ERROR", 500},
-	}
-	for _, c := range cases {
-		code, body := call(t, srv, "POST", "fail", fmt.Sprintf(`{"code":%d,"message":"m"}`, c.grpc))
-		var out struct {
-			Error struct {
-				Message string
-				Data    struct{ Code string }
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		cases := []struct {
+			grpc codes.Code
+			trpc string
+			http int
+		}{
+			{codes.InvalidArgument, "BAD_REQUEST", 400},
+			{codes.NotFound, "NOT_FOUND", 404},
+			{codes.AlreadyExists, "CONFLICT", 409},
+			{codes.PermissionDenied, "FORBIDDEN", 403},
+			{codes.Unauthenticated, "UNAUTHORIZED", 401},
+			{codes.ResourceExhausted, "TOO_MANY_REQUESTS", 429},
+			{codes.Unimplemented, "NOT_IMPLEMENTED", 501},
+			{codes.Unavailable, "SERVICE_UNAVAILABLE", 503},
+			{codes.DeadlineExceeded, "TIMEOUT", 408},
+			{codes.Internal, "INTERNAL_SERVER_ERROR", 500},
+		}
+		for _, c := range cases {
+			code, body := call(t, srv, "POST", "fail", fmt.Sprintf(`{"code":%d,"message":"m"}`, c.grpc))
+			var out struct {
+				Error struct {
+					Message string
+					Data    struct{ Code string }
+				}
+			}
+			json.Unmarshal([]byte(body), &out)
+			if code != c.http || out.Error.Data.Code != c.trpc || out.Error.Message != "m" {
+				t.Errorf("%s: %d %s, want %d %s", c.grpc, code, body, c.http, c.trpc)
 			}
 		}
-		json.Unmarshal([]byte(body), &out)
-		if code != c.http || out.Error.Data.Code != c.trpc || out.Error.Message != "m" {
-			t.Errorf("%s: %d %s, want %d %s", c.grpc, code, body, c.http, c.trpc)
-		}
-	}
 
-	_, body := call(t, srv, "POST", "fail", fmt.Sprintf(`{"code":%d,"message":"stale"}`, codes.FailedPrecondition))
-	sameJSON(t, body, `{"error":{"message":"stale","code":-32012,"data":{"code":"PRECONDITION_FAILED","httpStatus":412,"path":"fail",`+
-		`"details":[{"@type":"type.googleapis.com/google.protobuf.StringValue","value":"version=5"}]}}}`)
+		_, body := call(t, srv, "POST", "fail", fmt.Sprintf(`{"code":%d,"message":"stale"}`, codes.FailedPrecondition))
+		sameJSON(t, body, `{"error":{"message":"stale","code":-32012,"data":{"code":"PRECONDITION_FAILED","httpStatus":412,"path":"fail",`+
+			`"details":[{"@type":"type.googleapis.com/google.protobuf.StringValue","value":"version=5"}]}}}`)
+	})
 }
 
 func TestBadInput(t *testing.T) {
-	code, body := call(t, serve(t), "GET", "get-session", `{"id":5}`)
-	if code != 400 || !strings.Contains(body, `invalid input: id: want a string, got 5`) {
-		t.Fatalf("%d %s", code, body)
-	}
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "GET", "get-session", `{"id":5}`)
+		if code != 400 || !strings.Contains(body, `invalid input: id: want a string, got 5`) {
+			t.Fatalf("%d %s", code, body)
+		}
+	})
 }
 
 // TestUnsafeInt64 checks that an int64 a JavaScript client would round fails on the server, as
 // an internal error, rather than reaching the client rounded.
 func TestUnsafeInt64(t *testing.T) {
-	code, body := call(t, serve(t), "GET", "get-session", `{"id":"huge"}`)
-	if code != 500 || strings.Contains(body, "1152921504606846976") {
-		t.Fatalf("%d %s", code, body)
-	}
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "GET", "get-session", `{"id":"huge"}`)
+		if code != 500 || strings.Contains(body, "1152921504606846976") {
+			t.Fatalf("%d %s", code, body)
+		}
+	})
 }
 
 func TestSubscription(t *testing.T) {
-	srv := serve(t)
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/trpc", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		conn.WriteMessage(websocket.TextMessage, []byte(`{"id":1,"method":"subscription","params":{"path":"ai-response","input":{"sessionId":"s1","limit":3}}}`))
+		for _, want := range []string{
+			`{"id":1,"result":{"type":"started"}}`,
+			`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"processing-begin","messageId":"m0"}}}`,
+			`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"message","messageId":"m1","text":"hi","partType":"text","content":"c"}}}`,
+			`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"done"}}}`,
+			`{"id":1,"result":{"type":"stopped"}}`,
+		} {
+			conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			_, msg, err := conn.ReadMessage()
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameJSON(t, string(msg), want)
+		}
+	})
+}
+
+// TestResume stores e1 to e3 for session r1, then subscribes to follow with lastEventId e1. The
+// client should get e2 and e3 from the store, then e4 once the hub publishes it.
+func TestResume(t *testing.T) {
+	srv, h := serveHub(t)
+	for range 3 {
+		if _, err := h.publish("r1"); err != nil {
+			t.Fatal(err)
+		}
+	}
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/trpc", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	conn.WriteMessage(websocket.TextMessage, []byte(`{"id":1,"method":"subscription","params":{"path":"ai-response","input":{"sessionId":"s1","limit":3}}}`))
-	for _, want := range []string{
-		`{"id":1,"result":{"type":"started"}}`,
-		`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"processing-begin","messageId":"m0"}}}`,
-		`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"message","messageId":"m1","text":"hi","partType":"text","content":"c"}}}`,
-		`{"id":1,"result":{"type":"data","data":{"sessionId":"s1","kind":"done"}}}`,
-		`{"id":1,"result":{"type":"stopped"}}`,
-	} {
+	conn.WriteMessage(websocket.TextMessage, []byte(`{"id":1,"method":"subscription","params":{"path":"follow","input":{"sessionId":"r1"},"lastEventId":"e1"}}`))
+	event := func(id string) string {
+		return `{"id":1,"result":{"type":"data","id":"` + id + `","data":{"id":"` + id + `","data":` +
+			`{"sessionId":"r1","kind":"processing-begin","messageId":"` + id + `"}}}}`
+	}
+	read := func(want string) {
+		t.Helper()
 		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("waiting for %s: %v", want, err)
 		}
 		sameJSON(t, string(msg), want)
 	}
+	read(`{"id":1,"result":{"type":"started"}}`)
+	read(event("e2"))
+	read(event("e3"))
+	if _, err := h.publish("r1"); err != nil {
+		t.Fatal(err)
+	}
+	read(event("e4"))
 }

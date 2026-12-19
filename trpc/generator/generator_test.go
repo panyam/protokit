@@ -45,7 +45,11 @@ func variant(v string) *descriptorpb.FieldOptions {
 func plugin(t *testing.T, svc testutil.TestService, extra ...testutil.TestMessage) *protogen.Plugin {
 	t.Helper()
 	msgs := append([]testutil.TestMessage{
-		{Name: "Req", Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}}},
+		{Name: "Req", Fields: []testutil.TestField{
+			{Name: "id", Number: 1, TypeName: "string"},
+			{Name: "n", Number: 2, TypeName: "int32"},
+			{Name: "tags", Number: 3, TypeName: "string", Repeated: true},
+		}},
 		{Name: "Resp", Fields: []testutil.TestField{{Name: "id", Number: 1, TypeName: "string"}}},
 	}, extra...)
 	return testutil.CreateTestPlugin(t, &testutil.TestProtoSet{Files: []testutil.TestFile{{
@@ -81,6 +85,8 @@ func TestProcedures(t *testing.T) {
 	noSideEffects := &descriptorpb.MethodOptions{IdempotencyLevel: descriptorpb.MethodOptions_NO_SIDE_EFFECTS.Enum()}
 	stream := method("Watch", nil)
 	stream.ServerStreaming = true
+	resumable := method("Follow", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))
+	resumable.ServerStreaming = true
 	p := plugin(t, testutil.TestService{
 		Name:    "ChatService",
 		Options: serviceOpts(&trpcv1.ServiceOptions{PathPrefix: "chat.", PathCase: trpcv1.PathCase_KEBAB}),
@@ -94,6 +100,7 @@ func TestProcedures(t *testing.T) {
 			method("GetOrCreate", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_MUTATION})),
 			method("Hidden", methodOpts(&trpcv1.MethodOptions{Exclude: true})),
 			stream,
+			resumable,
 		},
 	})
 	data, err := collectOne(t, p)
@@ -102,7 +109,7 @@ func TestProcedures(t *testing.T) {
 	}
 	var got []string
 	for _, proc := range data.Services[0].Procedures {
-		got = append(got, proc.GoMethod+" "+proc.Path+" "+proc.Type)
+		got = append(got, strings.TrimSpace(proc.GoMethod+" "+proc.Path+" "+proc.Type+" "+proc.StreamID))
 	}
 	want := []string{
 		"GetSession chat.get-session Query",
@@ -113,6 +120,7 @@ func TestProcedures(t *testing.T) {
 		"Count chat.count Query",
 		"GetOrCreate chat.get-or-create Mutation",
 		"Watch chat.watch Subscription",
+		"Follow chat.follow Subscription GetId",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("procedures\n got %q\nwant %q", got, want)
@@ -142,11 +150,20 @@ func TestProcedureErrors(t *testing.T) {
 	clientStream.ClientStreaming = true
 	queryStream := method("Watch", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_QUERY}))
 	queryStream.ServerStreaming = true
+	resumeOn := func(key string) testutil.TestMethod {
+		m := method("Follow", methodOpts(&trpcv1.MethodOptions{ResumeKey: key}))
+		m.ServerStreaming = true
+		return m
+	}
 	cases := map[string][]testutil.TestMethod{
-		"a client-streaming rpc can't":             {clientStream},
-		"a server-streaming rpc is a subscription": {queryStream},
-		"only a server-streaming rpc can be":       {method("Get", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_SUBSCRIPTION}))},
-		`both have the procedure path "getA"`:      {method("GetA", nil), method("Other", methodOpts(&trpcv1.MethodOptions{Path: "getA"}))},
+		"a client-streaming rpc can't":                                      {clientStream},
+		"a server-streaming rpc is a subscription":                          {queryStream},
+		"only a server-streaming rpc can be":                                {method("Get", methodOpts(&trpcv1.MethodOptions{Type: trpcv1.ProcedureType_SUBSCRIPTION}))},
+		`both have the procedure path "getA"`:                               {method("GetA", nil), method("Other", methodOpts(&trpcv1.MethodOptions{Path: "getA"}))},
+		"resume_key needs a server-streaming rpc":                           {method("Get", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))},
+		`resume_key "nope" isn't a field of Req`:                            {resumeOn("nope")},
+		`resume_key "n" must name a string field, not int32`:                {resumeOn("n")},
+		`resume_key "tags" must name a string field, not a repeated string`: {resumeOn("tags")},
 	}
 	for want, methods := range cases {
 		_, err := collectOne(t, plugin(t, testutil.TestService{Name: "S", Options: all, Methods: methods}))
@@ -198,7 +215,7 @@ func TestFlattenChecks(t *testing.T) {
 
 // TestGeneratedParses renders a file and checks the output is Go that gofmt leaves alone.
 func TestGeneratedParses(t *testing.T) {
-	stream := method("Watch", nil)
+	stream := method("Watch", methodOpts(&trpcv1.MethodOptions{ResumeKey: "id"}))
 	stream.ServerStreaming = true
 	p := plugin(t, testutil.TestService{
 		Name:    "ChatService",
@@ -207,7 +224,7 @@ func TestGeneratedParses(t *testing.T) {
 	})
 	for _, f := range p.Files {
 		if f.Generate {
-			Generate(p, f)
+			Generate(p, f, Config{})
 		}
 	}
 	resp := p.Response()
@@ -229,9 +246,74 @@ func TestGeneratedParses(t *testing.T) {
 		"Watch(req *Req, stream runtime.Stream[Resp]) error",
 		`Path:   "getSession",`,
 		"Type:   runtime.Subscription,",
+		"return in.GetId()",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("generated code lacks %q:\n%s", want, src)
 		}
 	}
+}
+
+// TestForwarders renders both forwarders for a unary rpc and a subscription.
+func TestForwarders(t *testing.T) {
+	stream := method("Watch", nil)
+	stream.ServerStreaming = true
+	src := render(t, Config{GRPC: true, Connect: true}, testutil.TestService{
+		Name:    "ChatService",
+		Options: serviceOpts(&trpcv1.ServiceOptions{}),
+		Methods: []testutil.TestMethod{method("GetSession", nil), stream},
+	})
+	for _, want := range []string{
+		`"google.golang.org/grpc"`,
+		`"connectrpc.com/connect"`,
+		`"io"`,
+		"GetSession(ctx context.Context, in *Req, opts ...grpc.CallOption) (*Resp, error)",
+		"Watch(ctx context.Context, in *Req, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Resp], error)",
+		"func ForwardChatServiceTRPCToGRPC(srv runtime.Server, client ChatServiceTRPCGRPCClient) error",
+		"GetSession(ctx context.Context, req *connect.Request[Req]) (*connect.Response[Resp], error)",
+		"Watch(ctx context.Context, req *connect.Request[Req]) (*connect.ServerStreamForClient[Resp], error)",
+		"func ForwardChatServiceTRPCToConnect(srv runtime.Server, client ChatServiceTRPCConnectClient) error",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("generated code lacks %q", want)
+		}
+	}
+
+	// Without a subscription the gRPC forwarder needs no io, and without options no forwarder
+	// comes out.
+	src = render(t, Config{GRPC: true}, testutil.TestService{
+		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
+	})
+	if strings.Contains(src, `"io"`) || strings.Contains(src, "connectrpc") {
+		t.Errorf("unary-only gRPC forwarder imports io or names connect:\n%s", src)
+	}
+	src = render(t, Config{}, testutil.TestService{
+		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
+	})
+	if strings.Contains(src, "Forward") || strings.Contains(src, "grpc") {
+		t.Errorf("no variants, but a forwarder came out:\n%s", src)
+	}
+}
+
+// render generates the service's file with cfg and checks it parses and is gofmt clean.
+func render(t *testing.T, cfg Config, svc testutil.TestService) string {
+	t.Helper()
+	p := plugin(t, svc)
+	for _, f := range p.Files {
+		if f.Generate {
+			Generate(p, f, cfg)
+		}
+	}
+	resp := p.Response()
+	if resp.Error != nil {
+		t.Fatal(*resp.Error)
+	}
+	src := resp.File[0].GetContent()
+	if _, err := parser.ParseFile(token.NewFileSet(), "chat.pb.trpc.go", src, 0); err != nil {
+		t.Fatalf("generated code doesn't parse: %v\n%s", err, src)
+	}
+	if formatted, err := format.Source([]byte(src)); err != nil || string(formatted) != src {
+		t.Errorf("gofmt would change the generated code: %v", err)
+	}
+	return src
 }
