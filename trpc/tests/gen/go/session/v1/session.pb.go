@@ -10,6 +10,10 @@
 package sessionv1
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	_ "github.com/panyam/protokit/trpc/protos/gen/protokit/trpc/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -17,9 +21,6 @@ import (
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -1128,7 +1129,7 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATUS_ACTIVE\x10\x01\x12\x13\n" +
-	"\x0fSTATUS_ARCHIVED\x10\x022\xe1\x03\n" +
+	"\x0fSTATUS_ARCHIVED\x10\x022\xad\x04\n" +
 	"\x0eSessionService\x12@\n" +
 	"\n" +
 	"GetSession\x12\x1d.session.v1.GetSessionRequest\x1a\x13.session.v1.Session\x12\\\n" +
@@ -1136,7 +1137,9 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x0esession.rename\x12\\\n" +
 	"\rCountSessions\x12 .session.v1.CountSessionsRequest\x1a!.session.v1.CountSessionsResponse\"\x06\x8a\xb2\x19\x02\x10\x01\x12K\n" +
 	"\x06Events\x12\x19.session.v1.EventsRequest\x1a\x11.session.v1.Event\"\x11\x8a\xb2\x19\r\n" +
-	"\vai-response0\x01\x124\n" +
+	"\vai-response0\x01\x12J\n" +
+	"\x06Follow\x12\x19.session.v1.EventsRequest\x1a\x11.session.v1.Event\"\x10\x8a\xb2\x19\f\"\n" +
+	"session_id0\x01\x124\n" +
 	"\x04Fail\x12\x17.session.v1.FailRequest\x1a\x13.session.v1.Session\x12F\n" +
 	"\bInternal\x12\x1d.session.v1.GetSessionRequest\x1a\x13.session.v1.Session\"\x06\x8a\xb2\x19\x02\x18\x01\x1a\x06\x92\xb2\x19\x02\x10\x01B\xaa\x01\n" +
 	"\x0ecom.session.v1B\fSessionProtoP\x01ZAgithub.com/panyam/protokit/trpc/tests/gen/go/session/v1;sessionv1\xa2\x02\x03SXX\xaa\x02\n" +
@@ -1201,16 +1204,18 @@ var file_session_v1_session_proto_depIdxs = []int32{
 	2,  // 17: session.v1.SessionService.RenameSession:input_type -> session.v1.RenameSessionRequest
 	3,  // 18: session.v1.SessionService.CountSessions:input_type -> session.v1.CountSessionsRequest
 	5,  // 19: session.v1.SessionService.Events:input_type -> session.v1.EventsRequest
-	6,  // 20: session.v1.SessionService.Fail:input_type -> session.v1.FailRequest
-	1,  // 21: session.v1.SessionService.Internal:input_type -> session.v1.GetSessionRequest
-	7,  // 22: session.v1.SessionService.GetSession:output_type -> session.v1.Session
-	7,  // 23: session.v1.SessionService.RenameSession:output_type -> session.v1.Session
-	4,  // 24: session.v1.SessionService.CountSessions:output_type -> session.v1.CountSessionsResponse
-	9,  // 25: session.v1.SessionService.Events:output_type -> session.v1.Event
-	7,  // 26: session.v1.SessionService.Fail:output_type -> session.v1.Session
-	7,  // 27: session.v1.SessionService.Internal:output_type -> session.v1.Session
-	22, // [22:28] is the sub-list for method output_type
-	16, // [16:22] is the sub-list for method input_type
+	5,  // 20: session.v1.SessionService.Follow:input_type -> session.v1.EventsRequest
+	6,  // 21: session.v1.SessionService.Fail:input_type -> session.v1.FailRequest
+	1,  // 22: session.v1.SessionService.Internal:input_type -> session.v1.GetSessionRequest
+	7,  // 23: session.v1.SessionService.GetSession:output_type -> session.v1.Session
+	7,  // 24: session.v1.SessionService.RenameSession:output_type -> session.v1.Session
+	4,  // 25: session.v1.SessionService.CountSessions:output_type -> session.v1.CountSessionsResponse
+	9,  // 26: session.v1.SessionService.Events:output_type -> session.v1.Event
+	9,  // 27: session.v1.SessionService.Follow:output_type -> session.v1.Event
+	7,  // 28: session.v1.SessionService.Fail:output_type -> session.v1.Session
+	7,  // 29: session.v1.SessionService.Internal:output_type -> session.v1.Session
+	23, // [23:30] is the sub-list for method output_type
+	16, // [16:23] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name
 	16, // [16:16] is the sub-list for extension extendee
 	0,  // [0:16] is the sub-list for field type_name

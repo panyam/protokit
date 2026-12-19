@@ -6,6 +6,7 @@ package sessionv1
 import (
 	context "context"
 	json "encoding/json"
+
 	runtime "github.com/panyam/protokit/trpc/runtime"
 )
 
@@ -18,6 +19,7 @@ type SessionServiceTRPCServer interface {
 	RenameSession(ctx context.Context, req *RenameSessionRequest) (*Session, error)
 	CountSessions(ctx context.Context, req *CountSessionsRequest) (*CountSessionsResponse, error)
 	Events(req *EventsRequest, stream runtime.Stream[Event]) error
+	Follow(req *EventsRequest, stream runtime.Stream[Event]) error
 	Fail(ctx context.Context, req *FailRequest) (*Session, error)
 }
 
@@ -82,6 +84,25 @@ func RegisterSessionServiceTRPC(srv runtime.Server, impl SessionServiceTRPCServe
 					return err
 				}
 				return runtime.FromError(impl.Events(&in, runtime.NewStream[Event](ctx, sink)))
+			},
+		},
+		runtime.Procedure{
+			Path:   "follow",
+			Type:   runtime.Subscription,
+			Method: "session.v1.SessionService.Follow",
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in EventsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				return runtime.FromError(impl.Follow(&in, runtime.NewStream[Event](ctx, sink)))
+			},
+			StreamID: func(input json.RawMessage) string {
+				var in EventsRequest
+				if runtime.Unmarshal(input, &in) != nil {
+					return ""
+				}
+				return in.GetSessionId()
 			},
 		},
 		runtime.Procedure{

@@ -31,6 +31,12 @@ service SessionService {
     option (protokit.trpc.v1.method) = { path: "ai-response" };
   }
 
+  // A subscription that resumes after a reconnect. The tests' hub publishes its events, with
+  // the ids e1, e2 and so on per session.
+  rpc Follow(EventsRequest) returns (stream Event) {
+    option (protokit.trpc.v1.method) = { resume_key: "session_id" };
+  }
+
   // Returns the gRPC status the request names, for the error tests.
   rpc Fail(FailRequest) returns (Session);
 

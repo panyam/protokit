@@ -24,8 +24,9 @@ import (
 	sessionv1 "github.com/panyam/protokit/trpc/tests/gen/go/session/v1"
 )
 
-// sessions implements SessionServiceTRPCServer for the parity and interop tests.
-type sessions struct{}
+// sessions implements SessionServiceTRPCServer for the parity and interop tests. Follow's events
+// come from hub.
+type sessions struct{ hub *hub }
 
 func (sessions) GetSession(_ context.Context, req *sessionv1.GetSessionRequest) (*sessionv1.Session, error) {
 	if req.Id == "" {
@@ -88,10 +89,11 @@ func (sessions) Fail(_ context.Context, req *sessionv1.FailRequest) (*sessionv1.
 	return nil, st.Err()
 }
 
-func newRouter(t testing.TB) *trpc.Router {
+// newRouter serves SessionService with h's store, so Follow resumes.
+func newRouter(t testing.TB, h *hub, opts ...trpc.Option) *trpc.Router {
 	t.Helper()
-	r := trpc.NewRouter()
-	if err := sessionv1.RegisterSessionServiceTRPC(servicekit.New(r), sessions{}); err != nil {
+	r := trpc.NewRouter(opts...)
+	if err := sessionv1.RegisterSessionServiceTRPC(servicekit.New(r, servicekit.WithEventStore(h.store)), sessions{h}); err != nil {
 		t.Fatal(err)
 	}
 	return r
@@ -99,9 +101,16 @@ func newRouter(t testing.TB) *trpc.Router {
 
 func serve(t *testing.T) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(newRouter(t).Handler("/trpc"))
-	t.Cleanup(srv.Close)
+	srv, _ := serveHub(t)
 	return srv
+}
+
+func serveHub(t *testing.T) (*httptest.Server, *hub) {
+	t.Helper()
+	h := newHub()
+	srv := httptest.NewServer(newRouter(t, h).Handler("/trpc"))
+	t.Cleanup(srv.Close)
+	return srv, h
 }
 
 func call(t *testing.T, srv *httptest.Server, method, path, input string) (int, string) {
@@ -254,4 +263,41 @@ func TestSubscription(t *testing.T) {
 		}
 		sameJSON(t, string(msg), want)
 	}
+}
+
+// TestResume stores e1 to e3 for session r1, then subscribes to follow with lastEventId e1. The
+// client should get e2 and e3 from the store, then e4 once the hub publishes it.
+func TestResume(t *testing.T) {
+	srv, h := serveHub(t)
+	for range 3 {
+		if _, err := h.publish("r1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/trpc", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.WriteMessage(websocket.TextMessage, []byte(`{"id":1,"method":"subscription","params":{"path":"follow","input":{"sessionId":"r1"},"lastEventId":"e1"}}`))
+	event := func(id string) string {
+		return `{"id":1,"result":{"type":"data","id":"` + id + `","data":{"id":"` + id + `","data":` +
+			`{"sessionId":"r1","kind":"processing-begin","messageId":"` + id + `"}}}}`
+	}
+	read := func(want string) {
+		t.Helper()
+		conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, msg, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatalf("waiting for %s: %v", want, err)
+		}
+		sameJSON(t, string(msg), want)
+	}
+	read(`{"id":1,"result":{"type":"started"}}`)
+	read(event("e2"))
+	read(event("e3"))
+	if _, err := h.publish("r1"); err != nil {
+		t.Fatal(err)
+	}
+	read(event("e4"))
 }

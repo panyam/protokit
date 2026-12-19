@@ -11,9 +11,6 @@ import (
 	"time"
 
 	"github.com/panyam/servicekit/trpc"
-
-	"github.com/panyam/protokit/trpc/servicekit"
-	sessionv1 "github.com/panyam/protokit/trpc/tests/gen/go/session/v1"
 )
 
 // TestInterop runs interop/client.test.mjs, the real @trpc/client at the versions pinned in
@@ -32,13 +29,13 @@ func TestInterop(t *testing.T) {
 		t.Fatal("node is not on PATH")
 	}
 
-	sj := trpc.NewRouter(trpc.WithTransformer(trpc.SuperJSON))
-	if err := sessionv1.RegisterSessionServiceTRPC(servicekit.New(sj), sessions{}); err != nil {
-		t.Fatal(err)
-	}
+	h := newHub()
 	mux := http.NewServeMux()
 	// wsLink dials the mount itself, with no trailing slash, so each mount takes both patterns.
-	for mount, r := range map[string]*trpc.Router{"/trpc": newRouter(t), "/sj": sj} {
+	for mount, r := range map[string]*trpc.Router{
+		"/trpc": newRouter(t, h),
+		"/sj":   newRouter(t, h, trpc.WithTransformer(trpc.SuperJSON)),
+	} {
 		h := r.Handler(mount)
 		mux.Handle(mount, h)
 		mux.Handle(mount+"/", h)
