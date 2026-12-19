@@ -37,6 +37,17 @@ service SessionService {
     option (protokit.trpc.v1.method) = { resume_key: "session_id" };
   }
 
+  // A query whose output is the bare array of summaries.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option (protokit.trpc.v1.method) = { output_body: "sessions" };
+  }
+
+  // A query whose input is a bare array of ids, and whose output is a bare object of summaries
+  // by id.
+  rpc GetSessions(GetSessionsRequest) returns (SessionsByID) {
+    option (protokit.trpc.v1.method) = { input_body: "ids", output_body: "sessions" };
+  }
+
   // Returns the gRPC status the request names, for the error tests.
   rpc Fail(FailRequest) returns (Session);
 
@@ -59,6 +70,25 @@ message CountSessionsRequest {}
 
 message CountSessionsResponse {
   int64 count = 1;
+}
+
+message ListSessionsRequest {}
+
+message ListSessionsResponse {
+  repeated Summary sessions = 1;
+}
+
+message GetSessionsRequest {
+  repeated string ids = 1;
+}
+
+message SessionsByID {
+  map<string, Summary> sessions = 1;
+}
+
+message Summary {
+  string id = 1;
+  string title = 2;
 }
 
 message EventsRequest {

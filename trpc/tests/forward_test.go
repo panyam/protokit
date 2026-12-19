@@ -140,6 +140,14 @@ func (c connectSessions) CountSessions(ctx context.Context, req *connect.Request
 	return unary(c.s.CountSessions(ctx, req.Msg))
 }
 
+func (c connectSessions) ListSessions(ctx context.Context, req *connect.Request[sessionv1.ListSessionsRequest]) (*connect.Response[sessionv1.ListSessionsResponse], error) {
+	return unary(c.s.ListSessions(ctx, req.Msg))
+}
+
+func (c connectSessions) GetSessions(ctx context.Context, req *connect.Request[sessionv1.GetSessionsRequest]) (*connect.Response[sessionv1.SessionsByID], error) {
+	return unary(c.s.GetSessions(ctx, req.Msg))
+}
+
 func (c connectSessions) Fail(ctx context.Context, req *connect.Request[sessionv1.FailRequest]) (*connect.Response[sessionv1.Session], error) {
 	return unary(c.s.Fail(ctx, req.Msg))
 }

@@ -23,6 +23,8 @@ type SessionServiceTRPCServer interface {
 	CountSessions(ctx context.Context, req *CountSessionsRequest) (*CountSessionsResponse, error)
 	Events(req *EventsRequest, stream runtime.Stream[Event]) error
 	Follow(req *EventsRequest, stream runtime.Stream[Event]) error
+	ListSessions(ctx context.Context, req *ListSessionsRequest) (*ListSessionsResponse, error)
+	GetSessions(ctx context.Context, req *GetSessionsRequest) (*SessionsByID, error)
 	Fail(ctx context.Context, req *FailRequest) (*Session, error)
 }
 
@@ -109,6 +111,38 @@ func RegisterSessionServiceTRPC(srv runtime.Server, impl SessionServiceTRPCServe
 			},
 		},
 		runtime.Procedure{
+			Path:   "list-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.ListSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in ListSessionsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := impl.ListSessions(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(out, "sessions")
+			},
+		},
+		runtime.Procedure{
+			Path:   "get-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.GetSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in GetSessionsRequest
+				if err := runtime.UnmarshalField(input, &in, "ids"); err != nil {
+					return nil, err
+				}
+				out, err := impl.GetSessions(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(out, "sessions")
+			},
+		},
+		runtime.Procedure{
 			Path:   "fail",
 			Type:   runtime.Mutation,
 			Method: "session.v1.SessionService.Fail",
@@ -135,6 +169,8 @@ type SessionServiceTRPCGRPCClient interface {
 	CountSessions(ctx context.Context, in *CountSessionsRequest, opts ...grpc.CallOption) (*CountSessionsResponse, error)
 	Events(ctx context.Context, in *EventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error)
 	Follow(ctx context.Context, in *EventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error)
+	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
+	GetSessions(ctx context.Context, in *GetSessionsRequest, opts ...grpc.CallOption) (*SessionsByID, error)
 	Fail(ctx context.Context, in *FailRequest, opts ...grpc.CallOption) (*Session, error)
 }
 
@@ -248,6 +284,38 @@ func ForwardSessionServiceTRPCToGRPC(srv runtime.Server, client SessionServiceTR
 			},
 		},
 		runtime.Procedure{
+			Path:   "list-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.ListSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in ListSessionsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.ListSessions(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(out, "sessions")
+			},
+		},
+		runtime.Procedure{
+			Path:   "get-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.GetSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in GetSessionsRequest
+				if err := runtime.UnmarshalField(input, &in, "ids"); err != nil {
+					return nil, err
+				}
+				out, err := client.GetSessions(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(out, "sessions")
+			},
+		},
+		runtime.Procedure{
 			Path:   "fail",
 			Type:   runtime.Mutation,
 			Method: "session.v1.SessionService.Fail",
@@ -274,6 +342,8 @@ type SessionServiceTRPCConnectClient interface {
 	CountSessions(ctx context.Context, req *connect.Request[CountSessionsRequest]) (*connect.Response[CountSessionsResponse], error)
 	Events(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
 	Follow(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
+	ListSessions(ctx context.Context, req *connect.Request[ListSessionsRequest]) (*connect.Response[ListSessionsResponse], error)
+	GetSessions(ctx context.Context, req *connect.Request[GetSessionsRequest]) (*connect.Response[SessionsByID], error)
 	Fail(ctx context.Context, req *connect.Request[FailRequest]) (*connect.Response[Session], error)
 }
 
@@ -374,6 +444,38 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 					}
 				}
 				return runtime.FromError(events.Err())
+			},
+		},
+		runtime.Procedure{
+			Path:   "list-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.ListSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in ListSessionsRequest
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.ListSessions(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(resp.Msg, "sessions")
+			},
+		},
+		runtime.Procedure{
+			Path:   "get-sessions",
+			Type:   runtime.Query,
+			Method: "session.v1.SessionService.GetSessions",
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in GetSessionsRequest
+				if err := runtime.UnmarshalField(input, &in, "ids"); err != nil {
+					return nil, err
+				}
+				resp, err := client.GetSessions(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.MarshalField(resp.Msg, "sessions")
 			},
 		},
 		runtime.Procedure{

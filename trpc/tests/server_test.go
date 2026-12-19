@@ -81,6 +81,22 @@ func (sessions) Events(req *sessionv1.EventsRequest, stream runtime.Stream[sessi
 	return nil
 }
 
+func (sessions) ListSessions(context.Context, *sessionv1.ListSessionsRequest) (*sessionv1.ListSessionsResponse, error) {
+	return &sessionv1.ListSessionsResponse{Sessions: []*sessionv1.Summary{{Id: "s1", Title: "first"}, {Id: "s2", Title: "second"}}}, nil
+}
+
+// GetSessions returns a summary for each id, titled "title <id>". An empty id is an error.
+func (sessions) GetSessions(_ context.Context, req *sessionv1.GetSessionsRequest) (*sessionv1.SessionsByID, error) {
+	out := &sessionv1.SessionsByID{Sessions: map[string]*sessionv1.Summary{}}
+	for _, id := range req.Ids {
+		if id == "" {
+			return nil, status.Error(codes.InvalidArgument, "empty id")
+		}
+		out.Sessions[id] = &sessionv1.Summary{Id: id, Title: "title " + id}
+	}
+	return out, nil
+}
+
 func (sessions) Fail(_ context.Context, req *sessionv1.FailRequest) (*sessionv1.Session, error) {
 	st := status.New(codes.Code(req.Code), req.Message)
 	if req.Code == int32(codes.FailedPrecondition) {
@@ -305,4 +321,37 @@ func TestResume(t *testing.T) {
 		t.Fatal(err)
 	}
 	read(event("e4"))
+}
+
+// TestOutputBody checks that list-sessions sends its summaries as a bare array.
+func TestOutputBody(t *testing.T) {
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "GET", "list-sessions", ``)
+		if code != 200 {
+			t.Fatalf("%d %s", code, body)
+		}
+		sameJSON(t, body, `{"result":{"data":[{"id":"s1","title":"first"},{"id":"s2","title":"second"}]}}`)
+	})
+}
+
+// TestInputBody checks that get-sessions takes a bare array of ids and sends a bare object.
+func TestInputBody(t *testing.T) {
+	eachBackend(t, func(t *testing.T, srv *httptest.Server) {
+		code, body := call(t, srv, "GET", "get-sessions", `["s1","s2"]`)
+		if code != 200 {
+			t.Fatalf("%d %s", code, body)
+		}
+		sameJSON(t, body, `{"result":{"data":{"s1":{"id":"s1","title":"title s1"},"s2":{"id":"s2","title":"title s2"}}}}`)
+
+		code, body = call(t, srv, "GET", "get-sessions", ``)
+		if code != 200 {
+			t.Fatalf("no input: %d %s", code, body)
+		}
+		sameJSON(t, body, `{"result":{"data":{}}}`)
+
+		code, body = call(t, srv, "GET", "get-sessions", `{"ids":["s1"]}`)
+		if code != 400 || !strings.Contains(body, `invalid input: input: want an array, got {\"ids\":[\"s1\"]}`) {
+			t.Fatalf("an object for a bare array: %d %s", code, body)
+		}
+	})
 }
