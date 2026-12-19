@@ -49,29 +49,34 @@ type Status struct {
 //
 // ok is false when err holds no status.
 func FromError(err error) (st Status, ok bool) {
-	return find(err, statusOf)
+	return find(err, statusOf, true)
 }
 
 // FromConnectError finds a ConnectRPC *connect.Error in err and returns its code, message and
 // details as a Status. connect numbers its codes as gRPC does. The error is read through its
-// methods, Code, Message and Details, so this package doesn't import connect. Chains and
-// wrappers work as in [FromError].
+// methods, Code, Message and Details, so this package doesn't import connect. It walks chains
+// and joined errors as errors.As does. The message is always the connect error's own, even
+// under a wrapper, as errors.As into *connect.Error gives it. connect-go v2's client returns
+// every call's error inside errors.Join, so grpc's rule of taking the wrapper's text would
+// prefix each message with its code.
 //
 // ok is false when err holds no connect error.
 func FromConnectError(err error) (st Status, ok bool) {
-	return find(err, connectStatusOf)
+	return find(err, connectStatusOf, false)
 }
 
 // find walks err's chain as errors.As does and returns the first status read finds. read's
 // hasMethod stops the walk at an error shaped like a status holder, even when it holds none.
-func find(err error, read func(error) (s Status, hasMethod, ok bool)) (st Status, ok bool) {
+// With wrapperText, a status found under a wrapper takes the wrapper's whole text as its
+// message, as grpc's status.FromError does.
+func find(err error, read func(error) (s Status, hasMethod, ok bool), wrapperText bool) (st Status, ok bool) {
 	var walk func(e error, top bool) bool
 	walk = func(e error, top bool) bool {
 		if e == nil {
 			return false
 		}
 		if s, hasMethod, isStatus := read(e); hasMethod {
-			if isStatus && !top {
+			if isStatus && !top && wrapperText {
 				s.Message = err.Error()
 			}
 			st, ok = s, isStatus
