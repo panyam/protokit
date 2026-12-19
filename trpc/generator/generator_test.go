@@ -224,7 +224,7 @@ func TestGeneratedParses(t *testing.T) {
 	})
 	for _, f := range p.Files {
 		if f.Generate {
-			Generate(p, f)
+			Generate(p, f, Config{})
 		}
 	}
 	resp := p.Response()
@@ -252,4 +252,68 @@ func TestGeneratedParses(t *testing.T) {
 			t.Errorf("generated code lacks %q:\n%s", want, src)
 		}
 	}
+}
+
+// TestForwarders renders both forwarders for a unary rpc and a subscription.
+func TestForwarders(t *testing.T) {
+	stream := method("Watch", nil)
+	stream.ServerStreaming = true
+	src := render(t, Config{GRPC: true, Connect: true}, testutil.TestService{
+		Name:    "ChatService",
+		Options: serviceOpts(&trpcv1.ServiceOptions{}),
+		Methods: []testutil.TestMethod{method("GetSession", nil), stream},
+	})
+	for _, want := range []string{
+		`"google.golang.org/grpc"`,
+		`"connectrpc.com/connect"`,
+		`"io"`,
+		"GetSession(ctx context.Context, in *Req, opts ...grpc.CallOption) (*Resp, error)",
+		"Watch(ctx context.Context, in *Req, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Resp], error)",
+		"func ForwardChatServiceTRPCToGRPC(srv runtime.Server, client ChatServiceTRPCGRPCClient) error",
+		"GetSession(ctx context.Context, req *connect.Request[Req]) (*connect.Response[Resp], error)",
+		"Watch(ctx context.Context, req *connect.Request[Req]) (*connect.ServerStreamForClient[Resp], error)",
+		"func ForwardChatServiceTRPCToConnect(srv runtime.Server, client ChatServiceTRPCConnectClient) error",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("generated code lacks %q", want)
+		}
+	}
+
+	// Without a subscription the gRPC forwarder needs no io, and without options no forwarder
+	// comes out.
+	src = render(t, Config{GRPC: true}, testutil.TestService{
+		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
+	})
+	if strings.Contains(src, `"io"`) || strings.Contains(src, "connectrpc") {
+		t.Errorf("unary-only gRPC forwarder imports io or names connect:\n%s", src)
+	}
+	src = render(t, Config{}, testutil.TestService{
+		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
+	})
+	if strings.Contains(src, "Forward") || strings.Contains(src, "grpc") {
+		t.Errorf("no variants, but a forwarder came out:\n%s", src)
+	}
+}
+
+// render generates the service's file with cfg and checks it parses and is gofmt clean.
+func render(t *testing.T, cfg Config, svc testutil.TestService) string {
+	t.Helper()
+	p := plugin(t, svc)
+	for _, f := range p.Files {
+		if f.Generate {
+			Generate(p, f, cfg)
+		}
+	}
+	resp := p.Response()
+	if resp.Error != nil {
+		t.Fatal(*resp.Error)
+	}
+	src := resp.File[0].GetContent()
+	if _, err := parser.ParseFile(token.NewFileSet(), "chat.pb.trpc.go", src, 0); err != nil {
+		t.Fatalf("generated code doesn't parse: %v\n%s", err, src)
+	}
+	if formatted, err := format.Source([]byte(src)); err != nil || string(formatted) != src {
+		t.Errorf("gofmt would change the generated code: %v", err)
+	}
+	return src
 }

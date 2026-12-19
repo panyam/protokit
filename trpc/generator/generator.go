@@ -21,9 +21,17 @@ import (
 	trpcv1 "github.com/panyam/protokit/trpc/protos/gen/protokit/trpc/v1"
 )
 
+// Config holds the plugin's options.
+type Config struct {
+	// GRPC adds Forward<Svc>TRPCToGRPC, which serves each procedure by calling a gRPC client.
+	GRPC bool
+	// Connect adds Forward<Svc>TRPCToConnect, which calls a ConnectRPC client instead.
+	Connect bool
+}
+
 // Generate emits file's procedures into <name>.pb.trpc.go, next to its .pb.go. A file with no
 // procedures gets no output. It reports a schema the runtime can't serve through gen.Error.
-func Generate(gen *protogen.Plugin, file *protogen.File) {
+func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 	data, err := collect(file)
 	if err != nil {
 		gen.Error(fmt.Errorf("%s: %w", file.Desc.Path(), err))
@@ -32,8 +40,19 @@ func Generate(gen *protogen.Plugin, file *protogen.File) {
 	if len(data.Services) == 0 {
 		return
 	}
+	data.GRPC, data.Connect = cfg.GRPC, cfg.Connect
+	imports := []protogen.GoImportPath{"context", "encoding/json", "github.com/panyam/protokit/trpc/runtime"}
+	if cfg.GRPC {
+		imports = append(imports, "google.golang.org/grpc")
+		if data.hasSubscription() {
+			imports = append(imports, "errors", "io")
+		}
+	}
+	if cfg.Connect {
+		imports = append(imports, "connectrpc.com/connect")
+	}
 	gf := gen.NewGeneratedFile(file.GeneratedFilenamePrefix+".pb.trpc.go", file.GoImportPath)
-	for _, imp := range []protogen.GoImportPath{"context", "encoding/json", "github.com/panyam/protokit/trpc/runtime"} {
+	for _, imp := range imports {
 		want := path.Base(string(imp)) + ".X"
 		if got := gf.QualifiedGoIdent(protogen.GoIdent{GoName: "X", GoImportPath: imp}); got != want {
 			gen.Error(fmt.Errorf("%s: import %s came out as %s, want %s", file.Desc.Path(), imp, got, want))
@@ -56,6 +75,19 @@ type fileData struct {
 	Source    string
 	GoPackage string
 	Services  []serviceData
+	GRPC      bool
+	Connect   bool
+}
+
+func (d fileData) hasSubscription() bool {
+	for _, s := range d.Services {
+		for _, p := range s.Procedures {
+			if p.Subscription() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type serviceData struct {

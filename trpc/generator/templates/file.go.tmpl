@@ -59,4 +59,131 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 {{- end }}
 	)
 }
+{{- if $.GRPC }}
+
+// {{ .Name }}TRPCGRPCClient is the part of {{ .Name }}'s gRPC client that
+// Forward{{ .Name }}TRPCToGRPC calls. The client protoc-gen-go-grpc generates satisfies it.
+type {{ .Name }}TRPCGRPCClient interface {
+{{- range .Procedures }}
+{{- if .Subscription }}
+	{{ .GoMethod }}(ctx context.Context, in *{{ .Input }}, opts ...grpc.CallOption) (grpc.ServerStreamingClient[{{ .Output }}], error)
+{{- else }}
+	{{ .GoMethod }}(ctx context.Context, in *{{ .Input }}, opts ...grpc.CallOption) (*{{ .Output }}, error)
+{{- end }}
+{{- end }}
+}
+
+// Forward{{ .Name }}TRPCToGRPC adds {{ .Name }}'s procedures to srv, served by calling client.
+// A gRPC status error maps to its tRPC code. A forwarded subscription sends its events
+// untracked, so it can't resume after a reconnect.
+func Forward{{ .Name }}TRPCToGRPC(srv runtime.Server, client {{ .Name }}TRPCGRPCClient) error {
+	return runtime.AddProcedures(srv,
+{{- range .Procedures }}
+		runtime.Procedure{
+			Path:   {{ str .Path }},
+			Type:   runtime.{{ .Type }},
+			Method: {{ str .FullName }},
+{{- if .Subscription }}
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in {{ .Input }}
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.{{ .GoMethod }}(ctx, &in)
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				out := runtime.NewStream[{{ .Output }}](ctx, sink)
+				for {
+					ev, err := events.Recv()
+					if errors.Is(err, io.EOF) {
+						return nil
+					}
+					if err != nil {
+						return runtime.FromError(err)
+					}
+					if err := out.Send(ev); err != nil {
+						return err
+					}
+				}
+			},
+{{- else }}
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in {{ .Input }}
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				out, err := client.{{ .GoMethod }}(ctx, &in)
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(out)
+			},
+{{- end }}
+		},
+{{- end }}
+	)
+}
+{{- end }}
+{{- if $.Connect }}
+
+// {{ .Name }}TRPCConnectClient is the part of {{ .Name }}'s ConnectRPC client that
+// Forward{{ .Name }}TRPCToConnect calls. The client protoc-gen-connect-go generates satisfies it.
+type {{ .Name }}TRPCConnectClient interface {
+{{- range .Procedures }}
+{{- if .Subscription }}
+	{{ .GoMethod }}(ctx context.Context, req *connect.Request[{{ .Input }}]) (*connect.ServerStreamForClient[{{ .Output }}], error)
+{{- else }}
+	{{ .GoMethod }}(ctx context.Context, req *connect.Request[{{ .Input }}]) (*connect.Response[{{ .Output }}], error)
+{{- end }}
+{{- end }}
+}
+
+// Forward{{ .Name }}TRPCToConnect adds {{ .Name }}'s procedures to srv, served by calling
+// client. A connect error maps to its tRPC code. A forwarded subscription sends its events
+// untracked, so it can't resume after a reconnect.
+func Forward{{ .Name }}TRPCToConnect(srv runtime.Server, client {{ .Name }}TRPCConnectClient) error {
+	return runtime.AddProcedures(srv,
+{{- range .Procedures }}
+		runtime.Procedure{
+			Path:   {{ str .Path }},
+			Type:   runtime.{{ .Type }},
+			Method: {{ str .FullName }},
+{{- if .Subscription }}
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
+				var in {{ .Input }}
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return err
+				}
+				events, err := client.{{ .GoMethod }}(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return runtime.FromError(err)
+				}
+				defer events.Close()
+				out := runtime.NewStream[{{ .Output }}](ctx, sink)
+				for events.Receive() {
+					if err := out.Send(events.Msg()); err != nil {
+						return err
+					}
+				}
+				return runtime.FromError(events.Err())
+			},
+{{- else }}
+			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
+				var in {{ .Input }}
+				if err := runtime.Unmarshal(input, &in); err != nil {
+					return nil, err
+				}
+				resp, err := client.{{ .GoMethod }}(ctx, connect.NewRequest(&in))
+				if err != nil {
+					return nil, runtime.FromError(err)
+				}
+				return runtime.Marshal(resp.Msg)
+			},
+{{- end }}
+		},
+{{- end }}
+	)
+}
+{{- end }}
 {{ end -}}
