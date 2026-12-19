@@ -10,12 +10,16 @@ import (
 
 // RPCError turns a handler's error into an error result. A gRPC status error gives structured
 // content with "code" (the code's name, such as "NotFound"), "message" and, when the status has
-// any, "details" (each detail as protojson). Any other error gives its text alone.
+// any, "details" (each detail as protojson). A ConnectRPC error gives the same, since connect
+// numbers its codes as gRPC does. Any other error gives its text alone.
 //
 // It finds the status with [rpcstatus.FromError], which follows grpc's status.FromError without
-// importing grpc.
+// importing grpc, then with [rpcstatus.FromConnectError].
 func RPCError(err error) (ToolResult, error) {
 	st, ok := rpcstatus.FromError(err)
+	if !ok {
+		st, ok = rpcstatus.FromConnectError(err)
+	}
 	if !ok {
 		return ErrorResult(err.Error()), nil
 	}

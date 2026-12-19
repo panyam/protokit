@@ -329,8 +329,8 @@ func (c connectClient) ReviewBook(context.Context, *connect.Request[booksv1.Revi
 	return nil, c.err
 }
 
-// TestForwardToConnect checks the connect variant. A connect error has no GRPCStatus method,
-// so it comes back as text alone, as it did in mcpkit.
+// TestForwardToConnect checks the connect variant. A connect error gets the same structured
+// result as a gRPC status.
 func TestForwardToConnect(t *testing.T) {
 	srv := &recorder{}
 	require.NoError(t, booksv1.ForwardBookServiceToConnect(srv, connectClient{}))
@@ -343,6 +343,6 @@ func TestForwardToConnect(t *testing.T) {
 	result, err = srv.tool("books_search").Handler(context.Background(), nil)
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
-	assert.Equal(t, "not_found: missing", result.Content[0].Text)
-	assert.Nil(t, result.StructuredContent)
+	assert.Equal(t, "missing", result.Content[0].Text)
+	assert.Equal(t, map[string]any{"code": "NotFound", "message": "missing"}, result.StructuredContent)
 }

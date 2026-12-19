@@ -75,6 +75,24 @@ func TestRPCErrorWrappedStatus(t *testing.T) {
 	assert.Equal(t, "Unavailable", structured(t, result)["code"])
 }
 
+// TestRPCErrorConnect checks a Connect error gets the same structured result as a gRPC status,
+// from either connect-go version.
+func TestRPCErrorConnect(t *testing.T) {
+	for _, err := range []error{
+		rpcstatustest.Connect(5, "user not found", wrapperspb.String("id=7")),
+		rpcstatustest.ConnectV2(5, "user not found", wrapperspb.String("id=7")),
+	} {
+		result, rerr := RPCError(err)
+		require.NoError(t, rerr)
+		assert.True(t, result.IsError)
+		assert.Equal(t, "user not found", result.Content[0].Text)
+		data := structured(t, result)
+		assert.Equal(t, "NotFound", data["code"])
+		assert.Equal(t, "user not found", data["message"])
+		assert.Equal(t, []any{"id=7"}, data["details"])
+	}
+}
+
 // TestRPCErrorNilStatus checks that an error whose GRPCStatus returns nil is a plain error, as
 // in grpc's status.FromError.
 func TestRPCErrorNilStatus(t *testing.T) {
