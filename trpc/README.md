@@ -62,8 +62,8 @@ plugins:
 ```
 
 Install the plugin with `go install github.com/panyam/protokit/trpc/cmd/protoc-gen-trpc@latest`.
-It takes no options. Each file with procedures gets a `.pb.trpc.go` next to its `.pb.go`, with
-two declarations per service:
+Each file with procedures gets a `.pb.trpc.go` next to its `.pb.go`, with two declarations per
+service:
 
 ```go
 type SessionServiceTRPCServer interface {
@@ -78,6 +78,75 @@ func RegisterSessionServiceTRPC(srv runtime.Server, impl SessionServiceTRPCServe
 The unary methods match the gRPC server interface, so a gRPC implementation satisfies them. A
 streaming method gets a `runtime.Stream` in place of grpc's stream. Its `Context()` ends when the
 client stops the subscription or disconnects.
+
+### Forward to a gRPC or Connect service
+
+The `variants` option adds forwarders. A tRPC server then fronts a service running elsewhere.
+
+```yaml
+  - local: protoc-gen-trpc
+    out: gen
+    opt:
+      - paths=source_relative
+      - variants=grpc     # ForwardSessionServiceTRPCToGRPC
+      - variants=connect  # ForwardSessionServiceTRPCToConnect
+```
+
+```go
+conn, _ := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+err := sessionv1.ForwardSessionServiceTRPCToGRPC(servicekit.New(r), sessionv1.NewSessionServiceClient(conn))
+```
+
+Each forwarder takes an interface with only the procedures' methods, so the client
+protoc-gen-go-grpc or protoc-gen-connect-go generates satisfies it. Repeat the option for both,
+since protoc splits plugin options on commas. The connect forwarder needs connect-go v1. A
+forwarded subscription sends its events untracked, so it can't resume.
+
+## Resume a subscription
+
+wsLink reconnects after a dropped socket or a server's `Drain`. It resubscribes with the id of the
+last tracked event it got. A resumable subscription replays the events the client missed, then
+goes on with live ones. It needs three things.
+
+`resume_key` names the request field that picks the stream of stored events:
+
+```protobuf
+rpc Follow(EventsRequest) returns (stream Event) {
+  option (protokit.trpc.v1.method) = { resume_key: "session_id" };
+}
+```
+
+The publisher stores each event before it publishes it, with the adapter's `StoreEvent`. It
+encodes the event as the subscription would send it:
+
+```go
+store := gohttp.NewMemoryEventStore(1000) // github.com/panyam/servicekit/http
+servicekit.StoreEvent(store, ev.SessionId, id, ev)
+```
+
+The method sends tracked events, and calls `Live` once it listens to its source:
+
+```go
+func (s *server) Follow(req *EventsRequest, stream runtime.Stream[Event]) error {
+	events, stop := s.listen(req.SessionId)
+	defer stop()
+	if err := stream.Live(); err != nil {
+		return err
+	}
+	for t := range events { // t.ID is the id the publisher stored the event under
+		if err := stream.SendTracked(t.ID, t.Event); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+`servicekit.New(r, servicekit.WithEventStore(store))` turns resume on. On a resumed subscription
+the adapter holds back what the method sends until `Live`. Then it sends the stored events after
+the client's last id, then the held ones, and skips any id it already sent. Without `Live` the
+held events wait until the method returns. `stream.LastEventID()` gives the client's last id, or
+`""` on a first subscribe.
 
 ## Serve through servicekit
 
@@ -145,7 +214,7 @@ Bad input fails with `BAD_REQUEST`, and the message gives the field's path, such
 A handler error reaches the client as follows:
 
 - A gRPC status maps to the nearest tRPC code. Status details go in `error.data.details`, each
-  as protojson.
+  as protojson. A ConnectRPC error maps the same way, for the Connect forwarder.
 - A `*runtime.Error`, from `runtime.NewError(runtime.NotFound, "no session").WithData(...)`,
   reaches the client with its own code, message and data.
 - servicekit sends any other error as `INTERNAL_SERVER_ERROR` and hides its text.
@@ -174,12 +243,15 @@ AddProcedure(runtime.Procedure) error
 ```
 
 A `Procedure` has a path, a type and a handler over raw JSON. A query or mutation sets `Handler`,
-and a subscription sets `Subscribe`. `Subscribe` sends events through an `Emit` function. The adapter
-turns a returned `*runtime.Error` into its library's error. `trpc/servicekit` is under 80 lines.
+and a subscription sets `Subscribe`. `Subscribe` sends events through a `runtime.Sink`, with
+`Send(id, event)`, `LastEventID` and `Live`. A resumable subscription also sets `StreamID`. The
+adapter turns a returned `*runtime.Error` into its library's error. `trpc/servicekit` is about
+130 lines.
 
 ## Tests
 
 - `trpc/tests` holds a fixture service. Its tests serve it through servicekit and check the wire.
+  Each runs three times: in-process, forwarded to gRPC, and forwarded to Connect.
 - `make test-trpc-integration` at the repo root regenerates the fixture and runs them.
 - `TestInterop` runs the pinned `@trpc/client` against the fixture. Run `pnpm install` in
   `trpc/tests/interop` first. `make ci-ts` runs it the way CI does.
