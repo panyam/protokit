@@ -34,7 +34,7 @@ make fuzz-mcp FUZZTIME=5m   # fuzz mcp tool argument decoding. go test runs only
 | `lean/` | `github.com/panyam/protokit/lean` | `protoc-gen-lean`: protobuf-free Go structs with wire encoding on `rt`. See `lean/README.md` |
 | `rt/` | `github.com/panyam/protokit/rt` | Wire runtime that lean's generated code imports. No requirements, standard library only. CI checks both |
 | `mcp/` | `github.com/panyam/protokit/mcp` | `protoc-gen-mcp`: MCP servers from proto services, through `mcp/runtime` and an adapter per MCP library. protokit never imports an MCP library. See `mcp/README.md` |
-| `trpc/` | `github.com/panyam/protokit/trpc` | `protoc-gen-trpc`: tRPC v11 procedures from proto services, through `trpc/runtime`. Its codec flattens oneofs into discriminated unions. Subscriptions can resume, and `variants` adds gRPC and Connect forwarders. See `trpc/README.md` |
+| `trpc/` | `github.com/panyam/protokit/trpc` | `protoc-gen-trpc`: tRPC v11 procedures from proto services, through `trpc/runtime`. Its codec flattens oneofs into discriminated unions. Subscriptions can resume, `input_body`/`output_body` send bare arrays and maps, and `variants` adds gRPC and Connect forwarders. See `trpc/README.md` |
 | `trpc/servicekit/` | `github.com/panyam/protokit/trpc/servicekit` | The `trpc/runtime` adapter for servicekit's `trpc` router. Its own module, so only its users pull in servicekit |
 | `dal/tests`, `lean/tests`, `mcp/tests`, `trpc/tests`, `rt/conformance`, `wasmjs/examples` | not released | Integration fixtures and examples. `rt/conformance` checks `rt` against protowire |
 

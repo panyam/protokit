@@ -209,6 +209,33 @@ ignores fields the message doesn't have, as a tRPC server's zod input strips the
 Bad input fails with `BAD_REQUEST`, and the message gives the field's path, such as
 `invalid input: owner.age: want a 32-bit integer, got "x"`.
 
+### Bare arrays and objects
+
+An rpc takes and returns messages, so a list result sits in a field of a response message. A
+Node tRPC procedure often returns the bare array, and its frontend reads it as one.
+`output_body` sends one field as the whole output, as google.api.http's `response_body` does.
+`input_body` does the same for the input, as its `body` does:
+
+```protobuf
+rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+  option (protokit.trpc.v1.method) = { output_body: "sessions" };
+}
+message ListSessionsResponse { repeated Summary sessions = 1; }
+// sends [{"id":"s1","title":"first"}] in place of {"sessions":[...]}
+
+rpc GetSessions(GetSessionsRequest) returns (SessionsByID) {
+  option (protokit.trpc.v1.method) = { input_body: "ids", output_body: "sessions" };
+}
+message GetSessionsRequest { repeated string ids = 1; }
+message SessionsByID { map<string, Summary> sessions = 1; }
+// takes ["s1","s2"] and sends {"s1":{...},"s2":{...}}
+```
+
+The named field must be the message's only field, and must be repeated or a map. A repeated
+field goes out as an array and a map as an object. An empty field gives `[]` or `{}`, and an
+empty input decodes as an empty field. `output_body` works on queries and mutations, and
+`input_body` on any procedure. The forwarders follow both options.
+
 ## Errors
 
 A handler error reaches the client as follows:
