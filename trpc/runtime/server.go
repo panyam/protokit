@@ -33,14 +33,31 @@ const (
 // decides what any other error looks like to the client.
 type Handler func(ctx context.Context, input json.RawMessage) (json.RawMessage, error)
 
-// Emit sends one subscription event, as JSON, to the client. It returns an error once the
-// client has gone, and the subscription should then return.
-type Emit func(event json.RawMessage) error
+// Sink sends one subscription's events to the client. The adapter makes one per subscription.
+type Sink interface {
+	// Send sends one event, as JSON. A non-empty id makes the event tracked: wsLink keeps the
+	// last id it got and sends it back as lastEventId when it resubscribes. Send returns an
+	// error once the client has gone, and the subscription should then return.
+	Send(id string, event json.RawMessage) error
+	// LastEventID returns the lastEventId the client resubscribed with, or "" on a first
+	// subscribe.
+	LastEventID() string
+	// Live tells the adapter the subscription is listening to its live source. On a resumed
+	// subscription the adapter holds events back until Live, then replays the stored events
+	// after LastEventID, then sends the held ones it didn't replay. Without resume, Live does
+	// nothing.
+	Live() error
+}
 
 // SubscribeHandler runs one subscription until it returns or ctx ends. The adapter cancels ctx
 // when the client stops the subscription or disconnects. A nil return ends the subscription
 // normally. An error reaches the client as for [Handler].
-type SubscribeHandler func(ctx context.Context, input json.RawMessage, emit Emit) error
+type SubscribeHandler func(ctx context.Context, input json.RawMessage, sink Sink) error
+
+// StreamID picks the stream of stored events a resumed subscription replays from. It gets the
+// subscription's input as JSON. It returns "" for input it can't read. The subscription then
+// fails on the same input anyway.
+type StreamID func(input json.RawMessage) string
 
 // Procedure is one tRPC procedure. A query or mutation sets Handler, and a subscription sets
 // Subscribe.
@@ -53,6 +70,9 @@ type Procedure struct {
 	Method    string
 	Handler   Handler
 	Subscribe SubscribeHandler
+	// StreamID is set on a subscription that can resume after a reconnect. An adapter with an
+	// event store replays from the stream it picks. Other adapters ignore it.
+	StreamID StreamID
 }
 
 // Server is the part of a tRPC library that generated code registers with. AddProcedure returns
@@ -78,7 +98,7 @@ func AddProcedures(srv Server, procs ...Procedure) error {
 func check(p Procedure) error {
 	switch p.Type {
 	case Query, Mutation:
-		if p.Handler == nil || p.Subscribe != nil {
+		if p.Handler == nil || p.Subscribe != nil || p.StreamID != nil {
 			return fmt.Errorf("trpc procedure %q: a %s sets Handler only", p.Path, p.Type)
 		}
 	case Subscription:

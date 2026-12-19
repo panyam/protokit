@@ -25,12 +25,12 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 			Type:   runtime.{{ .Type }},
 			Method: {{ str .FullName }},
 {{- if .Subscription }}
-			Subscribe: func(ctx context.Context, input json.RawMessage, emit runtime.Emit) error {
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
 				var in {{ .Input }}
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return err
 				}
-				return runtime.FromError(impl.{{ .GoMethod }}(&in, runtime.NewStream[{{ .Output }}](ctx, emit)))
+				return runtime.FromError(impl.{{ .GoMethod }}(&in, runtime.NewStream[{{ .Output }}](ctx, sink)))
 			},
 {{- else }}
 			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {

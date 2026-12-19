@@ -112,11 +112,15 @@ func TestDuplicatePath(t *testing.T) {
 
 func TestSubscription(t *testing.T) {
 	srv := serve(t, runtime.Procedure{Path: "count", Type: runtime.Subscription,
-		Subscribe: func(ctx context.Context, in json.RawMessage, emit runtime.Emit) error {
+		Subscribe: func(ctx context.Context, in json.RawMessage, sink runtime.Sink) error {
 			var req struct{ N int }
 			json.Unmarshal(in, &req)
 			for i := 1; i <= req.N; i++ {
-				if err := emit(json.RawMessage(`{"i":` + string(rune('0'+i)) + `}`)); err != nil {
+				id := ""
+				if i%2 == 0 {
+					id = "e" + string(rune('0'+i))
+				}
+				if err := sink.Send(id, json.RawMessage(`{"i":`+string(rune('0'+i))+`}`)); err != nil {
 					return err
 				}
 			}
@@ -131,7 +135,7 @@ func TestSubscription(t *testing.T) {
 	want := []string{
 		`{"id":1,"result":{"type":"started"}}`,
 		`{"id":1,"result":{"type":"data","data":{"i":1}}}`,
-		`{"id":1,"result":{"type":"data","data":{"i":2}}}`,
+		`{"id":1,"result":{"type":"data","id":"e2","data":{"id":"e2","data":{"i":2}}}}`,
 		`{"id":1,"error":{"message":"done early","code":-32009,"data":{"code":"CONFLICT","httpStatus":409,"path":"count"}}}`,
 	}
 	for _, w := range want {

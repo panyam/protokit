@@ -22,14 +22,16 @@ func (r *recorder) AddProcedure(p Procedure) error {
 
 func unary(context.Context, json.RawMessage) (json.RawMessage, error) { return nil, nil }
 
-func sub(context.Context, json.RawMessage, Emit) error { return nil }
+func sub(context.Context, json.RawMessage, Sink) error { return nil }
+
+func streamID(json.RawMessage) string { return "" }
 
 func TestAddProcedures(t *testing.T) {
 	r := &recorder{}
 	err := AddProcedures(r,
 		Procedure{Path: "a", Type: Query, Handler: unary},
 		Procedure{Path: "b", Type: Mutation, Handler: unary},
-		Procedure{Path: "c", Type: Subscription, Subscribe: sub},
+		Procedure{Path: "c", Type: Subscription, Subscribe: sub, StreamID: streamID},
 	)
 	if err != nil || strings.Join(r.paths, ",") != "a,b,c" {
 		t.Fatalf("AddProcedures = %v, paths %v", err, r.paths)
@@ -45,6 +47,7 @@ func TestAddProceduresChecksHandlers(t *testing.T) {
 	for name, p := range map[string]Procedure{
 		"query without handler":     {Path: "q", Type: Query},
 		"query with subscribe":      {Path: "q", Type: Query, Handler: unary, Subscribe: sub},
+		"query with stream id":      {Path: "q", Type: Query, Handler: unary, StreamID: streamID},
 		"subscription with handler": {Path: "s", Type: Subscription, Handler: unary},
 		"subscription with neither": {Path: "s", Type: Subscription},
 		"unknown type":              {Path: "x", Type: "stream", Handler: unary},

@@ -45,13 +45,27 @@ func (s *server) AddProcedure(p runtime.Procedure) (err error) {
 	case runtime.Subscription:
 		subscribe := p.Subscribe
 		trpc.Subscription(s.r, p.Path, func(ctx context.Context, in json.RawMessage, sink *trpc.Sink[json.RawMessage]) error {
-			return toTRPC(subscribe(ctx, in, func(ev json.RawMessage) error { return sink.Send(ev) }))
+			return toTRPC(subscribe(ctx, in, sinkOf{sink}))
 		})
 	default:
 		return fmt.Errorf("unknown procedure type %q", p.Type)
 	}
 	return nil
 }
+
+// sinkOf hands servicekit's Sink to a runtime.SubscribeHandler.
+type sinkOf struct{ s *trpc.Sink[json.RawMessage] }
+
+func (k sinkOf) Send(id string, ev json.RawMessage) error {
+	if id == "" {
+		return k.s.Send(ev)
+	}
+	return k.s.SendTracked(id, ev)
+}
+
+func (k sinkOf) LastEventID() string { return k.s.LastEventID() }
+
+func (k sinkOf) Live() error { return k.s.Live() }
 
 func unary(h runtime.Handler) func(context.Context, json.RawMessage) (json.RawMessage, error) {
 	return func(ctx context.Context, in json.RawMessage) (json.RawMessage, error) {

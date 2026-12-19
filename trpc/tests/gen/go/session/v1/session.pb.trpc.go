@@ -75,12 +75,12 @@ func RegisterSessionServiceTRPC(srv runtime.Server, impl SessionServiceTRPCServe
 			Path:   "ai-response",
 			Type:   runtime.Subscription,
 			Method: "session.v1.SessionService.Events",
-			Subscribe: func(ctx context.Context, input json.RawMessage, emit runtime.Emit) error {
+			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
 				var in EventsRequest
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return err
 				}
-				return runtime.FromError(impl.Events(&in, runtime.NewStream[Event](ctx, emit)))
+				return runtime.FromError(impl.Events(&in, runtime.NewStream[Event](ctx, sink)))
 			},
 		},
 		runtime.Procedure{
