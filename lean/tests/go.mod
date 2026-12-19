@@ -3,8 +3,8 @@ module github.com/panyam/protokit/lean/tests
 go 1.24.6
 
 require (
-	github.com/panyam/protokit v0.7.0
-	github.com/panyam/protokit/rt v0.7.0
+	github.com/panyam/protokit v0.7.1
+	github.com/panyam/protokit/rt v0.7.1
 	google.golang.org/protobuf v1.36.11
 )
 
