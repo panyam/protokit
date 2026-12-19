@@ -167,7 +167,11 @@ type MethodOptions struct {
 	// QUERY or MUTATION for a unary rpc. Unset, the method name decides (see ProcedureType).
 	Type ProcedureType `protobuf:"varint,2,opt,name=type,proto3,enum=protokit.trpc.v1.ProcedureType" json:"type,omitempty"`
 	// Leave this rpc out even though its service sets (protokit.trpc.v1.service).
-	Exclude       bool `protobuf:"varint,3,opt,name=exclude,proto3" json:"exclude,omitempty"`
+	Exclude bool `protobuf:"varint,3,opt,name=exclude,proto3" json:"exclude,omitempty"`
+	// Lets a server-streaming rpc resume after a reconnect. It holds the name of a string field
+	// in the request, and that field's value picks the stream of stored events. The servicekit
+	// adapter replays the events after the client's lastEventId once it has an event store.
+	ResumeKey     string `protobuf:"bytes,4,opt,name=resume_key,json=resumeKey,proto3" json:"resume_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -221,6 +225,13 @@ func (x *MethodOptions) GetExclude() bool {
 		return x.Exclude
 	}
 	return false
+}
+
+func (x *MethodOptions) GetResumeKey() string {
+	if x != nil {
+		return x.ResumeKey
+	}
+	return ""
 }
 
 // ServiceOptions makes every rpc of a service a tRPC procedure, and sets how paths are built.
@@ -405,11 +416,13 @@ var File_protokit_trpc_v1_annotations_proto protoreflect.FileDescriptor
 
 const file_protokit_trpc_v1_annotations_proto_rawDesc = "" +
 	"\n" +
-	"\"protokit/trpc/v1/annotations.proto\x12\x10protokit.trpc.v1\x1a google/protobuf/descriptor.proto\"r\n" +
+	"\"protokit/trpc/v1/annotations.proto\x12\x10protokit.trpc.v1\x1a google/protobuf/descriptor.proto\"\x91\x01\n" +
 	"\rMethodOptions\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x123\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x1f.protokit.trpc.v1.ProcedureTypeR\x04type\x12\x18\n" +
-	"\aexclude\x18\x03 \x01(\bR\aexclude\"j\n" +
+	"\aexclude\x18\x03 \x01(\bR\aexclude\x12\x1d\n" +
+	"\n" +
+	"resume_key\x18\x04 \x01(\tR\tresumeKey\"j\n" +
 	"\x0eServiceOptions\x12\x1f\n" +
 	"\vpath_prefix\x18\x01 \x01(\tR\n" +
 	"pathPrefix\x127\n" +

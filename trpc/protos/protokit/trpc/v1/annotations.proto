@@ -82,6 +82,11 @@ message MethodOptions {
 
   // Leave this rpc out even though its service sets (protokit.trpc.v1.service).
   bool exclude = 3;
+
+  // Lets a server-streaming rpc resume after a reconnect. It holds the name of a string field
+  // in the request, and that field's value picks the stream of stored events. The servicekit
+  // adapter replays the events after the client's lastEventId once it has an event store.
+  string resume_key = 4;
 }
 
 // ServiceOptions makes every rpc of a service a tRPC procedure, and sets how paths are built.
