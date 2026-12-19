@@ -62,6 +62,54 @@ func Unmarshal(data []byte, m proto.Message) error {
 	return nil
 }
 
+// MarshalField encodes field of m as the whole JSON value, for a procedure with
+// output_body: a repeated field as a bare array and a map as a bare object. An empty field
+// gives [] or {}. Values encode as in [Marshal]. field is the proto field name, and naming a
+// field m doesn't have, or one that is neither repeated nor a map, is an error.
+func MarshalField(m proto.Message, field string) (json.RawMessage, error) {
+	r := m.ProtoReflect()
+	fd, err := bodyField(r.Descriptor(), field)
+	if err != nil {
+		return nil, err
+	}
+	var e encoder
+	if err := e.value(fd, r.Get(fd), ""); err != nil {
+		return nil, err
+	}
+	return e.buf.Bytes(), nil
+}
+
+// UnmarshalField decodes a bare array or object into field of m, the reverse of
+// [MarshalField], for a procedure with input_body. Empty input and null leave m empty.
+// A decoding failure comes back as an [*Error] with BAD_REQUEST, as in [Unmarshal].
+func UnmarshalField(data []byte, m proto.Message, field string) error {
+	proto.Reset(m)
+	r := m.ProtoReflect()
+	fd, err := bodyField(r.Descriptor(), field)
+	if err != nil {
+		return err
+	}
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || string(trimmed) == "null" {
+		return nil
+	}
+	if err := decodeField(trimmed, r, fd, ""); err != nil {
+		return Errorf(BadRequest, "invalid input: %v", err)
+	}
+	return nil
+}
+
+func bodyField(md protoreflect.MessageDescriptor, field string) (protoreflect.FieldDescriptor, error) {
+	fd := md.Fields().ByName(protoreflect.Name(field))
+	if fd == nil {
+		return nil, fmt.Errorf("trpc: %s has no field %q", md.FullName(), field)
+	}
+	if !fd.IsList() && !fd.IsMap() {
+		return nil, fmt.Errorf("trpc: %s.%s is neither repeated nor a map, so it can't be the whole value", md.FullName(), field)
+	}
+	return fd, nil
+}
+
 // --- shared ---
 
 // oneofInfo says how a oneof encodes. A flattened oneof has a discriminator, and its members'
@@ -497,7 +545,7 @@ func decodeField(raw json.RawMessage, m protoreflect.Message, fd protoreflect.Fi
 	case fd.IsList():
 		var items []json.RawMessage
 		if err := json.Unmarshal(raw, &items); err != nil {
-			return fmt.Errorf("%s: want an array, got %s", path, brief(raw))
+			return fmt.Errorf("%s: want an array, got %s", orRoot(path), brief(raw))
 		}
 		list := m.Mutable(fd).List()
 		for i, item := range items {

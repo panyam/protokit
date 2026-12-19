@@ -48,6 +48,12 @@ const (
 	SessionServiceEventsProcedure = "/session.v1.SessionService/Events"
 	// SessionServiceFollowProcedure is the fully-qualified name of the SessionService's Follow RPC.
 	SessionServiceFollowProcedure = "/session.v1.SessionService/Follow"
+	// SessionServiceListSessionsProcedure is the fully-qualified name of the SessionService's
+	// ListSessions RPC.
+	SessionServiceListSessionsProcedure = "/session.v1.SessionService/ListSessions"
+	// SessionServiceGetSessionsProcedure is the fully-qualified name of the SessionService's
+	// GetSessions RPC.
+	SessionServiceGetSessionsProcedure = "/session.v1.SessionService/GetSessions"
 	// SessionServiceFailProcedure is the fully-qualified name of the SessionService's Fail RPC.
 	SessionServiceFailProcedure = "/session.v1.SessionService/Fail"
 	// SessionServiceInternalProcedure is the fully-qualified name of the SessionService's Internal RPC.
@@ -67,6 +73,11 @@ type SessionServiceClient interface {
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
 	Follow(context.Context, *connect.Request[v1.EventsRequest]) (*connect.ServerStreamForClient[v1.Event], error)
+	// A query whose output is the bare array of summaries.
+	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
+	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
+	// by id.
+	GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error)
 	// Returns the gRPC status the request names, for the error tests.
 	Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error)
 	// Left out of the procedures.
@@ -114,6 +125,18 @@ func NewSessionServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sessionServiceMethods.ByName("Follow")),
 			connect.WithClientOptions(opts...),
 		),
+		listSessions: connect.NewClient[v1.ListSessionsRequest, v1.ListSessionsResponse](
+			httpClient,
+			baseURL+SessionServiceListSessionsProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("ListSessions")),
+			connect.WithClientOptions(opts...),
+		),
+		getSessions: connect.NewClient[v1.GetSessionsRequest, v1.SessionsByID](
+			httpClient,
+			baseURL+SessionServiceGetSessionsProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("GetSessions")),
+			connect.WithClientOptions(opts...),
+		),
 		fail: connect.NewClient[v1.FailRequest, v1.Session](
 			httpClient,
 			baseURL+SessionServiceFailProcedure,
@@ -136,6 +159,8 @@ type sessionServiceClient struct {
 	countSessions *connect.Client[v1.CountSessionsRequest, v1.CountSessionsResponse]
 	events        *connect.Client[v1.EventsRequest, v1.Event]
 	follow        *connect.Client[v1.EventsRequest, v1.Event]
+	listSessions  *connect.Client[v1.ListSessionsRequest, v1.ListSessionsResponse]
+	getSessions   *connect.Client[v1.GetSessionsRequest, v1.SessionsByID]
 	fail          *connect.Client[v1.FailRequest, v1.Session]
 	internal      *connect.Client[v1.GetSessionRequest, v1.Session]
 }
@@ -165,6 +190,16 @@ func (c *sessionServiceClient) Follow(ctx context.Context, req *connect.Request[
 	return c.follow.CallServerStream(ctx, req)
 }
 
+// ListSessions calls session.v1.SessionService.ListSessions.
+func (c *sessionServiceClient) ListSessions(ctx context.Context, req *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error) {
+	return c.listSessions.CallUnary(ctx, req)
+}
+
+// GetSessions calls session.v1.SessionService.GetSessions.
+func (c *sessionServiceClient) GetSessions(ctx context.Context, req *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error) {
+	return c.getSessions.CallUnary(ctx, req)
+}
+
 // Fail calls session.v1.SessionService.Fail.
 func (c *sessionServiceClient) Fail(ctx context.Context, req *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error) {
 	return c.fail.CallUnary(ctx, req)
@@ -188,6 +223,11 @@ type SessionServiceHandler interface {
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
 	Follow(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error
+	// A query whose output is the bare array of summaries.
+	ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error)
+	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
+	// by id.
+	GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error)
 	// Returns the gRPC status the request names, for the error tests.
 	Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error)
 	// Left out of the procedures.
@@ -231,6 +271,18 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sessionServiceMethods.ByName("Follow")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sessionServiceListSessionsHandler := connect.NewUnaryHandler(
+		SessionServiceListSessionsProcedure,
+		svc.ListSessions,
+		connect.WithSchema(sessionServiceMethods.ByName("ListSessions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceGetSessionsHandler := connect.NewUnaryHandler(
+		SessionServiceGetSessionsProcedure,
+		svc.GetSessions,
+		connect.WithSchema(sessionServiceMethods.ByName("GetSessions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	sessionServiceFailHandler := connect.NewUnaryHandler(
 		SessionServiceFailProcedure,
 		svc.Fail,
@@ -255,6 +307,10 @@ func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.Handler
 			sessionServiceEventsHandler.ServeHTTP(w, r)
 		case SessionServiceFollowProcedure:
 			sessionServiceFollowHandler.ServeHTTP(w, r)
+		case SessionServiceListSessionsProcedure:
+			sessionServiceListSessionsHandler.ServeHTTP(w, r)
+		case SessionServiceGetSessionsProcedure:
+			sessionServiceGetSessionsHandler.ServeHTTP(w, r)
 		case SessionServiceFailProcedure:
 			sessionServiceFailHandler.ServeHTTP(w, r)
 		case SessionServiceInternalProcedure:
@@ -286,6 +342,14 @@ func (UnimplementedSessionServiceHandler) Events(context.Context, *connect.Reque
 
 func (UnimplementedSessionServiceHandler) Follow(context.Context, *connect.Request[v1.EventsRequest], *connect.ServerStream[v1.Event]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.Follow is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) ListSessions(context.Context, *connect.Request[v1.ListSessionsRequest]) (*connect.Response[v1.ListSessionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.ListSessions is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) GetSessions(context.Context, *connect.Request[v1.GetSessionsRequest]) (*connect.Response[v1.SessionsByID], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("session.v1.SessionService.GetSessions is not implemented"))
 }
 
 func (UnimplementedSessionServiceHandler) Fail(context.Context, *connect.Request[v1.FailRequest]) (*connect.Response[v1.Session], error) {

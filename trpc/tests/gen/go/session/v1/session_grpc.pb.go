@@ -27,6 +27,8 @@ const (
 	SessionService_CountSessions_FullMethodName = "/session.v1.SessionService/CountSessions"
 	SessionService_Events_FullMethodName        = "/session.v1.SessionService/Events"
 	SessionService_Follow_FullMethodName        = "/session.v1.SessionService/Follow"
+	SessionService_ListSessions_FullMethodName  = "/session.v1.SessionService/ListSessions"
+	SessionService_GetSessions_FullMethodName   = "/session.v1.SessionService/GetSessions"
 	SessionService_Fail_FullMethodName          = "/session.v1.SessionService/Fail"
 	SessionService_Internal_FullMethodName      = "/session.v1.SessionService/Internal"
 )
@@ -46,6 +48,11 @@ type SessionServiceClient interface {
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
 	Follow(ctx context.Context, in *EventsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Event], error)
+	// A query whose output is the bare array of summaries.
+	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
+	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
+	// by id.
+	GetSessions(ctx context.Context, in *GetSessionsRequest, opts ...grpc.CallOption) (*SessionsByID, error)
 	// Returns the gRPC status the request names, for the error tests.
 	Fail(ctx context.Context, in *FailRequest, opts ...grpc.CallOption) (*Session, error)
 	// Left out of the procedures.
@@ -128,6 +135,26 @@ func (c *sessionServiceClient) Follow(ctx context.Context, in *EventsRequest, op
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SessionService_FollowClient = grpc.ServerStreamingClient[Event]
 
+func (c *sessionServiceClient) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSessionsResponse)
+	err := c.cc.Invoke(ctx, SessionService_ListSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) GetSessions(ctx context.Context, in *GetSessionsRequest, opts ...grpc.CallOption) (*SessionsByID, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SessionsByID)
+	err := c.cc.Invoke(ctx, SessionService_GetSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) Fail(ctx context.Context, in *FailRequest, opts ...grpc.CallOption) (*Session, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Session)
@@ -163,6 +190,11 @@ type SessionServiceServer interface {
 	// A subscription that resumes after a reconnect. The tests' hub publishes its events, with
 	// the ids e1, e2 and so on per session.
 	Follow(*EventsRequest, grpc.ServerStreamingServer[Event]) error
+	// A query whose output is the bare array of summaries.
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
+	// A query whose input is a bare array of ids, and whose output is a bare object of summaries
+	// by id.
+	GetSessions(context.Context, *GetSessionsRequest) (*SessionsByID, error)
 	// Returns the gRPC status the request names, for the error tests.
 	Fail(context.Context, *FailRequest) (*Session, error)
 	// Left out of the procedures.
@@ -191,6 +223,12 @@ func (UnimplementedSessionServiceServer) Events(*EventsRequest, grpc.ServerStrea
 }
 func (UnimplementedSessionServiceServer) Follow(*EventsRequest, grpc.ServerStreamingServer[Event]) error {
 	return status.Error(codes.Unimplemented, "method Follow not implemented")
+}
+func (UnimplementedSessionServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSessions not implemented")
+}
+func (UnimplementedSessionServiceServer) GetSessions(context.Context, *GetSessionsRequest) (*SessionsByID, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSessions not implemented")
 }
 func (UnimplementedSessionServiceServer) Fail(context.Context, *FailRequest) (*Session, error) {
 	return nil, status.Error(codes.Unimplemented, "method Fail not implemented")
@@ -295,6 +333,42 @@ func _SessionService_Follow_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type SessionService_FollowServer = grpc.ServerStreamingServer[Event]
 
+func _SessionService_ListSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ListSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ListSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ListSessions(ctx, req.(*ListSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_GetSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).GetSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_GetSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).GetSessions(ctx, req.(*GetSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_Fail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(FailRequest)
 	if err := dec(in); err != nil {
@@ -349,6 +423,14 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CountSessions",
 			Handler:    _SessionService_CountSessions_Handler,
+		},
+		{
+			MethodName: "ListSessions",
+			Handler:    _SessionService_ListSessions_Handler,
+		},
+		{
+			MethodName: "GetSessions",
+			Handler:    _SessionService_GetSessions_Handler,
 		},
 		{
 			MethodName: "Fail",

@@ -64,6 +64,18 @@ for (const [name, mount, transformer] of [
     assert.deepEqual(c, { count: 3 });
   });
 
+  test(`${name}: bare array and object bodies`, async () => {
+    assert.deepEqual(await client.query('list-sessions'), [
+      { id: 's1', title: 'first' },
+      { id: 's2', title: 'second' },
+    ]);
+    assert.deepEqual(await client.query('get-sessions', ['s1', 's2']), {
+      s1: { id: 's1', title: 'title s1' },
+      s2: { id: 's2', title: 'title s2' },
+    });
+    assert.deepEqual(await client.query('get-sessions'), {});
+  });
+
   test(`${name}: errors carry the mapped tRPC code`, async () => {
     for (const [code, want, status] of [
       [5, 'NOT_FOUND', 404],

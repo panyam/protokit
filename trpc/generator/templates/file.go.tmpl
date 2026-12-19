@@ -28,7 +28,7 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 {{- if .Subscription }}
 			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return err
 				}
 				return runtime.FromError(impl.{{ .GoMethod }}(&in, runtime.NewStream[{{ .Output }}](ctx, sink)))
@@ -36,7 +36,7 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 {{- if .StreamID }}
 			StreamID: func(input json.RawMessage) string {
 				var in {{ .Input }}
-				if runtime.Unmarshal(input, &in) != nil {
+				if {{ .Decode }} != nil {
 					return ""
 				}
 				return in.{{ .StreamID }}()
@@ -45,14 +45,14 @@ func Register{{ .Name }}TRPC(srv runtime.Server, impl {{ .Name }}TRPCServer) err
 {{- else }}
 			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return nil, err
 				}
 				out, err := impl.{{ .GoMethod }}(ctx, &in)
 				if err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(out)
+				return {{ .Encode "out" }}
 			},
 {{- end }}
 		},
@@ -86,7 +86,7 @@ func Forward{{ .Name }}TRPCToGRPC(srv runtime.Server, client {{ .Name }}TRPCGRPC
 {{- if .Subscription }}
 			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return err
 				}
 				events, err := client.{{ .GoMethod }}(ctx, &in)
@@ -110,14 +110,14 @@ func Forward{{ .Name }}TRPCToGRPC(srv runtime.Server, client {{ .Name }}TRPCGRPC
 {{- else }}
 			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return nil, err
 				}
 				out, err := client.{{ .GoMethod }}(ctx, &in)
 				if err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(out)
+				return {{ .Encode "out" }}
 			},
 {{- end }}
 		},
@@ -152,7 +152,7 @@ func Forward{{ .Name }}TRPCToConnect(srv runtime.Server, client {{ .Name }}TRPCC
 {{- if .Subscription }}
 			Subscribe: func(ctx context.Context, input json.RawMessage, sink runtime.Sink) error {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return err
 				}
 				events, err := client.{{ .GoMethod }}(ctx, connect.NewRequest(&in))
@@ -171,14 +171,14 @@ func Forward{{ .Name }}TRPCToConnect(srv runtime.Server, client {{ .Name }}TRPCC
 {{- else }}
 			Handler: func(ctx context.Context, input json.RawMessage) (json.RawMessage, error) {
 				var in {{ .Input }}
-				if err := runtime.Unmarshal(input, &in); err != nil {
+				if err := {{ .Decode }}; err != nil {
 					return nil, err
 				}
 				resp, err := client.{{ .GoMethod }}(ctx, connect.NewRequest(&in))
 				if err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(resp.Msg)
+				return {{ .Encode "resp.Msg" }}
 			},
 {{- end }}
 		},
