@@ -17,8 +17,3 @@ require (
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
-
-replace (
-	github.com/panyam/protokit => ../..
-	github.com/panyam/protokit/trpc => ..
-)

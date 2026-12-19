@@ -6,5 +6,3 @@ require (
 	github.com/panyam/protokit v0.7.1
 	google.golang.org/protobuf v1.36.11
 )
-
-replace github.com/panyam/protokit => ..
