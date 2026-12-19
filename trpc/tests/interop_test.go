@@ -2,11 +2,15 @@ package tests
 
 import (
 	"context"
+	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -40,7 +44,46 @@ func TestInterop(t *testing.T) {
 		mux.Handle(mount, h)
 		mux.Handle(mount+"/", h)
 	}
-	srv := httptest.NewServer(mux)
+
+	// The resume test publishes Follow's events and drops the client's WebSocket through these.
+	// With wait, publish first waits for the session to have a listener, since a first subscribe
+	// replays nothing.
+	var mu sync.Mutex
+	var sockets []net.Conn
+	mux.HandleFunc("POST /control/publish", func(w http.ResponseWriter, r *http.Request) {
+		session := r.URL.Query().Get("session")
+		if r.URL.Query().Has("wait") {
+			h.waitListener(session)
+		}
+		n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+		var ids []string
+		for range n {
+			id, err := h.publish(session)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			ids = append(ids, id)
+		}
+		json.NewEncoder(w).Encode(ids)
+	})
+	mux.HandleFunc("POST /control/drop", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, c := range sockets {
+			c.Close()
+		}
+		sockets = nil
+	})
+	srv := httptest.NewUnstartedServer(mux)
+	srv.Config.ConnState = func(c net.Conn, state http.ConnState) {
+		if state == http.StateHijacked {
+			mu.Lock()
+			defer mu.Unlock()
+			sockets = append(sockets, c)
+		}
+	}
+	srv.Start()
 	defer srv.Close()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

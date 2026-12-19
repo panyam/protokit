@@ -124,4 +124,45 @@ for (const [name, mount, transformer] of [
       wsClient.close();
     }
   });
+
+  test(`${name}: a tracked subscription resumes after a dropped socket`, { timeout: 5000 }, async () => {
+    const session = `follow-${name}`;
+    const control = (what, query = '') =>
+      fetch(`${base}/control/${what}${query}`, { method: 'POST' }).then((r) => {
+        assert.equal(r.status, 200, `control/${what}`);
+        return r.text();
+      });
+    const wsClient = createWSClient({ url: base.replace(/^http/, 'ws') + mount, retryDelayMs: () => 200 });
+    const ws = createTRPCUntypedClient({
+      links: [wsLink({ client: wsClient, ...(transformer ? { transformer } : {}) })],
+    });
+    const got = [];
+    let waiter;
+    const received = (n) => new Promise((resolve) => {
+      waiter = () => got.length >= n && resolve();
+      waiter();
+    });
+    const sub = ws.subscription('follow', { sessionId: session }, {
+      onData: (ev) => {
+        got.push(ev);
+        waiter?.();
+      },
+      onError: (err) => assert.fail(err),
+    });
+    try {
+      await control('publish', `?session=${session}&n=3&wait`);
+      await received(3);
+      await control('drop');
+      // The socket is gone, so e4 and e5 only reach the store. wsLink reconnects after 200ms
+      // and resubscribes with lastEventId e3.
+      await control('publish', `?session=${session}&n=2`);
+      await received(5);
+      await new Promise((r) => setTimeout(r, 100));
+      assert.deepEqual(got.map((e) => e.id), ['e1', 'e2', 'e3', 'e4', 'e5']);
+      assert.deepEqual(got[4].data, { sessionId: session, kind: 'processing-begin', messageId: 'e5' });
+    } finally {
+      sub.unsubscribe();
+      wsClient.close();
+    }
+  });
 }
