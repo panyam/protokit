@@ -4,7 +4,7 @@
 package bookservicev1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -20,7 +20,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -131,14 +131,9 @@ func ForwardBookServiceToGRPC(srv runtime.Server, client BookServiceGRPCClient, 
 	)
 }
 
-// ConnectBookServiceClient is the ConnectRPC client interface for forwarding.
-type ConnectBookServiceClient interface {
-	SearchBooks(ctx context.Context, req *connect.Request[SearchBooksRequest]) (*connect.Response[SearchBooksResponse], error)
-	ReviewBook(ctx context.Context, req *connect.Request[ReviewBookRequest]) (*connect.Response[ReviewBookResponse], error)
-}
-
-// ForwardBookServiceToConnect registers MCP tools that forward to a ConnectRPC BookService client.
-func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceClient, opts ...runtime.Option) error {
+// ForwardBookServiceToConnect registers MCP tools that forward to BookService through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardBookServiceToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -153,11 +148,11 @@ func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.SearchBooks(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp SearchBooksResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("SearchBooks"), Procedure: "/bookservice.v1.BookService/SearchBooks"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoSummaryStructuredResult(resp.Msg, "Found {total} books matching query")
+				return runtime.ProtoSummaryStructuredResult(&resp, "Found {total} books matching query")
 			},
 		},
 		runtime.Tool{
@@ -172,11 +167,11 @@ func ForwardBookServiceToConnect(srv runtime.Server, client ConnectBookServiceCl
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.ReviewBook(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp ReviewBookResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("ReviewBook"), Procedure: "/bookservice.v1.BookService/ReviewBook"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)
@@ -286,14 +281,9 @@ func ForwardBookServiceResourcesToGRPC(srv runtime.Server, client BookServiceRes
 	return nil
 }
 
-// ConnectBookServiceResourceClient is the ConnectRPC client interface for resource forwarding.
-type ConnectBookServiceResourceClient interface {
-	GetBook(ctx context.Context, req *connect.Request[GetBookRequest]) (*connect.Response[GetBookResponse], error)
-	GetAuthorBooks(ctx context.Context, req *connect.Request[GetAuthorBooksRequest]) (*connect.Response[GetAuthorBooksResponse], error)
-}
-
-// ForwardBookServiceResourcesToConnect registers MCP resources that forward to a ConnectRPC BookService client.
-func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBookServiceResourceClient, opts ...runtime.Option) error {
+// ForwardBookServiceResourcesToConnect registers MCP resources that forward to BookService
+// through a connect-go v2 client.
+func ForwardBookServiceResourcesToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	if err := srv.AddResourceTemplate(runtime.ResourceTemplate{
 		URITemplate: "book://{book_id}",
@@ -306,11 +296,11 @@ func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBook
 			if err := runtime.BindParams(params, &in); err != nil {
 				return runtime.ResourceResult{}, err
 			}
-			resp, err := client.GetBook(ctx, connect.NewRequest(&in))
-			if err != nil {
+			var resp GetBookResponse
+			if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("GetBook"), Procedure: "/bookservice.v1.BookService/GetBook"}, &in, &resp); err != nil {
 				return runtime.ResourceResult{}, err
 			}
-			return runtime.ProtoResourceResult(resp.Msg, uri, "application/json")
+			return runtime.ProtoResourceResult(&resp, uri, "application/json")
 		},
 	}); err != nil {
 		return fmt.Errorf("resource template %q: %w", "book://{book_id}", err)
@@ -326,11 +316,11 @@ func ForwardBookServiceResourcesToConnect(srv runtime.Server, client ConnectBook
 			if err := runtime.BindParams(params, &in); err != nil {
 				return runtime.ResourceResult{}, err
 			}
-			resp, err := client.GetAuthorBooks(ctx, connect.NewRequest(&in))
-			if err != nil {
+			var resp GetAuthorBooksResponse
+			if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("GetAuthorBooks"), Procedure: "/bookservice.v1.BookService/GetAuthorBooks"}, &in, &resp); err != nil {
 				return runtime.ResourceResult{}, err
 			}
-			return runtime.ProtoResourceResult(resp.Msg, uri, "application/json")
+			return runtime.ProtoResourceResult(&resp, uri, "application/json")
 		},
 	}); err != nil {
 		return fmt.Errorf("resource template %q: %w", "author://{author_id}/books", err)
@@ -446,14 +436,9 @@ func ForwardBookServicePromptsToGRPC(srv runtime.Server, client BookServicePromp
 	)
 }
 
-// ConnectBookServicePromptClient is the ConnectRPC client interface for prompt forwarding.
-type ConnectBookServicePromptClient interface {
-	SummarizeBook(ctx context.Context, req *connect.Request[SummarizeBookRequest]) (*connect.Response[SummarizeBookResponse], error)
-	RecommendBooks(ctx context.Context, req *connect.Request[RecommendBooksRequest]) (*connect.Response[RecommendBooksResponse], error)
-}
-
-// ForwardBookServicePromptsToConnect registers MCP prompts that forward to a ConnectRPC BookService client.
-func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookServicePromptClient, opts ...runtime.Option) error {
+// ForwardBookServicePromptsToConnect registers MCP prompts that forward to BookService through a
+// connect-go v2 client.
+func ForwardBookServicePromptsToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddPrompts(srv,
 		runtime.Prompt{
@@ -469,11 +454,11 @@ func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookSe
 				if err := runtime.BindPromptArgs(args, &in); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				resp, err := client.SummarizeBook(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp SummarizeBookResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("SummarizeBook"), Procedure: "/bookservice.v1.BookService/SummarizeBook"}, &in, &resp); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				return runtime.ProtoPromptResult(resp.Msg)
+				return runtime.ProtoPromptResult(&resp)
 			},
 		},
 		runtime.Prompt{
@@ -490,11 +475,11 @@ func ForwardBookServicePromptsToConnect(srv runtime.Server, client ConnectBookSe
 				if err := runtime.BindPromptArgs(args, &in); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				resp, err := client.RecommendBooks(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp RecommendBooksResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("RecommendBooks"), Procedure: "/bookservice.v1.BookService/RecommendBooks"}, &in, &resp); err != nil {
 					return runtime.PromptResult{}, err
 				}
-				return runtime.ProtoPromptResult(resp.Msg)
+				return runtime.ProtoPromptResult(&resp)
 			},
 		},
 	)

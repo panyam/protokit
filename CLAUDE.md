@@ -68,7 +68,8 @@ protokit/
 ├── graph/       # Source/target message index: lookups, converter checks, missing types
 ├── golang/      # Go-target layers: only Go generators use these
 │   ├── gotypes/ # Proto field to Go type, with hooks for message names and well-known types
-│   └── convert/ # Builds Go conversion code between two message shapes
+│   ├── convert/ # Builds Go conversion code between two message shapes
+│   └── connectgo/ # The connect.Spec expression and v2 import rewrite the Connect forwarders use
 └── testutil/    # In-memory proto descriptor builders for testing
 ```
 

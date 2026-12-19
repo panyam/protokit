@@ -6,7 +6,7 @@ require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20261204210525-474a40234d2e.2
 	cloud.google.com/go/iam v1.16.0
 	cloud.google.com/go/longrunning v1.6.0
-	connectrpc.com/connect v1.19.1
+	connectrpc.com/connect/v2 v2.2.0
 	github.com/panyam/protokit v0.7.1
 	github.com/panyam/protokit/mcp v0.7.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2

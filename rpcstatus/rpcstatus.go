@@ -49,29 +49,34 @@ type Status struct {
 //
 // ok is false when err holds no status.
 func FromError(err error) (st Status, ok bool) {
-	return find(err, statusOf)
+	return find(err, statusOf, true)
 }
 
 // FromConnectError finds a ConnectRPC *connect.Error in err and returns its code, message and
 // details as a Status. connect numbers its codes as gRPC does. The error is read through its
-// methods, Code, Message and Details, so this package doesn't import connect. Chains and
-// wrappers work as in [FromError].
+// methods, Code, Message and Details, so this package doesn't import connect. It walks chains
+// and joined errors as errors.As does. The message is always the connect error's own, even
+// under a wrapper, as errors.As into *connect.Error gives it. connect-go v2's client returns
+// every call's error inside errors.Join, so grpc's rule of taking the wrapper's text would
+// prefix each message with its code.
 //
 // ok is false when err holds no connect error.
 func FromConnectError(err error) (st Status, ok bool) {
-	return find(err, connectStatusOf)
+	return find(err, connectStatusOf, false)
 }
 
 // find walks err's chain as errors.As does and returns the first status read finds. read's
 // hasMethod stops the walk at an error shaped like a status holder, even when it holds none.
-func find(err error, read func(error) (s Status, hasMethod, ok bool)) (st Status, ok bool) {
+// With wrapperText, a status found under a wrapper takes the wrapper's whole text as its
+// message, as grpc's status.FromError does.
+func find(err error, read func(error) (s Status, hasMethod, ok bool), wrapperText bool) (st Status, ok bool) {
 	var walk func(e error, top bool) bool
 	walk = func(e error, top bool) bool {
 		if e == nil {
 			return false
 		}
 		if s, hasMethod, isStatus := read(e); hasMethod {
-			if isStatus && !top {
+			if isStatus && !top && wrapperText {
 				s.Message = err.Error()
 			}
 			st, ok = s, isStatus
@@ -105,8 +110,8 @@ func statusOf(e error) (s Status, hasMethod, ok bool) {
 }
 
 // connectStatusOf reads a *connect.Error through its methods: Code() returns an unsigned code,
-// Message() the text without the code, and Details() a slice whose elements have Type() and
-// Bytes(). Type is the detail's full message name, without the type URL prefix.
+// Message() the text without the code, and Details() a slice of details (see detailOf). A
+// detail's Type is its full message name, without the type URL prefix.
 func connectStatusOf(e error) (s Status, hasMethod, ok bool) {
 	v := reflect.ValueOf(e)
 	if isNilValue(v) {
@@ -123,16 +128,30 @@ func connectStatusOf(e error) (s Status, hasMethod, ok bool) {
 		if isNilValue(d) {
 			continue
 		}
-		typ, data := method(d, "Type", reflect.String), method(d, "Bytes", reflect.Slice)
-		if !typ.IsValid() || !data.IsValid() {
+		typ, data, ok := detailOf(d)
+		if !ok {
 			continue
 		}
-		s.Details = append(s.Details, &anypb.Any{
-			TypeUrl: "type.googleapis.com/" + typ.Call(nil)[0].String(),
-			Value:   data.Call(nil)[0].Bytes(),
-		})
+		s.Details = append(s.Details, &anypb.Any{TypeUrl: "type.googleapis.com/" + typ, Value: data})
 	}
 	return s, true, true
+}
+
+// detailOf reads one connect error detail. connect-go v1's *ErrorDetail has Type() and Bytes()
+// methods. v2's is a struct with Type and Value fields.
+func detailOf(d reflect.Value) (typ string, data []byte, ok bool) {
+	if t, b := method(d, "Type", reflect.String), method(d, "Bytes", reflect.Slice); t.IsValid() && b.IsValid() {
+		return t.Call(nil)[0].String(), b.Call(nil)[0].Bytes(), true
+	}
+	sv := reflect.Indirect(d)
+	if sv.Kind() != reflect.Struct {
+		return "", nil, false
+	}
+	t, v := sv.FieldByName("Type"), sv.FieldByName("Value")
+	if !t.IsValid() || t.Kind() != reflect.String || !v.IsValid() || v.Kind() != reflect.Slice || v.Type().Elem().Kind() != reflect.Uint8 {
+		return "", nil, false
+	}
+	return t.String(), v.Bytes(), true
 }
 
 // method returns v's method name when it takes no arguments and returns one value of kind out.

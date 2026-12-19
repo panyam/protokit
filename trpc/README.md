@@ -95,12 +95,19 @@ The `variants` option adds forwarders. A tRPC server then fronts a service runni
 ```go
 conn, _ := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 err := sessionv1.ForwardSessionServiceTRPCToGRPC(servicekit.New(r), sessionv1.NewSessionServiceClient(conn))
+
+// connect-go v2: connectrpc.com/connect/v2 and its connecthttp package
+client := connect.NewClient(connecthttp.NewTransport(http.DefaultClient, baseURL))
+err = sessionv1.ForwardSessionServiceTRPCToConnect(servicekit.New(r), client)
 ```
 
-Each forwarder takes an interface with only the procedures' methods, so the client
-protoc-gen-go-grpc or protoc-gen-connect-go generates satisfies it. Repeat the option for both,
-since protoc splits plugin options on commas. The connect forwarder needs connect-go v1. A
-forwarded subscription sends its events untracked, so it can't resume.
+The gRPC forwarder takes an interface with only the procedures' methods, so the client
+protoc-gen-go-grpc generates satisfies it. The Connect forwarder takes connect-go v2's
+`*connect.Client`, the same one you pass to the generated `NewSessionServiceClient`. It calls
+`CallUnary` and `CallServerStream` itself, because v2's per-rpc stream types live in the
+`...connect` package, and the forwarder's package can't import it. Repeat the option for both,
+since protoc splits plugin options on commas. connect-go v1 isn't supported. A forwarded
+subscription sends its events untracked, so it can't resume.
 
 ## Resume a subscription
 
@@ -278,7 +285,8 @@ adapter turns a returned `*runtime.Error` into its library's error. `trpc/servic
 ## Tests
 
 - `trpc/tests` holds a fixture service. Its tests serve it through servicekit and check the wire.
-  Each runs three times: in-process, forwarded to gRPC, and forwarded to Connect.
+  Each runs three times: in-process, forwarded to gRPC, and forwarded to Connect (connect-go
+  v2).
 - `make test-trpc-integration` at the repo root regenerates the fixture and runs them.
 - `TestInterop` runs the pinned `@trpc/client` against the fixture. Run `pnpm install` in
   `trpc/tests/interop` first. `make ci-ts` runs it the way CI does.

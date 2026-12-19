@@ -4,7 +4,7 @@
 package bytestreammcp
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
@@ -21,7 +21,7 @@ var (
 	_ = fmt.Errorf
 	_ = runtime.BindProto // unused import guard for runtime
 	_ grpc.ClientConnInterface
-	_ connect.Request[struct{}]
+	_ *connect.Client
 	_ time.Duration
 )
 
@@ -90,13 +90,9 @@ func ForwardByteStreamToGRPC(srv runtime.Server, client ByteStreamGRPCClient, op
 	)
 }
 
-// ConnectByteStreamClient is the ConnectRPC client interface for forwarding.
-type ConnectByteStreamClient interface {
-	QueryWriteStatus(ctx context.Context, req *connect.Request[bytestream.QueryWriteStatusRequest]) (*connect.Response[bytestream.QueryWriteStatusResponse], error)
-}
-
-// ForwardByteStreamToConnect registers MCP tools that forward to a ConnectRPC ByteStream client.
-func ForwardByteStreamToConnect(srv runtime.Server, client ConnectByteStreamClient, opts ...runtime.Option) error {
+// ForwardByteStreamToConnect registers MCP tools that forward to ByteStream through a
+// connect-go v2 client, the one connect.NewClient returns.
+func ForwardByteStreamToConnect(srv runtime.Server, client *connect.Client, opts ...runtime.Option) error {
 	srv = runtime.WithOptions(srv, opts...)
 	return runtime.AddTools(srv,
 		runtime.Tool{
@@ -110,11 +106,11 @@ func ForwardByteStreamToConnect(srv runtime.Server, client ConnectByteStreamClie
 				if err := runtime.BindProto(args, &in); err != nil {
 					return runtime.ErrorResult(err.Error()), nil
 				}
-				resp, err := client.QueryWriteStatus(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp bytestream.QueryWriteStatusResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: bytestream.File_google_bytestream_bytestream_proto.Services().ByName("ByteStream").Methods().ByName("QueryWriteStatus"), Procedure: "/google.bytestream.ByteStream/QueryWriteStatus"}, &in, &resp); err != nil {
 					return runtime.RPCError(err)
 				}
-				return runtime.ProtoTextResult(resp.Msg)
+				return runtime.ProtoTextResult(&resp)
 			},
 		},
 	)

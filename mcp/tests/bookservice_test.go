@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectinprocess"
 	"github.com/panyam/protokit/mcp/internal/assert"
 	"github.com/panyam/protokit/mcp/internal/require"
 	"github.com/panyam/protokit/mcp/runtime"
@@ -315,34 +316,49 @@ func TestForwardToGRPC(t *testing.T) {
 	assert.Equal(t, "Unavailable", normalize(t, result.StructuredContent).(map[string]any)["code"])
 }
 
-type connectClient struct{ err error }
-
-func (c connectClient) SearchBooks(ctx context.Context, req *connect.Request[booksv1.SearchBooksRequest]) (*connect.Response[booksv1.SearchBooksResponse], error) {
-	if c.err != nil {
-		return nil, c.err
-	}
-	resp, err := bookService{}.SearchBooks(ctx, req.Msg)
-	return connect.NewResponse(resp), err
+// connectClient returns a connect-go v2 client whose in-process server answers SearchBooks with
+// bookService, or with err when it isn't nil.
+func connectClient(t *testing.T, err error) *connect.Client {
+	t.Helper()
+	server := connect.NewServer()
+	server.Register(connect.Method{
+		Spec: connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     booksv1.File_bookservice_v1_service_proto.Services().ByName("BookService").Methods().ByName("SearchBooks"),
+			Procedure:  "/bookservice.v1.BookService/SearchBooks",
+		},
+		Handler: func(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+			var in booksv1.SearchBooksRequest
+			if rerr := stream.Receive(&in); rerr != nil {
+				return rerr
+			}
+			if err != nil {
+				return err
+			}
+			resp, serr := bookService{}.SearchBooks(ctx, &in)
+			if serr != nil {
+				return serr
+			}
+			return stream.Send(resp)
+		},
+	})
+	return connect.NewClient(connectinprocess.New(server))
 }
 
-func (c connectClient) ReviewBook(context.Context, *connect.Request[booksv1.ReviewBookRequest]) (*connect.Response[booksv1.ReviewBookResponse], error) {
-	return nil, c.err
-}
-
-// TestForwardToConnect checks the connect variant. A connect error has no GRPCStatus method,
-// so it comes back as text alone, as it did in mcpkit.
+// TestForwardToConnect checks the connect variant against a connect-go v2 server in-process. A
+// connect error gets the same structured result as a gRPC status.
 func TestForwardToConnect(t *testing.T) {
 	srv := &recorder{}
-	require.NoError(t, booksv1.ForwardBookServiceToConnect(srv, connectClient{}))
+	require.NoError(t, booksv1.ForwardBookServiceToConnect(srv, connectClient(t, nil)))
 	result, err := srv.tool("books_search").Handler(context.Background(), json.RawMessage(`{"genre":"programming"}`))
 	require.NoError(t, err)
 	assert.Equal(t, "Found 2 books matching query", result.Content[0].Text)
 
 	srv = &recorder{}
-	require.NoError(t, booksv1.ForwardBookServiceToConnect(srv, connectClient{err: connect.NewError(connect.CodeNotFound, errors.New("missing"))}))
+	require.NoError(t, booksv1.ForwardBookServiceToConnect(srv, connectClient(t, connect.NewError(connect.CodeNotFound, "missing"))))
 	result, err = srv.tool("books_search").Handler(context.Background(), nil)
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
-	assert.Equal(t, "not_found: missing", result.Content[0].Text)
-	assert.Nil(t, result.StructuredContent)
+	assert.Equal(t, "missing", result.Content[0].Text)
+	assert.Equal(t, map[string]any{"code": "NotFound", "message": "missing"}, result.StructuredContent)
 }

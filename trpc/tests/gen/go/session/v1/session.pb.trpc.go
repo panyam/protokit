@@ -4,7 +4,7 @@
 package sessionv1
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
 	json "encoding/json"
 	errors "errors"
@@ -334,23 +334,11 @@ func ForwardSessionServiceTRPCToGRPC(srv runtime.Server, client SessionServiceTR
 	)
 }
 
-// SessionServiceTRPCConnectClient is the part of SessionService's ConnectRPC client that
-// ForwardSessionServiceTRPCToConnect calls. The client protoc-gen-connect-go generates satisfies it.
-type SessionServiceTRPCConnectClient interface {
-	GetSession(ctx context.Context, req *connect.Request[GetSessionRequest]) (*connect.Response[Session], error)
-	RenameSession(ctx context.Context, req *connect.Request[RenameSessionRequest]) (*connect.Response[Session], error)
-	CountSessions(ctx context.Context, req *connect.Request[CountSessionsRequest]) (*connect.Response[CountSessionsResponse], error)
-	Events(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
-	Follow(ctx context.Context, req *connect.Request[EventsRequest]) (*connect.ServerStreamForClient[Event], error)
-	ListSessions(ctx context.Context, req *connect.Request[ListSessionsRequest]) (*connect.Response[ListSessionsResponse], error)
-	GetSessions(ctx context.Context, req *connect.Request[GetSessionsRequest]) (*connect.Response[SessionsByID], error)
-	Fail(ctx context.Context, req *connect.Request[FailRequest]) (*connect.Response[Session], error)
-}
-
 // ForwardSessionServiceTRPCToConnect adds SessionService's procedures to srv, served by calling
-// client. A connect error maps to its tRPC code. A forwarded subscription sends its events
-// untracked, so it can't resume after a reconnect.
-func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServiceTRPCConnectClient) error {
+// SessionService through a connect-go v2 client, the one connect.NewClient returns. A connect error
+// maps to its tRPC code. A forwarded subscription sends its events untracked, so it can't
+// resume after a reconnect.
+func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client *connect.Client) error {
 	return runtime.AddProcedures(srv,
 		runtime.Procedure{
 			Path:   "get-session",
@@ -361,11 +349,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return nil, err
 				}
-				resp, err := client.GetSession(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Session
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("GetSession"), Procedure: "/session.v1.SessionService/GetSession"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(resp.Msg)
+				return runtime.Marshal(&resp)
 			},
 		},
 		runtime.Procedure{
@@ -377,11 +365,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return nil, err
 				}
-				resp, err := client.RenameSession(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Session
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("RenameSession"), Procedure: "/session.v1.SessionService/RenameSession"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(resp.Msg)
+				return runtime.Marshal(&resp)
 			},
 		},
 		runtime.Procedure{
@@ -393,11 +381,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return nil, err
 				}
-				resp, err := client.CountSessions(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp CountSessionsResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("CountSessions"), Procedure: "/session.v1.SessionService/CountSessions"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(resp.Msg)
+				return runtime.Marshal(&resp)
 			},
 		},
 		runtime.Procedure{
@@ -409,18 +397,25 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return err
 				}
-				events, err := client.Events(ctx, connect.NewRequest(&in))
+				events, err := client.CallServerStream(ctx, connect.Spec{StreamType: connect.StreamTypeServer, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Events"), Procedure: "/session.v1.SessionService/Events"}, &in)
 				if err != nil {
 					return runtime.FromError(err)
 				}
 				defer events.Close()
 				out := runtime.NewStream[Event](ctx, sink)
-				for events.Receive() {
-					if err := out.Send(events.Msg()); err != nil {
+				for {
+					var ev Event
+					err := events.Receive(&ev)
+					if errors.Is(err, io.EOF) {
+						return nil
+					}
+					if err != nil {
+						return runtime.FromError(err)
+					}
+					if err := out.Send(&ev); err != nil {
 						return err
 					}
 				}
-				return runtime.FromError(events.Err())
 			},
 		},
 		runtime.Procedure{
@@ -432,18 +427,25 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return err
 				}
-				events, err := client.Follow(ctx, connect.NewRequest(&in))
+				events, err := client.CallServerStream(ctx, connect.Spec{StreamType: connect.StreamTypeServer, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Follow"), Procedure: "/session.v1.SessionService/Follow"}, &in)
 				if err != nil {
 					return runtime.FromError(err)
 				}
 				defer events.Close()
 				out := runtime.NewStream[Event](ctx, sink)
-				for events.Receive() {
-					if err := out.Send(events.Msg()); err != nil {
+				for {
+					var ev Event
+					err := events.Receive(&ev)
+					if errors.Is(err, io.EOF) {
+						return nil
+					}
+					if err != nil {
+						return runtime.FromError(err)
+					}
+					if err := out.Send(&ev); err != nil {
 						return err
 					}
 				}
-				return runtime.FromError(events.Err())
 			},
 		},
 		runtime.Procedure{
@@ -455,11 +457,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return nil, err
 				}
-				resp, err := client.ListSessions(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp ListSessionsResponse
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("ListSessions"), Procedure: "/session.v1.SessionService/ListSessions"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.MarshalField(resp.Msg, "sessions")
+				return runtime.MarshalField(&resp, "sessions")
 			},
 		},
 		runtime.Procedure{
@@ -471,11 +473,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.UnmarshalField(input, &in, "ids"); err != nil {
 					return nil, err
 				}
-				resp, err := client.GetSessions(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp SessionsByID
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("GetSessions"), Procedure: "/session.v1.SessionService/GetSessions"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.MarshalField(resp.Msg, "sessions")
+				return runtime.MarshalField(&resp, "sessions")
 			},
 		},
 		runtime.Procedure{
@@ -487,11 +489,11 @@ func ForwardSessionServiceTRPCToConnect(srv runtime.Server, client SessionServic
 				if err := runtime.Unmarshal(input, &in); err != nil {
 					return nil, err
 				}
-				resp, err := client.Fail(ctx, connect.NewRequest(&in))
-				if err != nil {
+				var resp Session
+				if err := client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_session_v1_session_proto.Services().ByName("SessionService").Methods().ByName("Fail"), Procedure: "/session.v1.SessionService/Fail"}, &in, &resp); err != nil {
 					return nil, runtime.FromError(err)
 				}
-				return runtime.Marshal(resp.Msg)
+				return runtime.Marshal(&resp)
 			},
 		},
 	)

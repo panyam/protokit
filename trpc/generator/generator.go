@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 
+	"github.com/panyam/protokit/golang/connectgo"
 	"github.com/panyam/protokit/names"
 	"github.com/panyam/protokit/trpc/annotations"
 	trpcv1 "github.com/panyam/protokit/trpc/protos/gen/protokit/trpc/v1"
@@ -26,7 +27,7 @@ import (
 type Config struct {
 	// GRPC adds Forward<Svc>TRPCToGRPC, which serves each procedure by calling a gRPC client.
 	GRPC bool
-	// Connect adds Forward<Svc>TRPCToConnect, which calls a ConnectRPC client instead.
+	// Connect adds Forward<Svc>TRPCToConnect, which calls a connect-go v2 client instead.
 	Connect bool
 }
 
@@ -45,12 +46,12 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 	imports := []protogen.GoImportPath{"context", "encoding/json", "github.com/panyam/protokit/trpc/runtime"}
 	if cfg.GRPC {
 		imports = append(imports, "google.golang.org/grpc")
-		if data.hasSubscription() {
-			imports = append(imports, "errors", "io")
-		}
 	}
 	if cfg.Connect {
-		imports = append(imports, "connectrpc.com/connect")
+		imports = append(imports, connectgo.ImportPath)
+	}
+	if (cfg.GRPC || cfg.Connect) && data.hasSubscription() {
+		imports = append(imports, "errors", "io")
 	}
 	gf := gen.NewGeneratedFile(file.GeneratedFilenamePrefix+".pb.trpc.go", file.GoImportPath)
 	for _, imp := range imports {
@@ -65,6 +66,9 @@ func Generate(gen *protogen.Plugin, file *protogen.File, cfg Config) {
 			p := &data.Services[i].Procedures[j]
 			p.Input = gf.QualifiedGoIdent(p.input.GoIdent)
 			p.Output = gf.QualifiedGoIdent(p.output.GoIdent)
+			if cfg.Connect {
+				p.ConnectSpec = connectgo.Spec(gf, file, p.method)
+			}
 		}
 	}
 	if err := fileTpl.Execute(gf, data); err != nil {
@@ -106,12 +110,15 @@ type procedureData struct {
 	// StreamID is the getter for the request field resume_key names, such as "GetSessionId".
 	// Empty when the rpc doesn't resume.
 	StreamID string
+	// ConnectSpec is the Go expression for the rpc's connect.Spec. Set for the connect variant.
+	ConnectSpec string
 	// InputBody and OutputBody are the proto names of the fields input_body and output_body
 	// name. Empty when the procedure sends whole messages.
 	InputBody  string
 	OutputBody string
 
 	input, output *protogen.Message
+	method        *protogen.Method
 }
 
 // Decode returns the Go expression that decodes input into in.
@@ -173,6 +180,7 @@ func procedure(m *protogen.Method, mOpts *trpcv1.MethodOptions, svcOpts *trpcv1.
 		FullName: string(m.Desc.FullName()),
 		input:    m.Input,
 		output:   m.Output,
+		method:   m,
 	}
 	if m.Desc.IsStreamingClient() {
 		return p, fmt.Errorf("a client-streaming rpc can't be a tRPC procedure")

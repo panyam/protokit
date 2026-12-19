@@ -28,6 +28,7 @@ import (
 
 	"github.com/panyam/protokit/core"
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/golang/connectgo"
 	"github.com/panyam/protokit/mcp/annotations"
 	mcpv1 "github.com/panyam/protokit/mcp/protos/gen/mcp/v1"
 	"github.com/panyam/protokit/mcp/schema"
@@ -146,7 +147,7 @@ func registerImports(gf *protogen.GeneratedFile, cfg Config) error {
 		imports = append(imports, "google.golang.org/grpc")
 	}
 	if cfg.HasVariant("connect") {
-		imports = append(imports, "connectrpc.com/connect")
+		imports = append(imports, connectgo.ImportPath)
 	}
 	for _, imp := range imports {
 		want := path.Base(string(imp)) + ".X"
@@ -225,6 +226,7 @@ type completerMethod struct {
 type resourceData struct {
 	MethodName   string // Go method name (e.g. "GetUserProfile")
 	FullName     string // proto full name (e.g. "users.v1.UserService.GetUserProfile")
+	ConnectSpec  string // Go expression for the rpc's connect.Spec; set for the connect variant
 	URI          string // URI or URI template from mcp_resource.uri_template
 	Name         string // display name
 	MimeType     string // content MIME type (default: "application/json")
@@ -239,6 +241,7 @@ type resourceData struct {
 type promptData struct {
 	MethodName   string // Go method name
 	FullName     string // proto full name
+	ConnectSpec  string // Go expression for the rpc's connect.Spec; set for the connect variant
 	PromptName   string // MCP prompt name (snake_case)
 	Description  string
 	Arguments    []promptArg // derived from request message fields
@@ -278,6 +281,7 @@ type samplingData struct {
 type toolData struct {
 	MethodName    string // Go method name (e.g. "GetUser")
 	FullName      string // proto full name, for errors (e.g. "users.v1.UserService.GetUser")
+	ConnectSpec   string // Go expression for the rpc's connect.Spec; set for the connect variant
 	ToolName      string // MCP tool name (e.g. "get_user")
 	Description   string
 	Timeout       string // Go duration literal, empty if not set
@@ -366,6 +370,9 @@ func collectFileData(file *protogen.File, gf *protogen.GeneratedFile, cfg Config
 		if err != nil {
 			return fileData{}, err
 		}
+		if cfg.HasVariant("connect") {
+			addConnectSpecs(&sd, svc, file, gf)
+		}
 		if sd.HasContent() {
 			data.Services = append(data.Services, sd)
 		}
@@ -395,6 +402,24 @@ func checkUniqueToolNames(services []serviceData) error {
 
 func collectServiceData(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser) (serviceData, error) {
 	return collectServiceDataFiltered(svc, file, gf, caser, filter.NewCriteria())
+}
+
+// addConnectSpecs sets each tool's, resource's and prompt's ConnectSpec, for the connect
+// forwarders. It runs only for the connect variant, so other output never imports connect.
+func addConnectSpecs(sd *serviceData, svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile) {
+	spec := map[string]string{}
+	for _, m := range svc.Methods {
+		spec[string(m.Desc.FullName())] = connectgo.Spec(gf, file, m)
+	}
+	for i := range sd.Tools {
+		sd.Tools[i].ConnectSpec = spec[sd.Tools[i].FullName]
+	}
+	for i := range sd.Resources {
+		sd.Resources[i].ConnectSpec = spec[sd.Resources[i].FullName]
+	}
+	for i := range sd.Prompts {
+		sd.Prompts[i].ConnectSpec = spec[sd.Prompts[i].FullName]
+	}
 }
 
 func collectServiceDataFiltered(svc *protogen.Service, file *protogen.File, gf *protogen.GeneratedFile, caser names.SnakeCaser, criteria *filter.Criteria) (serviceData, error) {

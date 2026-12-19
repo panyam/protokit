@@ -270,22 +270,28 @@ func TestForwarders(t *testing.T) {
 		"GetSession(ctx context.Context, in *Req, opts ...grpc.CallOption) (*Resp, error)",
 		"Watch(ctx context.Context, in *Req, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Resp], error)",
 		"func ForwardChatServiceTRPCToGRPC(srv runtime.Server, client ChatServiceTRPCGRPCClient) error",
-		"GetSession(ctx context.Context, req *connect.Request[Req]) (*connect.Response[Resp], error)",
-		"Watch(ctx context.Context, req *connect.Request[Req]) (*connect.ServerStreamForClient[Resp], error)",
-		"func ForwardChatServiceTRPCToConnect(srv runtime.Server, client ChatServiceTRPCConnectClient) error",
+		"func ForwardChatServiceTRPCToConnect(srv runtime.Server, client *connect.Client) error",
+		`client.CallUnary(ctx, connect.Spec{StreamType: connect.StreamTypeUnary, Schema: File_chat_v1_chat_proto.Services().ByName("ChatService").Methods().ByName("GetSession"), Procedure: "/chat.v1.ChatService/GetSession"}, &in, &resp)`,
+		`client.CallServerStream(ctx, connect.Spec{StreamType: connect.StreamTypeServer, Schema: File_chat_v1_chat_proto.Services().ByName("ChatService").Methods().ByName("Watch"), Procedure: "/chat.v1.ChatService/Watch"}, &in)`,
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("generated code lacks %q", want)
 		}
 	}
 
-	// Without a subscription the gRPC forwarder needs no io, and without options no forwarder
-	// comes out.
+	// Without a subscription no forwarder needs io, and without options no forwarder comes
+	// out.
 	src = render(t, Config{GRPC: true}, testutil.TestService{
 		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
 	})
 	if strings.Contains(src, `"io"`) || strings.Contains(src, "connectrpc") {
 		t.Errorf("unary-only gRPC forwarder imports io or names connect:\n%s", src)
+	}
+	src = render(t, Config{Connect: true}, testutil.TestService{
+		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
+	})
+	if strings.Contains(src, `"io"`) || strings.Contains(src, "grpc") {
+		t.Errorf("unary-only Connect forwarder imports io or names grpc:\n%s", src)
 	}
 	src = render(t, Config{}, testutil.TestService{
 		Name: "ChatService", Options: serviceOpts(&trpcv1.ServiceOptions{}), Methods: []testutil.TestMethod{method("GetSession", nil)},
@@ -355,7 +361,7 @@ func TestBody(t *testing.T) {
 	for _, want := range []string{
 		`runtime.UnmarshalField(input, &in, "items")`,
 		`return runtime.MarshalField(out, "by_id")`,
-		`return runtime.MarshalField(resp.Msg, "by_id")`,
+		`return runtime.MarshalField(&resp, "by_id")`,
 		`runtime.UnmarshalField(input, &in, "by_id")`,
 		"return runtime.Marshal(out)",
 	} {

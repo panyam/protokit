@@ -51,6 +51,7 @@ import (
 	"google.golang.org/protobuf/types/pluginpb"
 
 	"github.com/panyam/protokit/filter"
+	"github.com/panyam/protokit/golang/connectgo"
 	"github.com/panyam/protokit/mcp/generator"
 	"github.com/panyam/protokit/names"
 )
@@ -132,7 +133,8 @@ func (v *variantSet) Set(name string) error {
 func main() {
 	opts := newOptions()
 	protogen.Options{
-		ParamFunc: opts.flags.Set,
+		ParamFunc:         opts.flags.Set,
+		ImportRewriteFunc: connectgo.RewriteImport,
 	}.Run(func(gen *protogen.Plugin) error {
 		// The generator reads HasOptionalKeyword and skips synthetic oneofs.
 		gen.SupportedFeatures = uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
