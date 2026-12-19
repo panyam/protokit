@@ -11,7 +11,8 @@ import (
 
 // SessionServiceTRPCServer serves SessionService's procedures.
 // Its unary methods match the gRPC server interface, so a gRPC implementation satisfies them.
-// A server-streaming method sends its events through a runtime.Stream.
+// A server-streaming method sends its events through a runtime.Stream. A resumable one
+// calls stream.Live once it is listening for events.
 type SessionServiceTRPCServer interface {
 	GetSession(ctx context.Context, req *GetSessionRequest) (*Session, error)
 	RenameSession(ctx context.Context, req *RenameSessionRequest) (*Session, error)
