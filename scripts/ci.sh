@@ -75,6 +75,7 @@ run_group() {
       ;;
     ts)
       step workflows scripts/local-ci check-workflows
+      step binaries scripts/local-ci check-binaries
       step runtime-install bash -c "cd wasmjs/runtime && pnpm install --frozen-lockfile"
       step runtime-typecheck bash -c "cd wasmjs/runtime && pnpm run typecheck"
       step runtime-test bash -c "cd wasmjs/runtime && pnpm run test:ci"
