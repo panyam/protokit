@@ -1,5 +1,5 @@
 # Go modules in this repo. go.work ties them together for local development.
-MODULES := . dal wasmjs lean rt mcp trpc trpc/servicekit
+MODULES := . dal wasmjs lean rt mcp mcp/gosdk trpc trpc/servicekit
 
 # Worktree-safe: disable VCS stamping (go build fails with bare-repo worktrees)
 export GOFLAGS ?= -buildvcs=false
