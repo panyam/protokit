@@ -2,12 +2,18 @@
 // Go SDK, github.com/modelcontextprotocol/go-sdk.
 //
 // Generated code registers through the library-neutral runtime.Server interface, and this
-// package implements that interface for go-sdk:
+// package implements that interface for go-sdk, with elicitation, sampling and progress:
 //
 //	srv := mcp.NewServer(&mcp.Implementation{Name: "books", Version: "1.0"}, nil)
 //	if err := booksv1.RegisterBookServiceMCP(gosdk.New(srv), impl); err != nil {
 //		log.Fatal(err)
 //	}
+//
+// Each handler's context carries a session, so the generated Elicit and SampleFor helpers,
+// runtime.Elicit, runtime.Sample and runtime.ReportProgress work. Elicitation and sampling go
+// through multi round-trip requests, so a handler that elicits runs more than once. [Server.Supports]
+// covers what that means for a handler. A handler that needs a go-sdk feature the runtime lacks
+// gets go-sdk's values back with [ServerSession] and [CallToolRequest].
 //
 // It is its own module, so only programs that use go-sdk pull it in.
 package gosdk
@@ -71,9 +77,20 @@ func (s *Server) AddTool(t runtime.Tool) error {
 				ctx, cancel = context.WithTimeout(ctx, timeout)
 				defer cancel()
 			}
-			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session, call: req}), req.Params.Arguments)
+			rs, err := newRounds(req.Params.InputResponses, req.Params.RequestState)
 			if err != nil {
 				return nil, err
+			}
+			result, herr := handler(runtime.WithSession(ctx, &toolSession{session{req.Session, rs}, req}), req.Params.Arguments)
+			requests, state, err := rs.waiting()
+			if err != nil {
+				return nil, err
+			}
+			if requests != nil {
+				return &mcp.CallToolResult{InputRequests: requests, RequestState: state}, nil
+			}
+			if herr != nil {
+				return nil, herr
 			}
 			return toolResult(result)
 		})
@@ -90,11 +107,9 @@ func (s *Server) AddResource(r runtime.Resource) error {
 			Description: r.Description,
 			MIMEType:    r.MimeType,
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
-			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), req.Params.URI)
-			if err != nil {
-				return nil, err
-			}
-			return resourceResult(result), nil
+			return readResource(ctx, req, func(ctx context.Context) (runtime.ResourceResult, error) {
+				return handler(ctx, req.Params.URI)
+			})
 		})
 	})
 }
@@ -116,11 +131,9 @@ func (s *Server) AddResourceTemplate(t runtime.ResourceTemplate) error {
 			MIMEType:    t.MimeType,
 		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 			uri := req.Params.URI
-			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), uri, params(tmpl, uri))
-			if err != nil {
-				return nil, err
-			}
-			return resourceResult(result), nil
+			return readResource(ctx, req, func(ctx context.Context) (runtime.ResourceResult, error) {
+				return handler(ctx, uri, params(tmpl, uri))
+			})
 		})
 	})
 }
@@ -144,13 +157,44 @@ func (s *Server) AddPrompt(p runtime.Prompt) error {
 			for k, v := range req.Params.Arguments {
 				in[k] = v
 			}
-			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), in)
+			rs, err := newRounds(req.Params.InputResponses, req.Params.RequestState)
 			if err != nil {
 				return nil, err
+			}
+			result, herr := handler(runtime.WithSession(ctx, &session{req.Session, rs}), in)
+			requests, state, err := rs.waiting()
+			if err != nil {
+				return nil, err
+			}
+			if requests != nil {
+				return &mcp.GetPromptResult{InputRequests: requests, RequestState: state}, nil
+			}
+			if herr != nil {
+				return nil, herr
 			}
 			return promptResult(result)
 		})
 	})
+}
+
+// readResource runs read, a resource or template handler, for one resources/read.
+func readResource(ctx context.Context, req *mcp.ReadResourceRequest, read func(context.Context) (runtime.ResourceResult, error)) (*mcp.ReadResourceResult, error) {
+	rs, err := newRounds(req.Params.InputResponses, req.Params.RequestState)
+	if err != nil {
+		return nil, err
+	}
+	result, herr := read(runtime.WithSession(ctx, &session{req.Session, rs}))
+	requests, state, err := rs.waiting()
+	if err != nil {
+		return nil, err
+	}
+	if requests != nil {
+		return &mcp.ReadResourceResult{InputRequests: requests, RequestState: state}, nil
+	}
+	if herr != nil {
+		return nil, herr
+	}
+	return resourceResult(result), nil
 }
 
 // params returns the value of each of tmpl's variables in uri.
@@ -165,13 +209,6 @@ func params(tmpl *uritemplate.Template, uri string) map[string]string {
 		}
 	}
 	return out
-}
-
-// session is the value each handler's context carries. call is the tools/call request, and nil
-// in other handlers.
-type session struct {
-	ss   *mcp.ServerSession
-	call *mcp.CallToolRequest
 }
 
 // catch runs add and returns its panic as an error. go-sdk's Add methods panic on a definition

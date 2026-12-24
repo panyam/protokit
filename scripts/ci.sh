@@ -67,7 +67,7 @@ run_group() {
       step mcp-runtime-deps bash -c 'cd mcp && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(fields|rpcstatus|mcp/runtime)$)")"'
       # The go-sdk adapter imports go-sdk, go-sdk's URI template library and mcp/runtime, so a
       # go-sdk program pulls in nothing else.
-      step mcp-gosdk-imports bash -c 'cd mcp/gosdk && test -z "$(go list -f "{{join .Imports \"\n\"}}" . | grep "\." | grep -vxE "github.com/modelcontextprotocol/go-sdk/mcp|github.com/yosida95/uritemplate/v3|github.com/panyam/protokit/mcp/runtime")"'
+      step mcp-gosdk-imports bash -c 'cd mcp/gosdk && test -z "$(go list -f "{{join .Imports \"\n\"}}" . | grep "\." | grep -vxE "github.com/modelcontextprotocol/go-sdk/(mcp|jsonrpc)|github.com/yosida95/uritemplate/v3|github.com/panyam/protokit/mcp/runtime")"'
       # Generated tRPC code links trpc/runtime, under the same rule as mcp/runtime.
       step trpc-runtime-deps bash -c 'cd trpc && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(rpcstatus|wire|trpc/(runtime|annotations|protos/gen/protokit/trpc/v1))$)")"'
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.

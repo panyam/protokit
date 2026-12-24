@@ -3,6 +3,8 @@ package gosdk_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -288,4 +290,275 @@ func TestPromptGet(t *testing.T) {
 	require.Len(t, res.Messages, 1)
 	assert.Equal(t, mcp.Role("user"), res.Messages[0].Role)
 	assert.Equal(t, "Summarize 1", res.Messages[0].Content.(*mcp.TextContent).Text)
+}
+
+func TestSupports(t *testing.T) {
+	_, a := newServer()
+	assert.True(t, a.Supports(runtime.FeatureElicitation))
+	assert.True(t, a.Supports(runtime.FeatureSampling))
+	assert.False(t, a.Supports(runtime.Feature("tasks")))
+}
+
+// protocols are the two paths elicitation and sampling take. On 2026-07-28 the client gets the
+// input requests and calls again. On 2025-11-25 go-sdk sends them to the client itself and
+// calls the handler again.
+var protocols = []string{"2026-07-28", "2025-11-25"}
+
+func pinnedServer(version string) (*mcp.Server, *gosdk.Server) {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "v0"}, &mcp.ServerOptions{SupportedProtocolVersions: []string{version}})
+	return srv, gosdk.New(srv)
+}
+
+// answeringClient handles sampling and elicitation, and records what the server asked.
+type answeringClient struct {
+	mu       sync.Mutex
+	sampled  []*mcp.CreateMessageParams
+	elicited []*mcp.ElicitParams
+	progress []*mcp.ProgressNotificationParams
+}
+
+func (c *answeringClient) options() *mcp.ClientOptions {
+	return &mcp.ClientOptions{
+		CreateMessageHandler: func(_ context.Context, req *mcp.CreateMessageRequest) (*mcp.CreateMessageResult, error) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.sampled = append(c.sampled, req.Params)
+			return &mcp.CreateMessageResult{Role: "assistant", Model: "test-model", Content: &mcp.TextContent{Text: "A fine book."}}, nil
+		},
+		ElicitationHandler: func(_ context.Context, req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.elicited = append(c.elicited, req.Params)
+			return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approved": true}}, nil
+		},
+		ProgressNotificationHandler: func(_ context.Context, req *mcp.ProgressNotificationClientRequest) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.progress = append(c.progress, req.Params)
+		},
+	}
+}
+
+// review samples, then elicits, through the runtime helpers, as the generated ReviewBook
+// handler does. runs counts its runs, and waits counts the ErrInputRequired errors it got.
+func review(runs, waits *int) runtime.ToolHandler {
+	return func(ctx context.Context, _ json.RawMessage) (runtime.ToolResult, error) {
+		*runs++
+		if err := runtime.ReportProgress(ctx, 1, 2, "sampling"); err != nil {
+			return runtime.ToolResult{}, err
+		}
+		sampled, err := runtime.Sample(ctx, runtime.SamplingRequest{
+			Messages:         []runtime.SamplingMessage{{Role: "user", Content: runtime.Content{Type: "text", Text: "Review book 1"}}},
+			SystemPrompt:     "You are a critic.",
+			MaxTokens:        300,
+			IncludeContext:   "thisServer",
+			ModelPreferences: &runtime.ModelPreferences{IntelligencePriority: runtime.Float64(0.9)},
+		})
+		if errors.Is(err, gosdk.ErrInputRequired) {
+			*waits++
+		}
+		if err != nil {
+			return runtime.ErrorResult(err.Error()), nil
+		}
+		answer, err := runtime.Elicit(ctx, runtime.ElicitRequest{
+			Message:         "Approve this review?",
+			RequestedSchema: json.RawMessage(`{"type":"object","properties":{"approved":{"type":"boolean"}}}`),
+		})
+		if errors.Is(err, gosdk.ErrInputRequired) {
+			*waits++
+		}
+		if err != nil {
+			return runtime.ErrorResult(err.Error()), nil
+		}
+		text := sampled.Model + ": " + sampled.Content.Text + " / " + answer.Action
+		if answer.Content["approved"] == true {
+			text += " approved"
+		}
+		return runtime.ToolResult{Content: []runtime.Content{{Type: "text", Text: text}}}, nil
+	}
+}
+
+// TestToolSession runs a tool that samples, elicits and reports progress, against a go-sdk
+// client that handles all three, on both protocol paths.
+func TestToolSession(t *testing.T) {
+	for _, version := range protocols {
+		t.Run(version, func(t *testing.T) {
+			srv, a := pinnedServer(version)
+			var runs, waits int
+			require.NoError(t, runtime.AddTools(a, runtime.Tool{
+				Name:        "review",
+				InputSchema: json.RawMessage(objectSchema),
+				Needs:       []runtime.Feature{runtime.FeatureElicitation, runtime.FeatureSampling},
+				Handler:     review(&runs, &waits),
+			}))
+			client := &answeringClient{}
+			cs := connect(t, srv, client.options())
+			params := &mcp.CallToolParams{Name: "review"}
+			params.SetProgressToken("tok-1")
+			res, err := cs.CallTool(context.Background(), params)
+			require.NoError(t, err)
+			require.False(t, res.IsError, res.Content)
+			assert.Equal(t, "test-model: A fine book. / accept approved", res.Content[0].(*mcp.TextContent).Text)
+
+			// One run asks for the sample, one for the approval, and one finishes.
+			assert.Equal(t, 3, runs)
+			assert.Equal(t, 2, waits)
+
+			client.mu.Lock()
+			defer client.mu.Unlock()
+			require.Len(t, client.sampled, 1)
+			sampled := client.sampled[0]
+			assert.Equal(t, "You are a critic.", sampled.SystemPrompt)
+			assert.Equal(t, int64(300), sampled.MaxTokens)
+			assert.Equal(t, "thisServer", sampled.IncludeContext)
+			assert.Equal(t, 0.9, sampled.ModelPreferences.IntelligencePriority)
+			require.Len(t, sampled.Messages, 1)
+			assert.Equal(t, "Review book 1", sampled.Messages[0].Content.(*mcp.TextContent).Text)
+
+			require.Len(t, client.elicited, 1)
+			assert.Equal(t, "Approve this review?", client.elicited[0].Message)
+			assert.Contains(t, jsonOf(t, client.elicited[0].RequestedSchema).(map[string]any)["properties"], "approved")
+		})
+	}
+}
+
+// TestToolProgress checks that progress goes out with the request's progress token.
+func TestToolProgress(t *testing.T) {
+	srv, a := newServer()
+	require.NoError(t, a.AddTool(runtime.Tool{
+		Name:        "slow",
+		InputSchema: json.RawMessage(objectSchema),
+		Handler: func(ctx context.Context, _ json.RawMessage) (runtime.ToolResult, error) {
+			return runtime.ToolResult{}, runtime.ReportProgress(ctx, 1, 2, "halfway")
+		},
+	}))
+	client := &answeringClient{}
+	cs := connect(t, srv, client.options())
+	params := &mcp.CallToolParams{Name: "slow"}
+	params.SetProgressToken("tok-1")
+	_, err := cs.CallTool(context.Background(), params)
+	require.NoError(t, err)
+	// Without a token the tool sends nothing.
+	_, err = cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "slow"})
+	require.NoError(t, err)
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		client.mu.Lock()
+		n := len(client.progress)
+		client.mu.Unlock()
+		if n > 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	client.mu.Lock()
+	defer client.mu.Unlock()
+	require.Len(t, client.progress, 1)
+	p := client.progress[0]
+	assert.Equal(t, "tok-1", p.ProgressToken)
+	assert.Equal(t, 1.0, p.Progress)
+	assert.Equal(t, 2.0, p.Total)
+	assert.Equal(t, "halfway", p.Message)
+}
+
+// TestResourceElicits checks that a resource handler can elicit too. go-sdk retries
+// resources/read as it does tools/call.
+func TestResourceElicits(t *testing.T) {
+	for _, version := range protocols {
+		t.Run(version, func(t *testing.T) {
+			srv, a := pinnedServer(version)
+			require.NoError(t, a.AddResource(runtime.Resource{
+				URI:  "books://secret",
+				Name: "secret",
+				Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
+					answer, err := runtime.Elicit(ctx, runtime.ElicitRequest{Message: "Show it?"})
+					if err != nil {
+						return runtime.ResourceResult{}, err
+					}
+					return runtime.ResourceResult{Contents: []runtime.ResourceContent{{URI: uri, Text: answer.Action}}}, nil
+				},
+			}))
+			client := &answeringClient{}
+			res, err := connect(t, srv, client.options()).ReadResource(context.Background(), &mcp.ReadResourceParams{URI: "books://secret"})
+			require.NoError(t, err)
+			assert.Equal(t, "accept", res.Contents[0].Text)
+		})
+	}
+}
+
+// TestElicitWithoutClientSupport checks that a client lacking elicitation fails the call,
+// though registration passed.
+func TestElicitWithoutClientSupport(t *testing.T) {
+	for _, version := range protocols {
+		t.Run(version, func(t *testing.T) {
+			srv, a := pinnedServer(version)
+			require.NoError(t, a.AddTool(runtime.Tool{
+				Name:        "ask",
+				InputSchema: json.RawMessage(objectSchema),
+				Handler: func(ctx context.Context, _ json.RawMessage) (runtime.ToolResult, error) {
+					if _, err := runtime.Elicit(ctx, runtime.ElicitRequest{Message: "ok?"}); err != nil {
+						return runtime.ErrorResult(err.Error()), nil
+					}
+					return runtime.ToolResult{}, nil
+				},
+			}))
+			_, err := connect(t, srv, nil).CallTool(context.Background(), &mcp.CallToolParams{Name: "ask"})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "elicitation")
+		})
+	}
+}
+
+func TestBadRequestState(t *testing.T) {
+	srv, a := newServer()
+	require.NoError(t, a.AddTool(echoTool("echo")))
+	_, err := connect(t, srv, nil).CallTool(context.Background(), &mcp.CallToolParams{Name: "echo", RequestState: "not json"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "requestState")
+}
+
+// TestSessionAccessors checks that handlers get go-sdk's values back, and that only tool
+// handlers report progress.
+func TestSessionAccessors(t *testing.T) {
+	srv, a := newServer()
+	var toolSession, resourceSession *mcp.ServerSession
+	var call *mcp.CallToolRequest
+	var resourceHasCall bool
+	var progressErr error
+	require.NoError(t, a.AddTool(runtime.Tool{
+		Name:        "peek",
+		InputSchema: json.RawMessage(objectSchema),
+		Handler: func(ctx context.Context, _ json.RawMessage) (runtime.ToolResult, error) {
+			toolSession, _ = gosdk.ServerSession(ctx)
+			call, _ = gosdk.CallToolRequest(ctx)
+			return runtime.ToolResult{}, nil
+		},
+	}))
+	require.NoError(t, a.AddResource(runtime.Resource{
+		URI:  "books://catalog",
+		Name: "catalog",
+		Handler: func(ctx context.Context, uri string) (runtime.ResourceResult, error) {
+			resourceSession, _ = gosdk.ServerSession(ctx)
+			_, resourceHasCall = gosdk.CallToolRequest(ctx)
+			progressErr = runtime.ReportProgress(ctx, 1, 1, "")
+			return runtime.ResourceResult{Contents: []runtime.ResourceContent{{URI: uri}}}, nil
+		},
+	}))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+	_, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "peek", Arguments: map[string]any{"q": "x"}})
+	require.NoError(t, err)
+	_, err = cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: "books://catalog"})
+	require.NoError(t, err)
+
+	require.NotNil(t, toolSession)
+	assert.True(t, toolSession == resourceSession, "both handlers see the one go-sdk session")
+	require.NotNil(t, call)
+	assert.Equal(t, "peek", call.Params.Name)
+	assert.False(t, resourceHasCall)
+	assert.True(t, errors.Is(progressErr, runtime.ErrUnsupported))
+
+	_, ok := gosdk.ServerSession(context.Background())
+	assert.False(t, ok)
 }
