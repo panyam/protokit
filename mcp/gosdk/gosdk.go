@@ -9,6 +9,12 @@
 //		log.Fatal(err)
 //	}
 //
+// go-sdk fixes its completion handler when the server is made. For completions, let
+// [NewServer] make the server:
+//
+//	srv, adapter := gosdk.NewServer(&mcp.Implementation{Name: "books", Version: "1.0"}, nil)
+//	err := booksv1.RegisterBookServiceMCPCompletions(adapter, impl)
+//
 // Each handler's context carries a session, so the generated Elicit and SampleFor helpers,
 // runtime.Elicit, runtime.Sample and runtime.ReportProgress work. Elicitation and sampling go
 // through multi round-trip requests, so a handler that elicits runs more than once. [Server.Supports]
@@ -40,7 +46,8 @@ type Server struct {
 
 var _ runtime.Server = (*Server)(nil)
 
-// New returns an adapter that registers on srv.
+// New returns an adapter that registers on srv. It serves no completions. Use [NewServer] for
+// those.
 func New(srv *mcp.Server) *Server {
 	return &Server{srv: srv}
 }

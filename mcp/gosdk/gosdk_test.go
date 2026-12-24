@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -561,4 +562,86 @@ func TestSessionAccessors(t *testing.T) {
 
 	_, ok := gosdk.ServerSession(context.Background())
 	assert.False(t, ok)
+}
+
+func prefixCompletion(values ...string) runtime.CompletionHandler {
+	return func(_ context.Context, _ runtime.CompletionRef, arg runtime.CompletionArgument) (runtime.CompletionResult, error) {
+		var out []string
+		for _, v := range values {
+			if strings.HasPrefix(v, arg.Value) {
+				out = append(out, v)
+			}
+		}
+		return runtime.CompletionResult{Values: out, Total: len(out)}, nil
+	}
+}
+
+func TestCompletions(t *testing.T) {
+	srv, a := gosdk.NewServer(&mcp.Implementation{Name: "test", Version: "v0"}, nil)
+	require.NoError(t, runtime.AddCompletions(a, "BookService",
+		runtime.Completion{RefType: "ref/prompt", RefName: "summarize", Handler: prefixCompletion("1", "2", "12")},
+		runtime.Completion{RefType: "ref/resource", RefName: "books://{book_id}", Handler: prefixCompletion("3", "31")},
+	))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+	complete := func(ref *mcp.CompleteReference, value string) mcp.CompletionResultDetails {
+		t.Helper()
+		res, err := cs.Complete(ctx, &mcp.CompleteParams{Ref: ref, Argument: mcp.CompleteParamsArgument{Name: "book_id", Value: value}})
+		require.NoError(t, err)
+		return res.Completion
+	}
+
+	got := complete(&mcp.CompleteReference{Type: "ref/prompt", Name: "summarize"}, "1")
+	assert.Equal(t, []string{"1", "12"}, got.Values)
+	assert.Equal(t, 2, got.Total)
+	assert.Equal(t, []string{"31"}, complete(&mcp.CompleteReference{Type: "ref/resource", URI: "books://{book_id}"}, "31").Values)
+	// A prompt with no registered completion gets no suggestions, as on mcpkit.
+	assert.Equal(t, []string{}, complete(&mcp.CompleteReference{Type: "ref/prompt", Name: "other"}, "1").Values)
+}
+
+// TestCompletionsChain checks that a request the adapter has no completion for goes to the
+// completion handler the caller set in ServerOptions.
+func TestCompletionsChain(t *testing.T) {
+	srv, a := gosdk.NewServer(&mcp.Implementation{Name: "test", Version: "v0"}, &mcp.ServerOptions{
+		CompletionHandler: func(context.Context, *mcp.CompleteRequest) (*mcp.CompleteResult, error) {
+			return &mcp.CompleteResult{Completion: mcp.CompletionResultDetails{Values: []string{"theirs"}}}, nil
+		},
+	})
+	require.NoError(t, a.AddCompletion(runtime.Completion{RefType: "ref/prompt", RefName: "summarize", Handler: prefixCompletion("ours")}))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+	for name, want := range map[string]string{"summarize": "ours", "other": "theirs"} {
+		res, err := cs.Complete(ctx, &mcp.CompleteParams{Ref: &mcp.CompleteReference{Type: "ref/prompt", Name: name}, Argument: mcp.CompleteParamsArgument{Name: "x"}})
+		require.NoError(t, err)
+		assert.Equal(t, []string{want}, res.Completion.Values, name)
+	}
+}
+
+// TestNewServesNoCompletions checks that an adapter around a finished go-sdk server refuses
+// completions as unsupported, so SkipUnsupported can skip them.
+func TestNewServesNoCompletions(t *testing.T) {
+	_, a := newServer()
+	_, ok := any(a).(runtime.CompletionServer)
+	assert.False(t, ok)
+	err := runtime.AddCompletions(a, "BookService", runtime.Completion{RefType: "ref/prompt", RefName: "summarize"})
+	require.Error(t, err)
+	assert.True(t, errors.Is(err, runtime.ErrUnsupported))
+}
+
+// TestCompletionSession checks that a completion handler gets the go-sdk session, and no
+// elicitation, since completion/complete has no multi round-trip form.
+func TestCompletionSession(t *testing.T) {
+	srv, a := gosdk.NewServer(&mcp.Implementation{Name: "test", Version: "v0"}, nil)
+	var hasSession bool
+	var elicitErr error
+	require.NoError(t, a.AddCompletion(runtime.Completion{RefType: "ref/prompt", RefName: "summarize",
+		Handler: func(ctx context.Context, _ runtime.CompletionRef, _ runtime.CompletionArgument) (runtime.CompletionResult, error) {
+			_, hasSession = gosdk.ServerSession(ctx)
+			_, elicitErr = runtime.Elicit(ctx, runtime.ElicitRequest{Message: "?"})
+			return runtime.CompletionResult{}, nil
+		}}))
+	_, err := connect(t, srv, nil).Complete(context.Background(), &mcp.CompleteParams{Ref: &mcp.CompleteReference{Type: "ref/prompt", Name: "summarize"}, Argument: mcp.CompleteParamsArgument{Name: "x"}})
+	require.NoError(t, err)
+	assert.True(t, hasSession)
+	assert.True(t, errors.Is(elicitErr, runtime.ErrUnsupported))
 }
