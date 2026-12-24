@@ -17,9 +17,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/panyam/protokit/mcp/runtime"
+	"github.com/yosida95/uritemplate/v3"
 )
 
 // Server adapts a go-sdk server to runtime.Server. Its Add methods replace an earlier
@@ -29,6 +31,8 @@ import (
 type Server struct {
 	srv *mcp.Server
 }
+
+var _ runtime.Server = (*Server)(nil)
 
 // New returns an adapter that registers on srv.
 func New(srv *mcp.Server) *Server {
@@ -76,6 +80,93 @@ func (s *Server) AddTool(t runtime.Tool) error {
 	})
 }
 
+// AddResource registers r as a go-sdk resource.
+func (s *Server) AddResource(r runtime.Resource) error {
+	handler := r.Handler
+	return catch(func() {
+		s.srv.AddResource(&mcp.Resource{
+			URI:         r.URI,
+			Name:        r.Name,
+			Description: r.Description,
+			MIMEType:    r.MimeType,
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), req.Params.URI)
+			if err != nil {
+				return nil, err
+			}
+			return resourceResult(result), nil
+		})
+	})
+}
+
+// AddResourceTemplate registers t as a go-sdk resource template. go-sdk gives a template's
+// handler only the URI, so the adapter matches the URI against the template again to fill in
+// the params. A list or map variable comes out as its values joined with commas.
+func (s *Server) AddResourceTemplate(t runtime.ResourceTemplate) error {
+	tmpl, err := uritemplate.New(t.URITemplate)
+	if err != nil {
+		return fmt.Errorf("URI template %q is invalid: %w", t.URITemplate, err)
+	}
+	handler := t.Handler
+	return catch(func() {
+		s.srv.AddResourceTemplate(&mcp.ResourceTemplate{
+			URITemplate: t.URITemplate,
+			Name:        t.Name,
+			Description: t.Description,
+			MIMEType:    t.MimeType,
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			uri := req.Params.URI
+			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), uri, params(tmpl, uri))
+			if err != nil {
+				return nil, err
+			}
+			return resourceResult(result), nil
+		})
+	})
+}
+
+// AddPrompt registers p as a go-sdk prompt. go-sdk decodes the arguments as strings, as the
+// spec sends them. It rejects a call that leaves out a required argument before the handler
+// runs.
+func (s *Server) AddPrompt(p runtime.Prompt) error {
+	args := make([]*mcp.PromptArgument, 0, len(p.Arguments))
+	for _, a := range p.Arguments {
+		args = append(args, &mcp.PromptArgument{Name: a.Name, Description: a.Description, Required: a.Required})
+	}
+	handler := p.Handler
+	return catch(func() {
+		s.srv.AddPrompt(&mcp.Prompt{
+			Name:        p.Name,
+			Description: p.Description,
+			Arguments:   args,
+		}, func(ctx context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+			in := make(map[string]any, len(req.Params.Arguments))
+			for k, v := range req.Params.Arguments {
+				in[k] = v
+			}
+			result, err := handler(runtime.WithSession(ctx, &session{ss: req.Session}), in)
+			if err != nil {
+				return nil, err
+			}
+			return promptResult(result)
+		})
+	})
+}
+
+// params returns the value of each of tmpl's variables in uri.
+func params(tmpl *uritemplate.Template, uri string) map[string]string {
+	values := tmpl.Match(uri)
+	out := make(map[string]string, len(values))
+	for name, v := range values {
+		if v.T == uritemplate.ValueTypeString {
+			out[name] = v.String()
+		} else {
+			out[name] = strings.Join(v.V, ",")
+		}
+	}
+	return out
+}
+
 // session is the value each handler's context carries. call is the tools/call request, and nil
 // in other handlers.
 type session struct {
@@ -105,6 +196,26 @@ func toolResult(r runtime.ToolResult) (*mcp.CallToolResult, error) {
 		return nil, err
 	}
 	return &mcp.CallToolResult{Content: content, StructuredContent: r.StructuredContent, IsError: r.IsError}, nil
+}
+
+func resourceResult(r runtime.ResourceResult) *mcp.ReadResourceResult {
+	contents := make([]*mcp.ResourceContents, 0, len(r.Contents))
+	for _, c := range r.Contents {
+		contents = append(contents, &mcp.ResourceContents{URI: c.URI, MIMEType: c.MimeType, Text: c.Text})
+	}
+	return &mcp.ReadResourceResult{Contents: contents}
+}
+
+func promptResult(r runtime.PromptResult) (*mcp.GetPromptResult, error) {
+	msgs := make([]*mcp.PromptMessage, 0, len(r.Messages))
+	for _, m := range r.Messages {
+		content, err := toContent(m.Content)
+		if err != nil {
+			return nil, err
+		}
+		msgs = append(msgs, &mcp.PromptMessage{Role: mcp.Role(m.Role), Content: content})
+	}
+	return &mcp.GetPromptResult{Description: r.Description, Messages: msgs}, nil
 }
 
 func toContents(cs []runtime.Content) ([]mcp.Content, error) {

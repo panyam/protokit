@@ -191,3 +191,101 @@ func TestAddToolRefusal(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), `input schema must have type "object"`)
 }
+
+func TestResourceRead(t *testing.T) {
+	srv, a := newServer()
+	require.NoError(t, a.AddResource(runtime.Resource{
+		URI:         "books://catalog",
+		Name:        "catalog",
+		Description: "Every book.",
+		MimeType:    "application/json",
+		Handler: func(_ context.Context, uri string) (runtime.ResourceResult, error) {
+			return runtime.ResourceResult{Contents: []runtime.ResourceContent{{URI: uri, MimeType: "application/json", Text: `[]`}}}, nil
+		},
+	}))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+
+	list, err := cs.ListResources(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, list.Resources, 1)
+	assert.Equal(t, map[string]any{"uri": "books://catalog", "name": "catalog", "description": "Every book.", "mimeType": "application/json"}, jsonOf(t, list.Resources[0]))
+
+	res, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: "books://catalog"})
+	require.NoError(t, err)
+	require.Len(t, res.Contents, 1)
+	assert.Equal(t, "books://catalog", res.Contents[0].URI)
+	assert.Equal(t, "[]", res.Contents[0].Text)
+}
+
+// TestResourceTemplateParams checks that the handler gets each template variable's value.
+// go-sdk passes only the URI.
+func TestResourceTemplateParams(t *testing.T) {
+	srv, a := newServer()
+	var got map[string]string
+	require.NoError(t, a.AddResourceTemplate(runtime.ResourceTemplate{
+		URITemplate: "books://{author}/{book_id}",
+		Name:        "book",
+		Handler: func(_ context.Context, uri string, params map[string]string) (runtime.ResourceResult, error) {
+			got = params
+			return runtime.ResourceResult{Contents: []runtime.ResourceContent{{URI: uri, Text: params["book_id"]}}}, nil
+		},
+	}))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+
+	list, err := cs.ListResourceTemplates(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, list.ResourceTemplates, 1)
+	assert.Equal(t, "books://{author}/{book_id}", list.ResourceTemplates[0].URITemplate)
+
+	res, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: "books://hofstadter/3"})
+	require.NoError(t, err)
+	assert.Equal(t, "3", res.Contents[0].Text)
+	assert.Equal(t, map[string]string{"author": "hofstadter", "book_id": "3"}, got)
+}
+
+func TestResourceTemplateRefusal(t *testing.T) {
+	_, a := newServer()
+	err := a.AddResourceTemplate(runtime.ResourceTemplate{URITemplate: "books://{unclosed"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "books://{unclosed")
+}
+
+func TestPromptGet(t *testing.T) {
+	srv, a := newServer()
+	var got map[string]any
+	require.NoError(t, runtime.AddPrompts(a, runtime.Prompt{
+		Name:        "summarize",
+		Description: "Summarizes a book.",
+		Arguments:   []runtime.PromptArgument{{Name: "book_id", Required: true}, {Name: "style", Description: "brief or long"}},
+		Handler: func(_ context.Context, args map[string]any) (runtime.PromptResult, error) {
+			got = args
+			return runtime.PromptResult{Description: "summary", Messages: []runtime.PromptMessage{
+				{Role: "user", Content: runtime.Content{Type: "text", Text: "Summarize " + args["book_id"].(string)}},
+			}}, nil
+		},
+	}))
+	cs := connect(t, srv, nil)
+	ctx := context.Background()
+
+	list, err := cs.ListPrompts(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, list.Prompts, 1)
+	assert.Equal(t, map[string]any{
+		"name":        "summarize",
+		"description": "Summarizes a book.",
+		"arguments": []any{
+			map[string]any{"name": "book_id", "required": true},
+			map[string]any{"name": "style", "description": "brief or long"},
+		},
+	}, jsonOf(t, list.Prompts[0]))
+
+	res, err := cs.GetPrompt(ctx, &mcp.GetPromptParams{Name: "summarize", Arguments: map[string]string{"book_id": "1", "style": "brief"}})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"book_id": "1", "style": "brief"}, got)
+	assert.Equal(t, "summary", res.Description)
+	require.Len(t, res.Messages, 1)
+	assert.Equal(t, mcp.Role("user"), res.Messages[0].Role)
+	assert.Equal(t, "Summarize 1", res.Messages[0].Content.(*mcp.TextContent).Text)
+}
