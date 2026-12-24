@@ -4,7 +4,7 @@
 an MCP tool, resource, resource template or prompt. The generated Go code calls
 `github.com/panyam/protokit/mcp/runtime`, never an MCP library. A small adapter connects the
 runtime to the library you use, so one generated package works with mcpkit, the official go-sdk
-or any other library with an adapter.
+or any other library with an adapter. See [Adapters](#adapters).
 
 The generator came from mcpkit's `experimental/ext/protogen`. panyam/protokit#37 has the plan for
 the move.
@@ -279,7 +279,42 @@ The runtime package imports only the standard library, protobuf and protokit's r
 CI checks that list. It maps gRPC status errors and ConnectRPC errors to structured tool errors
 without importing grpc or connect.
 
-mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 of #37.
+### Adapters
+
+| Library | Adapter | Completion | Elicitation, sampling | Progress |
+|---|---|---|---|---|
+| mcpkit | `github.com/panyam/mcpkit/ext/protomcp`, in mcpkit | yes | yes | yes |
+| Official go-sdk | `github.com/panyam/protokit/mcp/gosdk`, its own module here | with `gosdk.NewServer` | yes | yes |
+
+An adapter lives with its library when the library can import protokit. go-sdk can't, so its
+adapter lives here, as its own module. Only programs that use go-sdk pull it in.
+
+```go
+srv, adapter := gosdk.NewServer(&mcp.Implementation{Name: "books", Version: "1.0"}, nil)
+if err := booksv1.RegisterBookServiceMCP(adapter, impl); err != nil {
+	log.Fatal(err)
+}
+if err := booksv1.RegisterBookServiceMCPCompletions(adapter, impl); err != nil {
+	log.Fatal(err)
+}
+```
+
+go-sdk fixes its completion handler when `mcp.NewServer` runs. So `gosdk.NewServer` makes the
+server and installs a handler for registered completions. `gosdk.New(srv)` wraps a server you
+already have, without completions.
+
+On protocol 2026-07-28 go-sdk refuses an elicitation or sampling request sent in the middle of a
+call. The gosdk adapter sends both as multi round-trip requests (SEP-2322) instead:
+
+1. The handler calls `Elicit` with no answer yet. The call fails with `gosdk.ErrInputRequired`,
+   and the handler returns.
+2. The adapter answers the call with the request in place of the handler's result.
+3. The client answers and calls again. On an older protocol go-sdk does this step itself.
+4. The handler runs again from the top, and this time `Elicit` returns the answer.
+
+A handler runs once more for each `Elicit` or `Sample`. It has to ask in the same order on every
+run, and work done before an `Elicit` runs again. The generated `ReviewBook` handler in the
+fixture samples, then elicits, so it runs three times.
 
 ## Moving from mcpkit's protogen
 
@@ -309,10 +344,12 @@ mcpkit's adapter lives in mcpkit. An adapter for the official go-sdk is phase 2 
 | `schema/` | Proto message to JSON Schema |
 | `generator/`, `cmd/protoc-gen-mcp/` | The generator and the plugin |
 | `runtime/` | What generated code calls |
+| `gosdk/` | The adapter for the official go-sdk, its own module |
 | `tests/` | The fixtures, generated with every variant, and their tests (not released) |
 
 `tests/testdata/mcpkit_lists.json` holds the `*/list` results of mcpkit's generator for the
-fixture. `TestListsMatchMCPKit` checks the port against them. Run `make test-mcp-integration`
+fixture. `TestListsMatchMCPKit` checks the port against them, and `TestGoSDKListsMatchMCPKit`
+checks what a go-sdk client lists through the gosdk adapter. Run `make test-mcp-integration`
 at the repo root to regenerate the fixture and test it.
 
 ## Tests over generated code
