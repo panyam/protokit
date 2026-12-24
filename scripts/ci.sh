@@ -7,7 +7,8 @@
 #                        every Go module, then lean's checks:
 #                        rt has no requirements and imports only the standard library, and
 #                        generated lean code links no protobuf and builds for wasm. mcp/runtime
-#                        imports only the standard library, protobuf and protokit's root packages
+#                        imports only the standard library, protobuf and protokit's root packages,
+#                        and mcp/gosdk imports only go-sdk and mcp/runtime
 #   scripts/ci.sh ts     the workflows check, then wasmjs/runtime: install, typecheck, tests, build,
 #                        then the @trpc/client interop suite in trpc/tests/interop
 #
@@ -25,7 +26,7 @@ case " all ${groups_all[*]} " in *" $group "*) ;; *) echo "usage: $0 [all|${grou
 
 # Released modules, then the unreleased fixtures. wasmjs/examples is left out: it does not build
 # against the current generator (see the examples fix ticket).
-go_modules=(. dal wasmjs lean rt mcp trpc trpc/servicekit dal/tests lean/tests mcp/tests trpc/tests rt/conformance)
+go_modules=(. dal wasmjs lean rt mcp mcp/gosdk trpc trpc/servicekit dal/tests lean/tests mcp/tests trpc/tests rt/conformance)
 
 log_dir=${LOCAL_CI_ARTIFACTS:-$(mktemp -d)}
 failed=0
@@ -63,6 +64,8 @@ run_group() {
       # Generated MCP code links mcp/runtime, so it imports only the standard library, protobuf and
       # protokit's root packages. Any MCP library comes in through an adapter, never through here.
       step mcp-runtime-deps bash -c 'cd mcp && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(fields|rpcstatus|mcp/runtime)$)")"'
+      # The go-sdk adapter imports go-sdk and mcp/runtime, so a go-sdk program pulls in nothing else.
+      step mcp-gosdk-imports bash -c 'cd mcp/gosdk && test -z "$(go list -f "{{join .Imports \"\n\"}}" . | grep "\." | grep -vxE "github.com/modelcontextprotocol/go-sdk/mcp|github.com/panyam/protokit/mcp/runtime")"'
       # Generated tRPC code links trpc/runtime, under the same rule as mcp/runtime.
       step trpc-runtime-deps bash -c 'cd trpc && test -z "$(go list -deps -f "{{if not .Standard}}{{.ImportPath}}{{end}}" ./runtime | grep -vE "^(google.golang.org/protobuf/|github.com/panyam/protokit/(rpcstatus|wire|trpc/(runtime|annotations|protos/gen/protokit/trpc/v1))$)")"'
       # Lean's point: generated lean code links no protobuf, so it builds lean and small for wasm.
